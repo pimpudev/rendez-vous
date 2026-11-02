@@ -11,6 +11,8 @@ type OpenGroup = {
   offer: string;
   group_name: string;
   schedule_description: string;
+  starts_on: string | null;
+  ends_on: string | null;
 };
 
 type GroupLoadStatus = "loading" | "ready" | "error";
@@ -119,7 +121,7 @@ export default function ReservationFlow({
       try {
         const { data, error } = await supabase
           .from("course_groups")
-          .select("id, offer, group_name, schedule_description")
+          .select("id, offer, group_name, schedule_description, starts_on, ends_on")
           .eq("offer", selectedOffer)
           .eq("is_open", true)
           .order("created_at", { ascending: true })
@@ -240,14 +242,14 @@ export default function ReservationFlow({
       });
 
       if (error) {
-        setErrorMessage("L’envoi a échoué. Vérifiez votre connexion puis réessayez.");
+        setErrorMessage(`L’envoi a échoué : ${error.message}`);
         return;
       }
 
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setErrorMessage("L’envoi a échoué. Vérifiez votre connexion puis réessayez.");
+    } catch (error) {
+      setErrorMessage(`L’envoi a échoué : ${error instanceof Error ? error.message : "erreur inattendue"}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -324,6 +326,7 @@ export default function ReservationFlow({
                   <div>
                     <p className="font-semibold text-slate-900">{group.offer} – Groupe {group.group_name}</p>
                     <p className="mt-1 text-sm leading-6 text-slate-600">{group.schedule_description}</p>
+                    {group.starts_on && group.ends_on && <p className="mt-1 text-xs text-slate-500">Du {group.starts_on} au {group.ends_on}</p>}
                   </div>
                   <button
                     type="button"

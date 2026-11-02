@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { getSupabaseClient } from "../../lib/supabase";
+import { getWeeklyCoursesRemaining } from "../../lib/weekly-course-count";
 
 type CourseType = "individual" | "group" | "individual_group";
 type AssignmentStatus = "unassigned" | "individual_assigned" | "group_assigned";
@@ -38,8 +39,11 @@ type FollowedCourse = {
   course_type: "individual" | "group";
   offer: string;
   offer_details: string;
+  schedule_description?: string | null;
   availability_slots: string[];
   scheduled_slot: string | null;
+  scheduled_start_date: string | null;
+  scheduled_end_date: string | null;
   selected_group_id: string | null;
   comment: string;
   created_at: string;
@@ -120,17 +124,35 @@ async function loadAdminReservations(
 
   const { data: followedCourses, error: coursesError } = await supabase
     .from("student_courses")
-      .select("id, student_email, first_name, last_name, course_type, offer, offer_details, availability_slots, scheduled_slot, selected_group_id, comment, created_at")
+      .select("id, student_email, first_name, last_name, course_type, offer, offer_details, availability_slots, scheduled_slot, scheduled_start_date, scheduled_end_date, selected_group_id, comment, created_at")
     .order("created_at", { ascending: false });
 
   if (coursesError) {
     return { status: "error", message: "Impossible de charger les offres suivies. Appliquez la migration Supabase des inscriptions finalisées." };
   }
 
+  const { data: courseGroups, error: groupsError } = await supabase
+    .from("course_groups")
+    .select("id, scheduled_slot, schedule_description, starts_on, ends_on");
+  if (groupsError) {
+    return { status: "error", message: "Impossible de charger les périodes des groupes." };
+  }
+  const courseGroupById = new Map((courseGroups ?? []).map((group) => [group.id as string, group]));
+  const resolvedFollowedCourses = ((followedCourses ?? []) as FollowedCourse[]).map((course) => {
+    const group = course.selected_group_id ? courseGroupById.get(course.selected_group_id) : null;
+    return {
+      ...course,
+      scheduled_slot: course.scheduled_slot ?? (group?.scheduled_slot as string | null | undefined) ?? null,
+      schedule_description: course.schedule_description ?? (group?.schedule_description as string | null | undefined) ?? null,
+      scheduled_start_date: course.scheduled_start_date ?? (group?.starts_on as string | null | undefined) ?? null,
+      scheduled_end_date: course.scheduled_end_date ?? (group?.ends_on as string | null | undefined) ?? null,
+    };
+  });
+
   return {
     status: "ready",
     reservations: (data ?? []) as Reservation[],
-    followedCourses: (followedCourses ?? []) as FollowedCourse[],
+    followedCourses: resolvedFollowedCourses,
   };
 }
 
@@ -224,6 +246,9 @@ export default function AdminDashboard() {
   );
   const [followedCourses, setFollowedCourses] = useState<FollowedCourse[]>([]);
   const [selectedFinalSlots, setSelectedFinalSlots] = useState<Record<string, string>>({});
+  const [selectedFinalPeriods, setSelectedFinalPeriods] = useState<Record<string, { startsOn: string; endsOn: string }>>({});
+  const [coursePeriodDrafts, setCoursePeriodDrafts] = useState<Record<string, { startsOn: string; endsOn: string; scheduledSlot: string }>>({});
+  const [savingCoursePeriodId, setSavingCoursePeriodId] = useState<string | null>(null);
   const [studentNotes, setStudentNotes] = useState<Record<string, string>>({});
   const [savedStudentNotes, setSavedStudentNotes] = useState<Record<string, string>>({});
   const [loginError, setLoginError] = useState("");
@@ -365,14 +390,15 @@ export default function AdminDashboard() {
     const scheduledSlot = registration.registration_type === 1
       ? selectedFinalSlots[registration.id] ?? (registration.availability_slots.length === 1 ? registration.availability_slots[0] : "")
       : "";
+    const period = selectedFinalPeriods[registration.id];
 
-    if (registration.registration_type === 1 && !scheduledSlot) {
-      setSaveError("Choisissez le créneau individuel à réserver avant de finaliser l’inscription.");
+    if (registration.registration_type === 1 && (!scheduledSlot || !period?.startsOn || !period.endsOn || period.endsOn < period.startsOn)) {
+      setSaveError("Choisissez un créneau et une période de début et de fin avant de finaliser l’inscription.");
       return;
     }
 
     const confirmed = window.confirm(
-      `Finaliser l’inscription de ${student.first_name} ${student.last_name} à « ${registration.offer} »${scheduledSlot ? ` pour le créneau ${scheduledSlot}` : ""} ? La demande sera retirée et l’offre ajoutée aux offres suivies.`,
+      `Finaliser l’inscription de ${student.first_name} ${student.last_name} à « ${registration.offer} »${scheduledSlot ? ` pour le créneau ${scheduledSlot}, du ${period.startsOn} au ${period.endsOn}` : ""} ? La demande sera retirée et l’offre ajoutée aux offres suivies.`,
     );
     if (!confirmed) return;
 
@@ -387,6 +413,8 @@ export default function AdminDashboard() {
         offer_details: registration.offer_details,
         availability_slots: registration.availability_slots,
         scheduled_slot: scheduledSlot || null,
+        scheduled_start_date: period?.startsOn || null,
+        scheduled_end_date: period?.endsOn || null,
         selected_group_id: registration.selected_group_id,
         comment: registration.comment,
         created_at: new Date().toISOString(),
@@ -404,6 +432,8 @@ export default function AdminDashboard() {
     const { error } = await supabase.rpc("finalize_reservation", {
       p_reservation_id: registration.id,
       p_scheduled_slot: scheduledSlot || null,
+      p_starts_on: period?.startsOn || null,
+      p_ends_on: period?.endsOn || null,
     });
     setSavingId(null);
 
@@ -418,6 +448,39 @@ export default function AdminDashboard() {
     } else {
       setSaveError("Inscription finalisée, mais la liste n’a pas pu être actualisée. Rechargez la page.");
     }
+  }
+
+  async function saveFollowedCoursePeriod(course: FollowedCourse) {
+    const period = coursePeriodDrafts[course.id];
+    if (!period?.startsOn || !period.endsOn || period.endsOn < period.startsOn) {
+      setSaveError("Choisissez une période de début et de fin valide.");
+      return;
+    }
+    const supabase = getSupabaseClient();
+    if (!supabase || savingCoursePeriodId) return;
+
+    setSavingCoursePeriodId(course.id);
+    setSaveError("");
+    const { error } = await supabase.rpc("admin_set_individual_course_period", {
+      p_course_id: course.id,
+      p_scheduled_slot: period.scheduledSlot,
+      p_starts_on: period.startsOn,
+      p_ends_on: period.endsOn,
+    });
+    setSavingCoursePeriodId(null);
+    if (error) {
+      setSaveError(`Impossible d’enregistrer la période : ${error.message}`);
+      return;
+    }
+
+    setFollowedCourses((current) => current.map((item) => item.id === course.id
+      ? { ...item, scheduled_slot: period.scheduledSlot, scheduled_start_date: period.startsOn, scheduled_end_date: period.endsOn }
+      : item));
+    setCoursePeriodDrafts((current) => {
+      const next = { ...current };
+      delete next[course.id];
+      return next;
+    });
   }
 
   async function deleteStudent(student: StudentRow) {
@@ -629,6 +692,35 @@ export default function AdminDashboard() {
                               </select>
                             </label>
                           )}
+                          {registration.registration_type === 1 && (
+                            <div className="mb-3 grid grid-cols-2 gap-3">
+                              <label className="text-xs font-semibold text-slate-600">
+                                Début du cours
+                                <input
+                                  type="date"
+                                  required
+                                  aria-label={`Début du cours individuel de ${student.first_name} ${student.last_name}`}
+                                  value={selectedFinalPeriods[registration.id]?.startsOn ?? ""}
+                                  disabled={isSaving}
+                                  onChange={(event) => setSelectedFinalPeriods((current) => ({ ...current, [registration.id]: { startsOn: event.target.value, endsOn: current[registration.id]?.endsOn ?? "" } }))}
+                                  className={`${selectClassName} mt-1`}
+                                />
+                              </label>
+                              <label className="text-xs font-semibold text-slate-600">
+                                Fin du cours
+                                <input
+                                  type="date"
+                                  required
+                                  min={selectedFinalPeriods[registration.id]?.startsOn}
+                                  aria-label={`Fin du cours individuel de ${student.first_name} ${student.last_name}`}
+                                  value={selectedFinalPeriods[registration.id]?.endsOn ?? ""}
+                                  disabled={isSaving}
+                                  onChange={(event) => setSelectedFinalPeriods((current) => ({ ...current, [registration.id]: { startsOn: current[registration.id]?.startsOn ?? "", endsOn: event.target.value } }))}
+                                  className={`${selectClassName} mt-1`}
+                                />
+                              </label>
+                            </div>
+                          )}
                           <label className="block text-xs font-semibold text-slate-600">
                             Statut de la demande
                             <select
@@ -646,7 +738,7 @@ export default function AdminDashboard() {
                           <div className="mt-3 grid gap-2">
                             <button
                               type="button"
-                              disabled={isSaving || (registration.registration_type === 1 && !(selectedFinalSlots[registration.id] ?? (registration.availability_slots.length === 1 ? registration.availability_slots[0] : "")))}
+                              disabled={isSaving || (registration.registration_type === 1 && (!(selectedFinalSlots[registration.id] ?? (registration.availability_slots.length === 1 ? registration.availability_slots[0] : "")) || !selectedFinalPeriods[registration.id]?.startsOn || !selectedFinalPeriods[registration.id]?.endsOn || selectedFinalPeriods[registration.id].endsOn < selectedFinalPeriods[registration.id].startsOn))}
                               onClick={() => void finalizeRegistration(student, registration)}
                               className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-50"
                             >
@@ -671,6 +763,51 @@ export default function AdminDashboard() {
                       {followedOffers.map((course) => (
                         <div key={course.id} className="border-b border-slate-200 pb-3 last:border-0 last:pb-0">
                           <p className="font-semibold text-slate-900">{course.offer} · {course.course_type === "individual" ? "Individuel" : "Groupe"}</p>
+                          {(() => {
+                            const remaining = getWeeklyCoursesRemaining(course.scheduled_slot ?? course.schedule_description ?? "", course.scheduled_start_date, course.scheduled_end_date);
+                            return <p className="mt-1 text-sm font-semibold text-emerald-800">{remaining === null ? "Période à définir" : `${remaining} cours restants`}</p>;
+                          })()}
+                          {course.course_type === "individual" && (!course.scheduled_slot || !course.scheduled_start_date || !course.scheduled_end_date) && (
+                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                              {!course.scheduled_slot && (
+                                <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Créneau confirmé
+                                  <select
+                                    value={coursePeriodDrafts[course.id]?.scheduledSlot ?? course.availability_slots[0] ?? ""}
+                                    onChange={(event) => setCoursePeriodDrafts((current) => ({ ...current, [course.id]: { startsOn: current[course.id]?.startsOn ?? "", endsOn: current[course.id]?.endsOn ?? "", scheduledSlot: event.target.value } }))}
+                                    className={`${selectClassName} mt-1`}
+                                  >
+                                    <option value="">Choisir un créneau proposé</option>
+                                    {course.availability_slots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                                  </select>
+                                </label>
+                              )}
+                              <label className="text-xs font-semibold text-slate-600">Début
+                                <input
+                                  type="date"
+                                  value={coursePeriodDrafts[course.id]?.startsOn ?? ""}
+                                  onChange={(event) => setCoursePeriodDrafts((current) => ({ ...current, [course.id]: { startsOn: event.target.value, endsOn: current[course.id]?.endsOn ?? "", scheduledSlot: current[course.id]?.scheduledSlot ?? course.scheduled_slot ?? course.availability_slots[0] ?? "" } }))}
+                                  className={`${selectClassName} mt-1`}
+                                />
+                              </label>
+                              <label className="text-xs font-semibold text-slate-600">Fin
+                                <input
+                                  type="date"
+                                  min={coursePeriodDrafts[course.id]?.startsOn}
+                                  value={coursePeriodDrafts[course.id]?.endsOn ?? ""}
+                                  onChange={(event) => setCoursePeriodDrafts((current) => ({ ...current, [course.id]: { startsOn: current[course.id]?.startsOn ?? "", endsOn: event.target.value, scheduledSlot: current[course.id]?.scheduledSlot ?? course.scheduled_slot ?? course.availability_slots[0] ?? "" } }))}
+                                  className={`${selectClassName} mt-1`}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                disabled={savingCoursePeriodId === course.id || !(coursePeriodDrafts[course.id]?.scheduledSlot ?? course.scheduled_slot ?? course.availability_slots[0]) || !coursePeriodDrafts[course.id]?.startsOn || !coursePeriodDrafts[course.id]?.endsOn || coursePeriodDrafts[course.id].endsOn < coursePeriodDrafts[course.id].startsOn}
+                                onClick={() => void saveFollowedCoursePeriod(course)}
+                                className="min-h-9 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:col-span-2"
+                              >
+                                {savingCoursePeriodId === course.id ? "Enregistrement…" : "Enregistrer la période"}
+                              </button>
+                            </div>
+                          )}
                           <p className="mt-1 text-sm leading-6 text-slate-600">
                             {course.scheduled_slot
                               ? course.scheduled_slot
@@ -678,6 +815,9 @@ export default function AdminDashboard() {
                               ? course.availability_slots.join(" · ")
                               : course.offer_details || "Créneau à préciser"}
                           </p>
+                          {course.scheduled_start_date && course.scheduled_end_date && (
+                            <p className="mt-1 text-xs font-medium text-slate-500">Du {course.scheduled_start_date} au {course.scheduled_end_date}</p>
+                          )}
                           {course.comment.trim() && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{course.comment}</p>}
                         </div>
                       ))}

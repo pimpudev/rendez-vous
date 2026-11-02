@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getSupabaseClient } from "../../../lib/supabase";
+import { getWeeklyCoursesRemaining } from "../../../lib/weekly-course-count";
 
 const levels = [
   { value: "COMPLETE BEGINNER", label: "Débutant complet" },
@@ -32,6 +33,8 @@ type CourseGroup = {
   group_name: string;
   schedule_description: string;
   scheduled_slot: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
   level_min: string | null;
   level_max: string | null;
   is_open: boolean;
@@ -58,7 +61,7 @@ type GroupLoadResult =
 
 async function loadGroupsData(client: NonNullable<ReturnType<typeof getSupabaseClient>>): Promise<GroupLoadResult> {
   const [groupsResult, offersResult, reservationsResult, coursesResult, membersResult] = await Promise.all([
-    client.from("course_groups").select("id, offer, group_name, schedule_description, scheduled_slot, level_min, level_max, is_open, created_at").order("created_at", { ascending: false }),
+    client.from("course_groups").select("id, offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on, level_min, level_max, is_open, created_at").order("created_at", { ascending: false }),
     client.from("course_offers").select("id, slug, name_fr").eq("category", "group").eq("is_active", true).order("name_fr"),
     client.from("reservations").select("id, email, first_name, last_name, registration_type, offer, french_level, offer_details, availability_slots, student_status, created_at").eq("is_demo", false).neq("student_status", "enrolled").order("created_at", { ascending: false }),
     client.from("student_courses").select("id, student_email, first_name, last_name, course_type, offer, offer_details, availability_slots, scheduled_slot, selected_group_id, created_at"),
@@ -111,8 +114,11 @@ export default function GroupsDashboard() {
   const [levelMin, setLevelMin] = useState("A1");
   const [levelMax, setLevelMax] = useState("A2");
   const [scheduledSlot, setScheduledSlot] = useState("");
+  const [startsOn, setStartsOn] = useState("");
+  const [endsOn, setEndsOn] = useState("");
   const [groupName, setGroupName] = useState("");
   const [selectedStudents, setSelectedStudents] = useState<Record<string, string>>({});
+  const [groupPeriods, setGroupPeriods] = useState<Record<string, { startsOn: string; endsOn: string }>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -173,8 +179,8 @@ export default function GroupsDashboard() {
     event.preventDefault();
     const client = getSupabaseClient();
     if (!client || isSaving) return;
-    if (!selectedOffer || !scheduledSlot) {
-      setErrorMessage("Choisissez une offre et un horaire.");
+    if (!selectedOffer || !scheduledSlot || !startsOn || !endsOn || endsOn < startsOn) {
+      setErrorMessage("Choisissez une offre, un horaire et une période valide.");
       return;
     }
     if (levels.findIndex((level) => level.value === levelMin) > levels.findIndex((level) => level.value === levelMax)) {
@@ -192,6 +198,8 @@ export default function GroupsDashboard() {
       p_level_min: levelMin,
       p_level_max: levelMax,
       p_scheduled_slot: scheduledSlot,
+      p_starts_on: startsOn,
+      p_ends_on: endsOn,
     });
     if (error) {
       setErrorMessage(error.message.includes("schedule") || error.message.includes("overlap")
@@ -201,6 +209,8 @@ export default function GroupsDashboard() {
       setSuccessMessage("Le groupe a été créé.");
       setGroupName("");
       setScheduledSlot("");
+      setStartsOn("");
+      setEndsOn("");
       await refreshData(client);
     }
     setIsSaving(false);
@@ -222,6 +232,29 @@ export default function GroupsDashboard() {
       setErrorMessage(`Impossible de modifier les membres du groupe : ${error.message}`);
     } else {
       setSuccessMessage(action === "add" ? `${student.first_name} a été ajouté(e) au groupe.` : `${student.first_name} a été retiré(e) du groupe.`);
+      await refreshData(client);
+    }
+    setIsSaving(false);
+  }
+
+  async function saveGroupPeriod(group: CourseGroup) {
+    const client = getSupabaseClient();
+    if (!client || isSaving) return;
+    const period = groupPeriods[group.id] ?? { startsOn: group.starts_on ?? "", endsOn: group.ends_on ?? "" };
+    if (!period.startsOn || !period.endsOn || period.endsOn < period.startsOn) {
+      setErrorMessage("Choisissez une période valide pour le groupe.");
+      return;
+    }
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const { error } = await client.from("course_groups").update({ starts_on: period.startsOn, ends_on: period.endsOn }).eq("id", group.id);
+    if (error) {
+      setErrorMessage(error.message.includes("overlap")
+        ? "Cette période chevauche un autre cours sur le même horaire."
+        : `Impossible d’enregistrer la période : ${error.message}`);
+    } else {
+      setSuccessMessage(`La période du groupe ${group.group_name} a été enregistrée.`);
       await refreshData(client);
     }
     setIsSaving(false);
@@ -269,6 +302,12 @@ export default function GroupsDashboard() {
               {schedules.map((schedule) => <option key={schedule} value={schedule}>{schedule}</option>)}
             </select>
           </label>
+          <label className="text-sm font-semibold text-slate-700">Début du groupe
+            <input type="date" required value={startsOn} onChange={(event) => setStartsOn(event.target.value)} className={inputClassName} />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">Fin du groupe
+            <input type="date" required min={startsOn} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} className={inputClassName} />
+          </label>
           <label className="text-sm font-semibold text-slate-700">Nom du groupe (facultatif)
             <input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Généré à partir de l’offre et du niveau" className={inputClassName} />
           </label>
@@ -301,6 +340,7 @@ export default function GroupsDashboard() {
               const studentToAdd = availableStudents.find((student) => student.email === selectedStudent);
               const minLabel = levels.find((level) => level.value === group.level_min)?.label ?? group.level_min;
               const maxLabel = levels.find((level) => level.value === group.level_max)?.label ?? group.level_max;
+              const remainingCourses = getWeeklyCoursesRemaining(group.scheduled_slot ?? group.schedule_description, group.starts_on, group.ends_on);
               return (
                 <article key={group.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
@@ -310,7 +350,18 @@ export default function GroupsDashboard() {
                     </div>
                     <span className="rounded-md bg-sky-100 px-3 py-1 text-sm font-semibold text-sky-900">{minLabel && maxLabel ? `${minLabel} – ${maxLabel}` : "Niveau non renseigné"}</span>
                   </div>
+                  <p className="mt-3 text-sm font-semibold text-emerald-800">{remainingCourses === null ? "Période à définir" : `${remainingCourses} cours restants`}</p>
                   <p className="mt-4 text-sm font-semibold text-slate-800">{group.scheduled_slot ?? group.schedule_description}</p>
+                  <p className="mt-1 text-sm text-slate-600">{group.starts_on && group.ends_on ? `Du ${group.starts_on} au ${group.ends_on}` : "Période à définir"}</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <label className="text-xs font-semibold text-slate-600">Début
+                      <input type="date" value={groupPeriods[group.id]?.startsOn ?? group.starts_on ?? ""} onChange={(event) => setGroupPeriods((current) => ({ ...current, [group.id]: { startsOn: event.target.value, endsOn: current[group.id]?.endsOn ?? group.ends_on ?? "" } }))} className={inputClassName} />
+                    </label>
+                    <label className="text-xs font-semibold text-slate-600">Fin
+                      <input type="date" min={groupPeriods[group.id]?.startsOn ?? group.starts_on ?? undefined} value={groupPeriods[group.id]?.endsOn ?? group.ends_on ?? ""} onChange={(event) => setGroupPeriods((current) => ({ ...current, [group.id]: { startsOn: current[group.id]?.startsOn ?? group.starts_on ?? "", endsOn: event.target.value } }))} className={inputClassName} />
+                    </label>
+                    <button type="button" disabled={isSaving} onClick={() => void saveGroupPeriod(group)} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Enregistrer les dates</button>
+                  </div>
                   <div className="mt-5">
                     <h4 className="text-sm font-bold text-slate-900">Étudiants ({group.members.length})</h4>
                     {group.members.length === 0 ? (

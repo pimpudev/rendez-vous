@@ -3,14 +3,11 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
+import { addYears, format } from "date-fns";
 import { getSupabaseClient } from "../../../lib/supabase";
+import AnnualCalendar, { type AvailabilityClosure, type AvailabilityPeriod, type PendingAvailabilityChange } from "./annual-calendar";
 
 const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
-const hourlySlots = Array.from({ length: 10 }, (_, index) => {
-  const start = index + 10;
-  const end = start + 1;
-  return `${String(start).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`;
-});
 
 type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error" | "unconfigured";
 type ReservedIndividualCourse = {
@@ -20,9 +17,13 @@ type ReservedIndividualCourse = {
   last_name: string;
   offer: string;
   scheduled_slot: string;
+  scheduled_start_date: string | null;
+  scheduled_end_date: string | null;
 };
 type IndividualCourseRecord = Omit<ReservedIndividualCourse, "scheduled_slot"> & {
   scheduled_slot: string | null;
+  scheduled_start_date: string | null;
+  scheduled_end_date: string | null;
   availability_slots: string[];
 };
 type ReservedGroupCourse = {
@@ -32,34 +33,52 @@ type ReservedGroupCourse = {
   last_name: string;
   offer: string;
   offer_details: string;
+  scheduled_start_date: string | null;
+  scheduled_end_date: string | null;
+};
+type ScheduledGroup = {
+  id: string;
+  offer: string;
+  group_name: string;
+  schedule_description: string;
+  scheduled_slot: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
 };
 
 type PlanningDataResult =
   | { error: string }
-  | { error: null; availableSlots: string[]; reservedIndividualCourses: ReservedIndividualCourse[]; reservedGroupCourses: ReservedGroupCourse[] };
+  | { error: null; availableSlots: AvailabilityPeriod[]; closures: AvailabilityClosure[]; reservedIndividualCourses: ReservedIndividualCourse[]; reservedGroupCourses: ReservedGroupCourse[]; scheduledGroups: ScheduledGroup[] };
 
 async function loadPlanningData(supabase: SupabaseClient): Promise<PlanningDataResult> {
   const [
     { data: slotData, error: slotsError },
+    { data: closureData, error: closuresError },
     { data: individualCourses, error: individualCoursesError },
     { data: groupCourses, error: groupCoursesError },
+    { data: scheduledGroups, error: scheduledGroupsError },
   ] = await Promise.all([
-    supabase.from("teacher_availability_slots").select("slot").order("slot"),
+    supabase.from("teacher_availability_slots").select("slot, starts_on, ends_on").order("slot"),
+    supabase.from("teacher_availability_closures").select("id, slot, starts_on, ends_on").order("starts_on"),
     supabase
       .from("student_courses")
-      .select("id, student_email, first_name, last_name, offer, scheduled_slot, availability_slots")
+      .select("id, student_email, first_name, last_name, offer, scheduled_slot, scheduled_start_date, scheduled_end_date, availability_slots")
       .eq("course_type", "individual")
       .order("created_at", { ascending: false }),
     supabase
       .from("student_courses")
-      .select("id, student_email, first_name, last_name, offer, offer_details")
+      .select("id, student_email, first_name, last_name, offer, offer_details, scheduled_start_date, scheduled_end_date")
       .eq("course_type", "group")
       .not("selected_group_id", "is", null)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("course_groups")
+      .select("id, offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on")
+      .order("created_at", { ascending: false }),
   ]);
 
-  if (slotsError || individualCoursesError || groupCoursesError) {
-    return { error: "Impossible de charger le planning. Appliquez la migration Supabase 202610180009_categorized_course_planning.sql." };
+  if (slotsError || closuresError || individualCoursesError || groupCoursesError || scheduledGroupsError) {
+    return { error: "Impossible de charger le planning. Vérifiez que les migrations Supabase du planning annuel et des fermetures sont appliquées." };
   }
 
   const reservedIndividualCourses = ((individualCourses ?? []) as IndividualCourseRecord[]).flatMap((course) => {
@@ -69,79 +88,32 @@ async function loadPlanningData(supabase: SupabaseClient): Promise<PlanningDataR
 
   return {
     error: null,
-    availableSlots: (slotData ?? []).map((row) => row.slot as string),
+    availableSlots: (slotData ?? []).map((row) => ({ slot: row.slot as string, starts_on: row.starts_on as string | null, ends_on: row.ends_on as string | null })),
+    closures: (closureData ?? []) as AvailabilityClosure[],
     reservedIndividualCourses,
     reservedGroupCourses: (groupCourses ?? []) as ReservedGroupCourse[],
+    scheduledGroups: (scheduledGroups ?? []) as ScheduledGroup[],
   };
-}
-
-function AvailabilityGrid({
-  availableSlots,
-  pendingChanges,
-  reservedCourses,
-  isSaving,
-  onToggle,
-}: {
-  availableSlots: string[];
-  pendingChanges: Record<string, boolean>;
-  reservedCourses: ReservedIndividualCourse[];
-  isSaving: boolean;
-  onToggle: (slot: string) => void;
-}) {
-  return (
-    <div className="overflow-x-auto pb-2">
-      <table className="w-full min-w-[700px] border-separate border-spacing-1 text-center text-xs">
-        <thead>
-          <tr>
-            <th scope="col" className="w-16 px-2 py-2 text-left font-semibold text-slate-600">Heure</th>
-            {weekdays.map((day) => <th key={day} scope="col" className="px-2 py-2 font-semibold text-slate-800">{day}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {hourlySlots.map((time, index) => (
-            <tr key={time}>
-              <th scope="row" className="whitespace-nowrap px-2 py-1 text-left font-medium text-slate-600">{index + 10} h</th>
-              {weekdays.map((day) => {
-                const slot = `${day} ${time}`;
-                const reservedCourse = reservedCourses.find((course) => course.scheduled_slot === slot);
-                return (
-                  <td key={slot} className="p-0">
-                    {reservedCourse ? (
-                      <span aria-label={`${day} ${time} : réservé pour ${reservedCourse.first_name} ${reservedCourse.last_name}`} title={`${reservedCourse.first_name} ${reservedCourse.last_name} · ${reservedCourse.offer}`} className="flex h-10 items-center justify-center rounded-md border border-amber-300 bg-amber-100 px-1 text-[10px] font-bold text-amber-900">Réservé</span>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-label={`${availableSlots.includes(slot) ? "Fermer" : "Ouvrir"} ${day}, ${time}`}
-                        aria-pressed={availableSlots.includes(slot)}
-                        disabled={isSaving}
-                        onClick={() => onToggle(slot)}
-                        className={`h-10 w-full rounded-md border text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${slot in pendingChanges ? "ring-2 ring-red-400 ring-offset-1 " : ""}${availableSlots.includes(slot) ? "border-emerald-700 bg-emerald-600 text-white" : "border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-400 hover:bg-slate-100"}`}
-                      >
-                        {availableSlots.includes(slot) ? "Ouvert" : "Fermé"}
-                      </button>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 export default function PlanningDashboard() {
   const [accessStatus, setAccessStatus] = useState<AccessStatus>(() =>
     getSupabaseClient() ? "checking" : "unconfigured",
   );
-  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [availableSlots, setAvailableSlots] = useState<AvailabilityPeriod[]>([]);
+  const [closures, setClosures] = useState<AvailabilityClosure[]>([]);
   const [reservedIndividualCourses, setReservedIndividualCourses] = useState<ReservedIndividualCourse[]>([]);
   const [reservedGroupCourses, setReservedGroupCourses] = useState<ReservedGroupCourse[]>([]);
+  const [scheduledGroups, setScheduledGroups] = useState<ScheduledGroup[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [pendingChanges, setPendingChanges] = useState<Record<string, boolean>>({});
+  const [pendingChanges, setPendingChanges] = useState<Record<string, PendingAvailabilityChange>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [calendarView, setCalendarView] = useState<"week" | "month" | "year">("week");
+  const [editingSlot, setEditingSlot] = useState<string | null>(null);
+  const [editingAction, setEditingAction] = useState<"open" | "close" | null>(null);
+  const [draftPeriod, setDraftPeriod] = useState({ startsOn: "", endsOn: "" });
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -176,8 +148,10 @@ export default function PlanningDashboard() {
       }
 
       setAvailableSlots(planningData.availableSlots);
+      setClosures(planningData.closures);
       setReservedIndividualCourses(planningData.reservedIndividualCourses);
       setReservedGroupCourses(planningData.reservedGroupCourses);
+      setScheduledGroups(planningData.scheduledGroups);
       setAccessStatus("ready");
     };
 
@@ -209,14 +183,17 @@ export default function PlanningDashboard() {
       const planningData = await loadPlanningData(supabase);
       if (planningData.error !== null) return;
       setAvailableSlots(planningData.availableSlots);
+      setClosures(planningData.closures);
       setReservedIndividualCourses(planningData.reservedIndividualCourses);
       setReservedGroupCourses(planningData.reservedGroupCourses);
+      setScheduledGroups(planningData.scheduledGroups);
     };
 
     const channel = supabase
       .channel("admin-teacher-availability")
       .on("postgres_changes", { event: "*", schema: "public", table: "teacher_availability_slots" }, () => void reloadPlanning())
       .on("postgres_changes", { event: "*", schema: "public", table: "student_courses" }, () => void reloadPlanning())
+      .on("postgres_changes", { event: "*", schema: "public", table: "course_groups" }, () => void reloadPlanning())
       .subscribe();
 
     return () => {
@@ -224,20 +201,36 @@ export default function PlanningDashboard() {
     };
   }, [accessStatus]);
 
-  const displayedSlots = weekdays.flatMap((day) => hourlySlots.map((time) => `${day} ${time}`))
-    .filter((slot) => slot in pendingChanges ? pendingChanges[slot] : availableSlots.includes(slot));
   const pendingCount = Object.keys(pendingChanges).length;
 
-  function toggleSlot(slot: string) {
+  function toggleSlot(slot: string, currentlyOpen: boolean, date: Date) {
     if (isSaving) return;
     setSuccessMessage("");
-    const wantOpen = !displayedSlots.includes(slot);
-    setPendingChanges((current) => {
-      const next = { ...current };
-      if (wantOpen === availableSlots.includes(slot)) delete next[slot];
-      else next[slot] = wantOpen;
-      return next;
+    setEditingAction(currentlyOpen ? "close" : "open");
+    setEditingSlot(slot);
+    const dateValue = format(date, "yyyy-MM-dd");
+    const existingPeriod = availableSlots.find((availability) => availability.slot === slot);
+    const activeClosure = closures.find((closure) => closure.slot === slot && closure.starts_on <= dateValue && closure.ends_on >= dateValue);
+    const today = format(new Date(), "yyyy-MM-dd");
+    setDraftPeriod({
+      startsOn: currentlyOpen ? dateValue : activeClosure?.starts_on ?? existingPeriod?.starts_on ?? today,
+      endsOn: currentlyOpen ? dateValue : activeClosure?.ends_on ?? existingPeriod?.ends_on ?? format(addYears(new Date(), 1), "yyyy-MM-dd"),
     });
+  }
+
+  function confirmSlotChange() {
+    if (!editingSlot) return;
+    if (!draftPeriod.startsOn || !draftPeriod.endsOn || draftPeriod.endsOn < draftPeriod.startsOn) {
+      setErrorMessage("Choisissez une période de dates valide pour ce créneau.");
+      return;
+    }
+    setPendingChanges((current) => ({
+      ...current,
+      [editingSlot]: { action: editingAction ?? "open", ...draftPeriod },
+    }));
+    setEditingSlot(null);
+    setEditingAction(null);
+    setErrorMessage("");
   }
 
   async function savePendingChanges() {
@@ -247,22 +240,30 @@ export default function PlanningDashboard() {
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
-    const toOpen = Object.keys(pendingChanges).filter((slot) => pendingChanges[slot]);
-    const toClose = Object.keys(pendingChanges).filter((slot) => !pendingChanges[slot]);
+    const results = await Promise.all(Object.entries(pendingChanges).map(([slot, change]) =>
+      supabase.rpc(change.action === "close" ? "admin_close_teacher_availability" : "admin_open_teacher_availability", {
+        p_slot: slot,
+        p_starts_on: change.startsOn,
+        p_ends_on: change.endsOn,
+      }),
+    ));
 
-    const closeResult = toClose.length > 0
-      ? await supabase.from("teacher_availability_slots").delete().in("slot", toClose)
-      : null;
-    const openResult = !closeResult?.error && toOpen.length > 0
-      ? await supabase.from("teacher_availability_slots").insert(toOpen.map((slot) => ({ course_type: "individual", slot })))
-      : null;
-
-    if (closeResult?.error || openResult?.error) {
-      setErrorMessage("Impossible d’enregistrer les modifications. Vérifiez votre accès administrateur et réessayez.");
+    if (results.some((result) => Boolean(result.error))) {
+      const error = results.find((result) => result.error)?.error;
+      setErrorMessage(error?.message.includes("overlap")
+        ? "Cette période chevauche un cours déjà réservé. Choisissez d’autres dates."
+        : `Impossible d’enregistrer les modifications : ${error?.message ?? "erreur inconnue"}`);
       const planningData = await loadPlanningData(supabase);
-      if (planningData.error === null) setAvailableSlots(planningData.availableSlots);
+      if (planningData.error === null) {
+        setAvailableSlots(planningData.availableSlots);
+        setClosures(planningData.closures);
+      }
     } else {
-      setAvailableSlots((current) => [...current.filter((slot) => !toClose.includes(slot)), ...toOpen]);
+      const planningData = await loadPlanningData(supabase);
+      if (planningData.error === null) {
+        setAvailableSlots(planningData.availableSlots);
+        setClosures(planningData.closures);
+      }
       setPendingChanges({});
       setSuccessMessage("Les modifications ont été enregistrées.");
     }
@@ -285,8 +286,8 @@ export default function PlanningDashboard() {
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Planning hebdomadaire</h2>
-          <p className="mt-2 text-sm text-slate-600">Un créneau ouvert est disponible pour les cours individuels et en groupe.</p>
+          <h2 className="text-xl font-bold text-slate-900">Planning annuel</h2>
+          <p className="mt-2 text-sm text-slate-600">Les cours et ouvertures récurrents sont affichés entre leurs dates de début et de fin.</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-600" aria-label="Légende du planning">
@@ -296,11 +297,18 @@ export default function PlanningDashboard() {
       </div>
       {errorMessage && <p role="alert" className="mt-4 text-sm text-red-700">{errorMessage}</p>}
       {successMessage && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{successMessage}</p>}
+      <p className="mt-4 text-sm text-slate-600">Clique sur un créneau fermé pour choisir sa période de récurrence hebdomadaire.</p>
       <div className="mt-4 overflow-x-auto">
-        <AvailabilityGrid
-          availableSlots={displayedSlots}
+        <AnnualCalendar
+          date={calendarDate}
+          view={calendarView}
+          onDateChange={setCalendarDate}
+          onViewChange={setCalendarView}
+          availabilityPeriods={availableSlots}
+          closures={closures}
           pendingChanges={pendingChanges}
-          reservedCourses={reservedIndividualCourses}
+          individualCourses={reservedIndividualCourses}
+          groups={scheduledGroups}
           isSaving={isSaving}
           onToggle={toggleSlot}
         />
@@ -324,6 +332,26 @@ export default function PlanningDashboard() {
           {isSaving ? "Enregistrement…" : "Enregistrer les modifications"}
         </button>
       </div>
+      {editingSlot && editingAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="availability-dialog-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
+            <h3 id="availability-dialog-title" className="text-lg font-bold text-slate-900">{editingAction === "open" ? "Ouvrir" : "Fermer temporairement"} {editingSlot}</h3>
+            <p className="mt-1 text-sm text-slate-600">{editingAction === "open" ? "Ce créneau se répétera chaque semaine pendant la période choisie." : "Le créneau sera fermé pendant cette période, puis rouvert automatiquement."}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">{editingAction === "open" ? "Date de début" : "Début de fermeture"}
+                <input type="date" required value={draftPeriod.startsOn} onChange={(event) => setDraftPeriod((current) => ({ ...current, startsOn: event.target.value }))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">{editingAction === "open" ? "Date de fin" : "Fin de fermeture"}
+                <input type="date" required min={draftPeriod.startsOn} value={draftPeriod.endsOn} onChange={(event) => setDraftPeriod((current) => ({ ...current, endsOn: event.target.value }))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => { setEditingSlot(null); setEditingAction(null); }} className="min-h-10 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>
+              <button type="button" onClick={confirmSlotChange} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">{editingAction === "open" ? "Ajouter au planning" : "Planifier la fermeture"}</button>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="mt-6 border-t border-slate-200 pt-5">
         <h3 className="text-base font-bold text-slate-900">Cours individuels réservés</h3>
         {reservedIndividualCourses.length === 0 ? (
@@ -340,6 +368,7 @@ export default function PlanningDashboard() {
                     <span>{time}</span>
                     {day && <span className="rounded bg-white/70 px-2 py-0.5">{day}</span>}
                   </div>
+                  <p className="mt-1 text-xs text-slate-500 sm:mt-0">{course.scheduled_start_date && course.scheduled_end_date ? `Du ${course.scheduled_start_date} au ${course.scheduled_end_date}` : "Période à définir"}</p>
                 </li>
               );
             })}
@@ -356,6 +385,7 @@ export default function PlanningDashboard() {
               <li key={course.id} className="py-3 sm:flex sm:items-center sm:justify-between sm:gap-4">
                 <p className="font-semibold text-slate-900">{course.first_name} {course.last_name} · {course.offer}</p>
                 <p className="mt-1 inline-flex rounded-md bg-sky-100 px-2 py-1 text-sm font-semibold text-sky-900 sm:mt-0">{course.offer_details}</p>
+                <p className="mt-1 text-xs text-slate-500 sm:mt-0">{course.scheduled_start_date && course.scheduled_end_date ? `Du ${course.scheduled_start_date} au ${course.scheduled_end_date}` : "Période à définir"}</p>
               </li>
             ))}
           </ul>
