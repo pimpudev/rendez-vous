@@ -1,0 +1,141 @@
+import "server-only";
+import { assertDatabaseConfigured, db } from "./db";
+
+const validLevels = new Set(["COMPLETE BEGINNER", "A1", "A2", "B1", "B2", "C1", "C2"]);
+
+export class ReservationInputError extends Error {}
+export class ReservationRateLimitError extends Error {}
+
+export async function getOpenGroups(offer: string) {
+  assertDatabaseConfigured();
+  const { rows } = await db.query(
+    `SELECT id, offer, group_name, schedule_description, starts_on, ends_on
+     FROM course_groups
+     WHERE offer = $1 AND is_open = true
+     ORDER BY created_at ASC`,
+    [offer],
+  );
+  return rows;
+}
+
+export async function getOpenAvailability() {
+  assertDatabaseConfigured();
+  const { rows } = await db.query(
+    "SELECT slot FROM teacher_availability_slots ORDER BY slot",
+  );
+  return rows.map((row) => row.slot as string);
+}
+
+export async function submitReservation(input: unknown) {
+  assertDatabaseConfigured();
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new ReservationInputError("Données de réservation invalides.");
+  }
+
+  const payload = input as Record<string, unknown>;
+  const firstName = typeof payload.first_name === "string" ? payload.first_name.trim() : "";
+  const lastName = typeof payload.last_name === "string" ? payload.last_name.trim() : "";
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  const level = typeof payload.french_level === "string" ? payload.french_level.trim() : "";
+  const offer = typeof payload.offer === "string" ? payload.offer.trim() : "";
+  const comment = typeof payload.comment === "string" ? payload.comment.trim() : "";
+  const registrationType = payload.registration_type;
+  const selectedGroupId = typeof payload.selected_group_id === "string" ? payload.selected_group_id : null;
+  const availabilitySlots = Array.isArray(payload.availability_slots)
+    ? [...new Set(payload.availability_slots.filter((slot): slot is string => typeof slot === "string"))]
+    : [];
+
+  if (!firstName || !lastName || !offer || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ReservationInputError("Renseignez un nom et une adresse e-mail valides.");
+  }
+  if (firstName.length > 100 || lastName.length > 100 || email.length > 254 || offer.length > 200 || comment.length > 4000) {
+    throw new ReservationInputError("Un ou plusieurs champs dépassent la longueur autorisée.");
+  }
+  if (!validLevels.has(level)) throw new ReservationInputError("Choisissez un niveau de français valide.");
+  if (registrationType !== 1 && registrationType !== 2 && registrationType !== 3) {
+    throw new ReservationInputError("Type de réservation invalide.");
+  }
+  if (registrationType === 2 && (!selectedGroupId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(selectedGroupId))) {
+    throw new ReservationInputError("Choisissez un groupe ouvert valide.");
+  }
+  if (availabilitySlots.length > 35 || availabilitySlots.some((slot) => slot.length > 80)) {
+    throw new ReservationInputError("Les disponibilités sélectionnées sont invalides.");
+  }
+  if (registrationType !== 2 && availabilitySlots.length === 0) {
+    throw new ReservationInputError("Sélectionnez au moins un créneau disponible.");
+  }
+
+  const limit = await db.query(
+    `INSERT INTO public_request_limits (scope, key_hash, count, window_started_at)
+     VALUES ('reservation', encode(digest(lower(btrim($1)), 'sha256'), 'hex'), 1, now())
+     ON CONFLICT (scope, key_hash) DO UPDATE
+     SET count = CASE
+           WHEN public_request_limits.window_started_at < now() - interval '10 minutes' THEN 1
+           ELSE public_request_limits.count + 1
+         END,
+         window_started_at = CASE
+           WHEN public_request_limits.window_started_at < now() - interval '10 minutes' THEN now()
+           ELSE public_request_limits.window_started_at
+         END
+     RETURNING count`,
+    [email],
+  );
+  const limitCount = limit.rows[0]?.count;
+  if (typeof limitCount === "number" && limitCount > 5) {
+    throw new ReservationRateLimitError("Too many reservation requests.");
+  }
+
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+
+    const expectedCategory = registrationType === 1 ? "individual" : "group";
+    const offerResult = await client.query(
+      "SELECT 1 FROM course_offers WHERE name_fr = $1 AND category = $2 AND is_active = true LIMIT 1",
+      [offer, expectedCategory],
+    );
+    if (offerResult.rowCount === 0) throw new ReservationInputError("Cette offre n’est plus disponible.");
+
+    let offerDetails: string;
+    if (registrationType === 2) {
+      if (!selectedGroupId) throw new ReservationInputError("Choisissez un groupe ouvert.");
+      const groupResult = await client.query(
+        `SELECT group_name, schedule_description FROM course_groups
+         WHERE id = $1 AND offer = $2 AND is_open = true FOR UPDATE`,
+        [selectedGroupId, offer],
+      );
+      if (groupResult.rowCount === 0) throw new ReservationInputError("Ce groupe n’est plus ouvert.");
+      offerDetails = `Groupe ${groupResult.rows[0].group_name} – ${groupResult.rows[0].schedule_description}`;
+    } else {
+      if (selectedGroupId) throw new ReservationInputError("La réservation sélectionnée est invalide.");
+      const openSlots = await client.query(
+        "SELECT slot FROM teacher_availability_slots WHERE slot = ANY($1::text[]) FOR KEY SHARE",
+        [availabilitySlots],
+      );
+      if (openSlots.rowCount !== availabilitySlots.length) {
+        throw new ReservationInputError("Un ou plusieurs créneaux ne sont plus disponibles.");
+      }
+      offerDetails = `Disponibilités : ${availabilitySlots.join(" ; ")}`;
+    }
+
+    const courseType = registrationType === 1 ? "individual" : "group";
+    const studentStatus = registrationType === 3 ? "waitlist" : "to_validate";
+    const { rows } = await client.query(
+      `INSERT INTO reservations (
+        first_name, last_name, email, french_level, french_levels, offer, interests,
+        offer_details, availability_slots, registration_type, course_type,
+        student_status, selected_group_id, comment
+      ) VALUES ($1, $2, $3, $4, ARRAY[$4]::text[], $5, $5, $6, $7, $8, $9, $10, $11, $12)
+      RETURNING id`,
+      [firstName, lastName, email, level, offer, offerDetails, availabilitySlots, registrationType, courseType, studentStatus, selectedGroupId, comment],
+    );
+
+    await client.query("COMMIT");
+    return rows[0].id as string;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

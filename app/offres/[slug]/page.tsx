@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "../../site-header";
 import MarkdownContent from "../../markdown-content";
-import { fetchPublishedOffers } from "../../../lib/course-offers";
+import { listCourseOffers } from "../../../lib/course-offers-server";
 import OfferDetailPoints from "./offer-detail-points";
 
 const legacyOffers = {
@@ -70,7 +70,7 @@ export default async function OfferPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { offers: publishedOffers } = await fetchPublishedOffers();
+  const publishedOffers = await listCourseOffers().catch(() => null);
   const publishedOffer = publishedOffers?.find((item) => item.slug === slug);
   const legacyOffer = legacyOffers[slug as keyof typeof legacyOffers];
   const offer = publishedOffers === null

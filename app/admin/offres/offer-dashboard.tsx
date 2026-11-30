@@ -3,11 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { getSupabaseClient } from "../../../lib/supabase";
 import type { CourseOffer } from "../../../lib/course-offers";
 import MarkdownContent from "../../markdown-content";
 
-type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error" | "unconfigured";
+type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type OfferForm = {
   category: CourseOffer["category"];
   name_fr: string;
@@ -96,9 +95,7 @@ function toOfferForm(offer: CourseOffer): OfferForm {
 }
 
 export default function OfferDashboard() {
-  const [accessStatus, setAccessStatus] = useState<AccessStatus>(() =>
-    getSupabaseClient() ? "checking" : "unconfigured",
-  );
+  const [accessStatus, setAccessStatus] = useState<AccessStatus>("checking");
   const [offers, setOffers] = useState<CourseOffer[]>([]);
   const [form, setForm] = useState<OfferForm>(emptyForm);
   const [editingOffer, setEditingOffer] = useState<CourseOffer | null>(null);
@@ -107,68 +104,46 @@ export default function OfferDashboard() {
   const [isSaving, setIsSaving] = useState(false);
 
   async function loadOffers() {
-    const supabase = getSupabaseClient();
-    if (!supabase) return false;
-
-    const { data, error } = await supabase
-      .from("course_offers")
-      .select("id, slug, category, name_fr, name_en, name_es, description_fr, description_en, description_es, price_inr, price_eur, requirements_fr, requirements_en, requirements_es, detail_points_fr, detail_points_en, detail_points_es, is_active, created_at")
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      setErrorMessage("Impossible de charger les offres. Appliquez la migration Supabase 202610180005_localized_offer_lists.sql, puis rechargez cette page.");
+    const response = await fetch("/api/admin/offers", { cache: "no-store" });
+    if (response.status === 401) {
+      setAccessStatus("signed-out");
+      return false;
+    }
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      setErrorMessage(result.error ?? "Impossible de charger les offres.");
       setAccessStatus("error");
       return false;
     }
 
-    setOffers((data ?? []) as CourseOffer[]);
+    const result = await response.json() as { offers: CourseOffer[] };
+    setOffers(result.offers);
     setAccessStatus("ready");
     return true;
   }
 
-  async function verifyAdmin(userId: string) {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    const { data, error } = await supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (error) {
-      setErrorMessage("Impossible de vérifier les droits administrateur.");
-      setAccessStatus("error");
-    } else if (!data) {
-      await supabase.auth.signOut();
-      setAccessStatus("denied");
-    } else {
-      await loadOffers();
-    }
-  }
-
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    let isActive = true;
-    const initialize = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (!isActive) return;
-      if (error) {
-        setErrorMessage("Impossible de vérifier la session administrateur.");
-        setAccessStatus("error");
-      } else if (!data.session) {
+    let active = true;
+    async function initialize() {
+      const response = await fetch("/api/admin/offers", { cache: "no-store" });
+      if (!active) return;
+      if (response.status === 401) {
         setAccessStatus("signed-out");
-      } else {
-        await verifyAdmin(data.session.user.id);
+        return;
       }
-    };
-
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        setErrorMessage(result.error ?? "Impossible de charger les offres.");
+        setAccessStatus("error");
+        return;
+      }
+      const result = await response.json() as { offers: CourseOffer[] };
+      if (!active) return;
+      setOffers(result.offers);
+      setAccessStatus("ready");
+    }
     void initialize();
-    return () => {
-      isActive = false;
-    };
+    return () => { active = false; };
   }, []);
 
   function startEditing(offer: CourseOffer) {
@@ -187,8 +162,6 @@ export default function OfferDashboard() {
 
   async function saveOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
 
     setIsSaving(true);
     setErrorMessage("");
@@ -212,14 +185,17 @@ export default function OfferDashboard() {
       detail_points_es: form.detail_points_es.split("\n").map((point) => point.trim()).filter(Boolean),
     };
 
-    const result = editingOffer
-      ? await supabase.from("course_offers").update(payload).eq("id", editingOffer.id)
-      : await supabase.from("course_offers").insert({ ...payload, slug: makeSlug(form.category, form.name_fr) });
+    const response = await fetch("/api/admin/offers", {
+      method: editingOffer ? "PATCH" : "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, form.name_fr) } }),
+    });
 
-    if (result.error) {
-      setErrorMessage(result.error.code === "23505"
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      setErrorMessage(result.error?.includes("duplicate key")
         ? "Une offre utilise déjà cette adresse. Modifiez son nom ou sa catégorie."
-        : "Enregistrement impossible. Vérifiez les champs et votre accès administrateur.");
+        : result.error ?? "Enregistrement impossible. Vérifiez les champs et votre accès administrateur.");
       setIsSaving(false);
       return;
     }
@@ -234,12 +210,14 @@ export default function OfferDashboard() {
 
   async function archiveOffer(offer: CourseOffer) {
     if (!window.confirm(`Supprimer « ${offer.name_fr} » de la page d’accueil ?`)) return;
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    const { error } = await supabase.from("course_offers").update({ is_active: false }).eq("id", offer.id);
-    if (error) {
-      setErrorMessage("Suppression impossible. Vérifiez votre accès administrateur et réessayez.");
+    const response = await fetch("/api/admin/offers", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "archive", id: offer.id }),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      setErrorMessage(result.error ?? "Suppression impossible. Vérifiez votre accès administrateur et réessayez.");
       return;
     }
 
@@ -249,12 +227,14 @@ export default function OfferDashboard() {
   }
 
   async function restoreOffer(offer: CourseOffer) {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    const { error } = await supabase.from("course_offers").update({ is_active: true }).eq("id", offer.id);
-    if (error) {
-      setErrorMessage("Restauration impossible. Vérifiez votre accès administrateur et réessayez.");
+    const response = await fetch("/api/admin/offers", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "restore", id: offer.id }),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      setErrorMessage(result.error ?? "Restauration impossible. Vérifiez votre accès administrateur et réessayez.");
       return;
     }
 
@@ -268,7 +248,6 @@ export default function OfferDashboard() {
       <section className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         {accessStatus === "checking" && <p role="status" className="text-sm text-slate-600">Vérification de l’accès administrateur…</p>}
         {accessStatus === "signed-out" && <Link href="/admin/login" className="font-semibold text-red-700 underline decoration-red-300 underline-offset-4">Se connecter</Link>}
-        {accessStatus === "unconfigured" && <p role="alert" className="text-sm text-red-700">Supabase n’est pas configuré pour gérer les offres.</p>}
         {accessStatus === "denied" && <p role="alert" className="text-sm text-red-700">Ce compte ne dispose pas des droits administrateur.</p>}
         {accessStatus === "error" && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
       </section>
@@ -334,7 +313,7 @@ export default function OfferDashboard() {
           </fieldset>
 
           <fieldset className="space-y-4 border-t-2 border-red-300 pt-6">
-            <legend className="px-1 text-xl font-black text-red-700">Page d'accueil</legend>
+            <legend className="px-1 text-xl font-black text-red-700">Page d&apos;accueil</legend>
             <p className="border-l-4 border-slate-300 py-1 pl-3 text-sm font-bold text-slate-800">Liste à puces - un élément par ligne</p>
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="text-sm font-semibold text-slate-800">

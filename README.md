@@ -13,37 +13,38 @@ Ensuite, ouvrez http://localhost:3000 dans votre navigateur.
 
 ## Production
 
+Before starting Next.js:
+
+1. Set `BETTER_AUTH_URL=https://your-domain.example` with no trailing path.
+2. Set `BETTER_AUTH_SECRET` to a unique random value of at least 32 characters.
+3. Set `ADMIN_LOGIN_EMAIL` to the exact normalized email created by `npm run db:create-admin`.
+4. Keep PostgreSQL bound to `127.0.0.1` or an isolated private network.
+5. Terminate TLS at Nginx, Caddy, or another trusted reverse proxy and redirect HTTP to HTTPS.
+6. Configure the proxy to strip untrusted `Forwarded`, `X-Forwarded-For`, and `X-Real-IP` headers, then set its own trusted values.
+7. Create off-host PostgreSQL backups and test restoring them regularly.
+
 ```bash
+npm run db:migrate
+npm run db:create-admin
 npm run build
 npm run start
 ```
 
+HSTS is emitted only when `NODE_ENV=production` and `BETTER_AUTH_URL` starts with `https://`.
+
 ## Stack
 
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Supabase (database and admin authentication)
+- Next.js and TypeScript
+- PostgreSQL, accessed only from the server
+- Better Auth for local email/password authentication and PostgreSQL-backed sessions
 
-## Supabase setup
+## Local database
 
-1. Create a Supabase project and copy `.env.example` to `.env.local`. Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the values shown in **Connect > Framework > Next.js > App Router**.
-2. For a new database, run `supabase/schema.sql`, then run migrations `202610020001_student_intake.sql`, `202610020002_merge_student_registrations.sql`, and `202610020003_admin_delete_reservations.sql` in order from `supabase/migrations/`. If earlier migrations are already applied, run only the missing migrations, still in order. The student view combines applications by e-mail while retaining a separate status for every course. The second migration adds a second marked demo registration for Camille.
-3. To preview a type 2 group registration, add an open group for the exact offer name. This sample is optional:
+1. Copy `.env.example` to `.env.local` and set a random `BETTER_AUTH_SECRET` of at least 32 characters.
+2. Start PostgreSQL with `docker compose --env-file .env.local up -d db`.
+3. Apply the schema and seed the course offers with `npm run db:migrate`.
+4. Create the initial administrator with `npm run db:create-admin`, then start the app with `npm run dev`.
 
-```sql
-insert into public.course_groups (offer, group_name, schedule_description)
-values ('DELF A1-A2-B1 – 4 compétences', 'Alpha', 'Mercredi de 13 h à 14 h 30');
-```
+The initial schema does not import demo students or reservations. It seeds the course offers so the public pages have their current content. All reservation and administration database access is performed on the server; do not expose `DATABASE_URL` or `BETTER_AUTH_SECRET` to the browser.
 
-Individual submissions are saved as type 1 / `INDIVIDUEL` / `À VALIDER`. Accepting an open group creates type 2 / `GROUPE` / `À VALIDER`; declining all groups (or having no open group) creates type 3 / `GROUPE` / `LISTE D’ATTENTE`. The selected level, exact availability slots, offer details, and comment are stored with the reservation.
-
-4. Create an admin account in **Authentication > Users**, then add its user UUID to `public.admin_users` from the SQL Editor:
-
-```sql
-insert into public.admin_users (user_id) values ('ADMIN_USER_UUID');
-```
-
-5. Restart the development server and sign in at `/admin/etudiants` with that account. The `/admin` page links to Étudiants, Groupes, and Planning; Groupes and Planning are placeholders for now.
-
-The public form can only create reservations with their initial statuses. Only signed-in users listed in `admin_users` can read, update, or delete reservations. “Supprimer ce cours” removes one registration; “Supprimer” removes every registration for that student. Never use a Supabase `service_role` or secret key in this app.
+The local PostgreSQL schema is in `db/schema.sql`. The `docker-compose.yml` file is for local development; on the VPS, configure PostgreSQL and the application as separate system services, use a unique database password, and store database backups outside the VPS.

@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import SiteHeader from "./site-header";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
-import { fetchPublishedOffers, type CourseOffer } from "../lib/course-offers";
+import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
   fr: {
@@ -28,9 +28,9 @@ const content = {
     photoPlaceholder: "Photo du professeur",
     methodTitle: "Méthode",
     methodParagraphs: [
-      "Rendez-Vous met à disposition de ses étudiants toutes les ressources nécessaires (pdf, audios, vidéos, manuels scolaires, films, etc).",
+      "Rendez-Vous met GRATUITEMENT à disposition de ses étudiants toutes les ressources nécessaires (pdf, audios, vidéos, manuels scolaires, films, etc).",
       "Les cours sont assurés via Zoom et les documents disponibles sur Drive.",
-      "Afin de garantir un accompagnement personnalisé, les groupes ne dépassent jamais 10 étudiants.",
+      "Afin de garantir un accompagnement personnalisé, les cours sont soit individuels, soit en petits groupes (jamais plus de 10 étudiants).",
       "Bien que Rendez-Vous privilégie la communication interactive et les documents authentiques dans une ambiance conviviale, nous ajustons notre méthode à chaque étudiant, chaque groupe et chaque objectif.",
       "La meilleure méthode qui existe...est celle qui marche.",
     ],
@@ -411,9 +411,12 @@ export default function Home() {
 
   useEffect(() => {
     let isActive = true;
-    void fetchPublishedOffers().then(({ offers }) => {
-      if (isActive && offers !== null) setPublishedOffers(offers);
-    });
+    void fetch("/api/public/offers")
+      .then((response) => response.ok ? response.json() as Promise<{ offers: CourseOffer[] }> : null)
+      .then((result) => {
+        if (isActive && result) setPublishedOffers(result.offers);
+      })
+      .catch(() => undefined);
 
     return () => {
       isActive = false;

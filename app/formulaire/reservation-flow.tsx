@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { getSupabaseClient } from "../../lib/supabase";
 
 export type OfferType = "individual" | "group";
 
@@ -93,10 +92,9 @@ export default function ReservationFlow({
   selectedOffer: string;
   offerType: OfferType;
 }) {
-  const supabaseConfigured = Boolean(getSupabaseClient());
   const [groups, setGroups] = useState<OpenGroup[]>([]);
   const [groupsStatus, setGroupsStatus] = useState<GroupLoadStatus>(() =>
-    offerType === "group" && supabaseConfigured ? "loading" : "ready",
+    offerType === "group" ? "loading" : "ready",
   );
   const [groupLoadError, setGroupLoadError] = useState("");
   const [groupRetry, setGroupRetry] = useState(0);
@@ -104,35 +102,27 @@ export default function ReservationFlow({
   const [declinedGroupIds, setDeclinedGroupIds] = useState<string[]>([]);
   const [selectedAvailabilitySlots, setSelectedAvailabilitySlots] = useState<string[]>([]);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
-  const [availabilityStatus, setAvailabilityStatus] = useState<"loading" | "ready" | "error">(() =>
-    getSupabaseClient() ? "loading" : "error",
-  );
+  const [availabilityStatus, setAvailabilityStatus] = useState<"loading" | "ready" | "error">("loading");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     if (offerType !== "group") return;
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     let isActive = true;
     const loadGroups = async () => {
       try {
-        const { data, error } = await supabase
-          .from("course_groups")
-          .select("id, offer, group_name, schedule_description, starts_on, ends_on")
-          .eq("offer", selectedOffer)
-          .eq("is_open", true)
-          .order("created_at", { ascending: true })
-          .abortSignal(AbortSignal.timeout(10000));
+        const response = await fetch(`/api/public/groups?offer=${encodeURIComponent(selectedOffer)}`, {
+          signal: AbortSignal.timeout(10000),
+        });
         if (!isActive) return;
-        if (error) {
+        if (!response.ok) {
           setGroupLoadError("Impossible de charger les groupes ouverts. Vous pouvez quand même proposer une demande de groupe avec vos disponibilités, ou réessayer.");
           setGroupsStatus("error");
           return;
         }
-        setGroups((data ?? []) as OpenGroup[]);
+        const result = await response.json() as { groups: OpenGroup[] };
+        setGroups(result.groups);
         setGroupsStatus("ready");
       } catch {
         if (!isActive) return;
@@ -148,37 +138,25 @@ export default function ReservationFlow({
   }, [offerType, selectedOffer, groupRetry]);
 
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     let isActive = true;
     const loadAvailability = async () => {
-      const { data, error } = await supabase
-        .from("teacher_availability_slots")
-        .select("slot");
-      if (!isActive) return;
-      if (error) {
+      try {
+        const response = await fetch("/api/public/availability", { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error("Availability request failed");
+        const result = await response.json() as { slots: string[] };
+        if (!isActive) return;
+        setAvailableSlots(result.slots);
+        setSelectedAvailabilitySlots((current) => current.filter((slot) => result.slots.includes(slot)));
+        setAvailabilityStatus("ready");
+      } catch {
+        if (!isActive) return;
         setAvailabilityStatus("error");
-        return;
       }
-
-      const slots = (data ?? []).map((row) => row.slot as string);
-      setAvailableSlots(slots);
-      setSelectedAvailabilitySlots((current) => current.filter((slot) => slots.includes(slot)));
-      setAvailabilityStatus("ready");
     };
 
     void loadAvailability();
-    const channel = supabase
-      .channel("public-teacher-availability")
-      .on("postgres_changes", { event: "*", schema: "public", table: "teacher_availability_slots" }, () => {
-        void loadAvailability();
-      })
-      .subscribe();
-
     return () => {
       isActive = false;
-      void supabase.removeChannel(channel);
     };
   }, [offerType]);
 
@@ -211,12 +189,6 @@ export default function ReservationFlow({
       return;
     }
 
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setErrorMessage("Le formulaire n’est pas connecté à la base de données. Réessayez plus tard.");
-      return;
-    }
-
     const level = text("french_level");
     const offerDetails = selectedGroup
       ? `Groupe ${selectedGroup.group_name} – ${selectedGroup.schedule_description}`
@@ -226,8 +198,10 @@ export default function ReservationFlow({
     setErrorMessage("");
 
     try {
-      const { error } = await supabase.rpc("submit_reservation", {
-        payload: {
+      const response = await fetch("/api/public/reservations", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
           first_name: text("first_name"),
           last_name: text("last_name"),
           email: text("email"),
@@ -238,11 +212,11 @@ export default function ReservationFlow({
           registration_type: registrationType,
           selected_group_id: selectedGroup?.id ?? null,
           comment: text("comment"),
-        },
+        }),
       });
-
-      if (error) {
-        setErrorMessage(`L’envoi a échoué : ${error.message}`);
+      const result = await response.json() as { error?: string };
+      if (!response.ok) {
+        setErrorMessage(`L’envoi a échoué : ${result.error ?? "erreur inattendue"}`);
         return;
       }
 
@@ -356,7 +330,7 @@ export default function ReservationFlow({
       )}
 
       {showSchedule && availabilityStatus === "loading" && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Chargement des disponibilités…</p>}
-      {showSchedule && availabilityStatus === "error" && <p role="alert" className="border-t border-slate-200 py-6 text-sm text-red-700">Impossible de charger les disponibilités. Vérifiez que la migration Supabase du planning est appliquée et que des créneaux sont ouverts dans Admin &gt; Planning, puis rechargez le formulaire.</p>}
+      {showSchedule && availabilityStatus === "error" && <p role="alert" className="border-t border-slate-200 py-6 text-sm text-red-700">Impossible de charger les disponibilités. Vérifiez que des créneaux sont ouverts dans Admin &gt; Planning, puis rechargez le formulaire.</p>}
       {showSchedule && offerType === "individual" && availabilityStatus === "ready" && availableSlots.length === 0 && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Aucun créneau n’est actuellement disponible. Revenez un peu plus tard.</p>}
       {showSchedule && availabilityStatus === "ready" && (availableSlots.length > 0 || offerType === "group") && (
         <AvailabilityPicker

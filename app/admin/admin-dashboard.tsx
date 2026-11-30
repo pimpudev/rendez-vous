@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getSupabaseClient } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
 import { getWeeklyCoursesRemaining } from "../../lib/weekly-course-count";
 
 type CourseType = "individual" | "group" | "individual_group";
 type AssignmentStatus = "unassigned" | "individual_assigned" | "group_assigned";
 type StudentStatus = "waitlist" | "to_validate" | "payment_pending" | "enrolled" | "paused" | "finished";
-type AccessStatus = "checking" | "demo" | "signed-out" | "denied" | "ready" | "error";
+type AccessStatus = "checking" | "signed-out" | "denied" | "ready" | "error";
 
 type Reservation = {
   id: string;
@@ -60,100 +59,26 @@ type StudentRow = {
 };
 
 type AdminLoadResult =
-  | { status: "ready"; reservations: Reservation[]; followedCourses: FollowedCourse[] }
+  | { status: "ready"; reservations: Reservation[]; followedCourses: FollowedCourse[]; notes: Record<string, string> }
   | { status: "denied" }
   | { status: "error"; message: string };
 
-const demoReservation: Reservation = {
-  id: "demo-reservation-001",
-  first_name: "Camille",
-  last_name: "Martin",
-  email: "camille.martin@example.com",
-  french_level: "B1",
-  french_levels: ["B1"],
-  registration_type: 3,
-  course_type: "group",
-  assignment_status: "unassigned",
-  student_status: "waitlist",
-  offer: "OFFRE DE COURS GROUPÉ XYZ",
-  offer_details: "Disponibilités : samedi 10:00–11:00, samedi 11:00–12:00",
-  availability_slots: ["Samedi 10:00–11:00", "Samedi 11:00–12:00"],
-  selected_group_id: null,
-  comment: "",
-  is_demo: true,
-  created_at: "2026-09-01T09:00:00.000Z",
-};
-
-const demoIndividualReservation: Reservation = {
-  ...demoReservation,
-  id: "demo-reservation-002",
-  registration_type: 1,
-  course_type: "individual",
-  assignment_status: "unassigned",
-  student_status: "to_validate",
-  offer: "Professionnel – 1 à 4 compétences",
-  offer_details: "Disponibilités : mardi 14:00–15:00",
-  availability_slots: ["Mardi 14:00–15:00"],
-  created_at: "2026-09-02T09:00:00.000Z",
-};
-
-async function loadAdminReservations(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<AdminLoadResult> {
-  const { data: membership, error: membershipError } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (membershipError) {
-    return { status: "error", message: "Impossible de vérifier les droits administrateur. Vérifiez le schéma Supabase." };
-  }
-
-  if (!membership) return { status: "denied" };
-
-  const { data, error } = await supabase
-    .from("reservations")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    return { status: "error", message: "Impossible de charger les réservations. Vérifiez le schéma Supabase." };
-  }
-
-  const { data: followedCourses, error: coursesError } = await supabase
-    .from("student_courses")
-      .select("id, student_email, first_name, last_name, course_type, offer, offer_details, availability_slots, scheduled_slot, scheduled_start_date, scheduled_end_date, selected_group_id, comment, created_at")
-    .order("created_at", { ascending: false });
-
-  if (coursesError) {
-    return { status: "error", message: "Impossible de charger les offres suivies. Appliquez la migration Supabase des inscriptions finalisées." };
-  }
-
-  const { data: courseGroups, error: groupsError } = await supabase
-    .from("course_groups")
-    .select("id, scheduled_slot, schedule_description, starts_on, ends_on");
-  if (groupsError) {
-    return { status: "error", message: "Impossible de charger les périodes des groupes." };
-  }
-  const courseGroupById = new Map((courseGroups ?? []).map((group) => [group.id as string, group]));
-  const resolvedFollowedCourses = ((followedCourses ?? []) as FollowedCourse[]).map((course) => {
-    const group = course.selected_group_id ? courseGroupById.get(course.selected_group_id) : null;
-    return {
-      ...course,
-      scheduled_slot: course.scheduled_slot ?? (group?.scheduled_slot as string | null | undefined) ?? null,
-      schedule_description: course.schedule_description ?? (group?.schedule_description as string | null | undefined) ?? null,
-      scheduled_start_date: course.scheduled_start_date ?? (group?.starts_on as string | null | undefined) ?? null,
-      scheduled_end_date: course.scheduled_end_date ?? (group?.ends_on as string | null | undefined) ?? null,
-    };
+async function postAdminAction(payload: Record<string, unknown>) {
+  const response = await fetch("/api/admin/reservations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
   });
+  const result = await response.json().catch(() => ({})) as { error?: string; reservation?: Reservation };
+  return { ok: response.ok, ...result };
+}
 
-  return {
-    status: "ready",
-    reservations: (data ?? []) as Reservation[],
-    followedCourses: resolvedFollowedCourses,
-  };
+async function loadAdminReservations(): Promise<AdminLoadResult> {
+  const response = await fetch("/api/admin/reservations", { cache: "no-store" });
+  if (response.status === 401) return { status: "denied" };
+  if (!response.ok) return { status: "error", message: "Impossible de charger les données administrateur." };
+  const data = await response.json() as { reservations: Reservation[]; followedCourses: FollowedCourse[]; notes: Record<string, string> };
+  return { status: "ready", ...data };
 }
 
 const selectClassName =
@@ -238,12 +163,9 @@ function groupStudentReservations(reservations: Reservation[], followedCourses: 
 }
 
 export default function AdminDashboard() {
-  const [accessStatus, setAccessStatus] = useState<AccessStatus>(() =>
-    getSupabaseClient() ? "checking" : "demo",
-  );
-  const [reservations, setReservations] = useState<Reservation[]>(() =>
-    getSupabaseClient() ? [] : [demoIndividualReservation, demoReservation],
-  );
+  const router = useRouter();
+  const [accessStatus, setAccessStatus] = useState<AccessStatus>("checking");
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [followedCourses, setFollowedCourses] = useState<FollowedCourse[]>([]);
   const [selectedFinalSlots, setSelectedFinalSlots] = useState<Record<string, string>>({});
   const [selectedFinalPeriods, setSelectedFinalPeriods] = useState<Record<string, { startsOn: string; endsOn: string }>>({});
@@ -257,41 +179,13 @@ export default function AdminDashboard() {
   const [savingNoteEmail, setSavingNoteEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    const client: SupabaseClient = supabase;
-    let isMounted = true;
-
-    async function initialize() {
-      const { data, error } = await client.auth.getSession();
-      if (!isMounted) return;
-
-      if (error) {
-        setLoginError("Impossible de vérifier la session administrateur.");
-        setAccessStatus("error");
-        return;
-      }
-
-      if (!data.session) {
-        setAccessStatus("signed-out");
-        return;
-      }
-
-      await refreshAdminData(client, data.session.user.id);
-    }
-
-    void initialize();
-    return () => {
-      isMounted = false;
-    };
+    void refreshAdminData();
   }, []);
 
-  async function refreshAdminData(supabase: SupabaseClient, userId: string) {
-    const result = await loadAdminReservations(supabase, userId);
+  async function refreshAdminData() {
+    const result = await loadAdminReservations();
 
     if (result.status === "denied") {
-      await supabase.auth.signOut();
       setAccessStatus("denied");
       return;
     }
@@ -304,18 +198,9 @@ export default function AdminDashboard() {
 
     setReservations(result.reservations);
     setFollowedCourses(result.followedCourses);
-
-    const { data: noteData, error: notesError } = await supabase
-      .from("admin_student_notes")
-      .select("student_email, note");
-    if (notesError) {
-      setSaveError("Les notes étudiant ne sont pas disponibles. Appliquez la migration Supabase des notes admin.");
-    } else {
-      const notes = Object.fromEntries((noteData ?? []).map((item) => [item.student_email, item.note])) as Record<string, string>;
-      setStudentNotes(notes);
-      setSavedStudentNotes(notes);
-      setSaveError("");
-    }
+    setStudentNotes(result.notes);
+    setSavedStudentNotes(result.notes);
+    setSaveError("");
 
     setAccessStatus("ready");
   }
@@ -324,35 +209,17 @@ export default function AdminDashboard() {
     reservationId: string,
     updates: Partial<Pick<Reservation, "student_status">>,
   ) {
-    if (accessStatus === "demo") {
-      setReservations((current) => current.map((reservation) =>
-        reservation.id === reservationId ? { ...reservation, ...updates } : reservation,
-      ));
-      return;
-    }
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setSavingId(reservationId);
     setSaveError("");
-
-    const { data, error } = await supabase
-      .from("reservations")
-      .update(updates)
-      .eq("id", reservationId)
-      .select("*")
-      .single();
-
+    const result = await postAdminAction({ action: "update-status", id: reservationId, studentStatus: updates.student_status });
     setSavingId(null);
-
-    if (error) {
-      setSaveError("Modification non enregistrée. Vérifiez votre connexion puis réessayez.");
+    if (!result.ok || !result.reservation) {
+      setSaveError(result.error ?? "Modification non enregistrée. Vérifiez votre connexion puis réessayez.");
       return;
     }
 
     setReservations((current) => current.map((reservation) =>
-      reservation.id === reservationId ? (data as Reservation) : reservation,
+      reservation.id === reservationId ? result.reservation as Reservation : reservation,
     ));
   }
 
@@ -361,24 +228,12 @@ export default function AdminDashboard() {
     const normalizedNote = note.trim();
     if (savedStudentNotes[normalizedEmail] === normalizedNote) return;
 
-    if (accessStatus === "demo") {
-      setStudentNotes((current) => ({ ...current, [normalizedEmail]: normalizedNote }));
-      setSavedStudentNotes((current) => ({ ...current, [normalizedEmail]: normalizedNote }));
-      return;
-    }
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setSavingNoteEmail(normalizedEmail);
     setSaveError("");
-    const { error } = await supabase
-      .from("admin_student_notes")
-      .upsert({ student_email: normalizedEmail, note: normalizedNote, updated_at: new Date().toISOString() }, { onConflict: "student_email" });
-
+    const result = await postAdminAction({ action: "save-note", email: normalizedEmail, note: normalizedNote });
     setSavingNoteEmail(null);
-    if (error) {
-      setSaveError("Note non enregistrée. Vérifiez que la migration Supabase des notes admin est appliquée.");
+    if (!result.ok) {
+      setSaveError(result.error ?? "Note non enregistrée.");
       return;
     }
 
@@ -402,52 +257,21 @@ export default function AdminDashboard() {
     );
     if (!confirmed) return;
 
-    if (accessStatus === "demo") {
-      const followedCourse: FollowedCourse = {
-        id: `demo-course-${registration.id}`,
-        student_email: student.email.trim().toLowerCase(),
-        first_name: student.first_name,
-        last_name: student.last_name,
-        course_type: registration.registration_type === 1 ? "individual" : "group",
-        offer: registration.offer,
-        offer_details: registration.offer_details,
-        availability_slots: registration.availability_slots,
-        scheduled_slot: scheduledSlot || null,
-        scheduled_start_date: period?.startsOn || null,
-        scheduled_end_date: period?.endsOn || null,
-        selected_group_id: registration.selected_group_id,
-        comment: registration.comment,
-        created_at: new Date().toISOString(),
-      };
-      setFollowedCourses((current) => [...current, followedCourse]);
-      setReservations((current) => current.filter((item) => item.id !== registration.id));
-      return;
-    }
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setSavingId(registration.id);
     setSaveError("");
-    const { error } = await supabase.rpc("finalize_reservation", {
-      p_reservation_id: registration.id,
-      p_scheduled_slot: scheduledSlot || null,
-      p_starts_on: period?.startsOn || null,
-      p_ends_on: period?.endsOn || null,
+    const result = await postAdminAction({
+      action: "finalize",
+      id: registration.id,
+      scheduledSlot,
+      startsOn: period?.startsOn ?? null,
+      endsOn: period?.endsOn ?? null,
     });
     setSavingId(null);
-
-    if (error) {
-      setSaveError("Finalisation impossible. Vérifiez que la migration Supabase des inscriptions finalisées est appliquée.");
+    if (!result.ok) {
+      setSaveError(result.error ?? "Finalisation impossible.");
       return;
     }
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData.session) {
-      await refreshAdminData(supabase, sessionData.session.user.id);
-    } else {
-      setSaveError("Inscription finalisée, mais la liste n’a pas pu être actualisée. Rechargez la page.");
-    }
+    await refreshAdminData();
   }
 
   async function saveFollowedCoursePeriod(course: FollowedCourse) {
@@ -456,20 +280,20 @@ export default function AdminDashboard() {
       setSaveError("Choisissez une période de début et de fin valide.");
       return;
     }
-    const supabase = getSupabaseClient();
-    if (!supabase || savingCoursePeriodId) return;
+    if (savingCoursePeriodId) return;
 
     setSavingCoursePeriodId(course.id);
     setSaveError("");
-    const { error } = await supabase.rpc("admin_set_individual_course_period", {
-      p_course_id: course.id,
-      p_scheduled_slot: period.scheduledSlot,
-      p_starts_on: period.startsOn,
-      p_ends_on: period.endsOn,
+    const result = await postAdminAction({
+      action: "update-course-period",
+      id: course.id,
+      slot: period.scheduledSlot,
+      startsOn: period.startsOn,
+      endsOn: period.endsOn,
     });
     setSavingCoursePeriodId(null);
-    if (error) {
-      setSaveError(`Impossible d’enregistrer la période : ${error.message}`);
+    if (!result.ok) {
+      setSaveError(`Impossible d’enregistrer la période : ${result.error ?? "erreur inconnue"}`);
       return;
     }
 
@@ -492,27 +316,13 @@ export default function AdminDashboard() {
 
     if (!confirmed) return;
 
-    if (accessStatus === "demo") {
-      setReservations((current) => current.filter((reservation) => reservation.email.trim().toLowerCase() !== student.key));
-      setFollowedCourses((current) => current.filter((course) => course.student_email !== student.key));
-      setStudentNotes((current) => Object.fromEntries(Object.entries(current).filter(([email]) => email !== student.key)));
-      setSavedStudentNotes((current) => Object.fromEntries(Object.entries(current).filter(([email]) => email !== student.key)));
-      return;
-    }
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     const savingKey = `student:${student.key}`;
     setSavingId(savingKey);
     setSaveError("");
-
-    const { error } = await supabase.rpc("delete_student_records", { p_student_email: student.key });
-
+    const result = await postAdminAction({ action: "delete-student", email: student.key });
     setSavingId(null);
-
-    if (error) {
-      setSaveError("Suppression non effectuée. Vérifiez que la migration Supabase des cours suivis est appliquée, puis réessayez.");
+    if (!result.ok) {
+      setSaveError(result.error ?? "Suppression non effectuée.");
       return;
     }
 
@@ -529,27 +339,13 @@ export default function AdminDashboard() {
 
     if (!confirmed) return;
 
-    if (accessStatus === "demo") {
-      setReservations((current) => current.filter((reservation) => reservation.id !== registration.id));
-      return;
-    }
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     const savingKey = `student:${student.key}`;
     setSavingId(savingKey);
     setSaveError("");
-
-    const { error } = await supabase
-      .from("reservations")
-      .delete()
-      .eq("id", registration.id);
-
+    const result = await postAdminAction({ action: "delete-reservation", id: registration.id });
     setSavingId(null);
-
-    if (error) {
-      setSaveError("Suppression du cours impossible. Vérifiez la migration Supabase puis réessayez.");
+    if (!result.ok) {
+      setSaveError(result.error ?? "Suppression du cours impossible.");
       return;
     }
 
@@ -557,10 +353,10 @@ export default function AdminDashboard() {
   }
 
   async function handleLogout() {
-    await getSupabaseClient()?.auth.signOut();
+    await fetch("/api/auth/sign-out", { method: "POST" });
     setReservations([]);
     setAccessStatus("signed-out");
-    window.location.assign("/admin/login");
+    router.push("/admin/login");
   }
 
   if (accessStatus === "checking") {
@@ -589,7 +385,6 @@ export default function AdminDashboard() {
         <div aria-hidden="true" />
         <div className="text-center">
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl"><span className="text-red-600">ADMIN</span><span className="text-red-600"> - Étudiants</span></h1>
-          {accessStatus === "demo" && <p className="mt-2 text-sm text-slate-600">Aperçu avec données fictives — les modifications ne sont pas enregistrées.</p>}
         </div>
         {accessStatus === "ready" && (
           <button type="button" onClick={handleLogout} className="justify-self-end text-sm font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-red-600">
@@ -598,11 +393,6 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {accessStatus === "demo" && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-900">
-          Mode démo : la page est publique et affiche un client fictif. Configurez Supabase et l’accès administrateur avant d’y consulter des données réelles.
-        </div>
-      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5">

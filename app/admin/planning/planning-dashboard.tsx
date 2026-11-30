@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { addYears, format } from "date-fns";
-import { getSupabaseClient } from "../../../lib/supabase";
 import AnnualCalendar, { type AvailabilityClosure, type AvailabilityPeriod, type PendingAvailabilityChange } from "./annual-calendar";
 
 const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 
-type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error" | "unconfigured";
+type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type ReservedIndividualCourse = {
   id: string;
   student_email: string;
@@ -50,56 +48,34 @@ type PlanningDataResult =
   | { error: string }
   | { error: null; availableSlots: AvailabilityPeriod[]; closures: AvailabilityClosure[]; reservedIndividualCourses: ReservedIndividualCourse[]; reservedGroupCourses: ReservedGroupCourse[]; scheduledGroups: ScheduledGroup[] };
 
-async function loadPlanningData(supabase: SupabaseClient): Promise<PlanningDataResult> {
-  const [
-    { data: slotData, error: slotsError },
-    { data: closureData, error: closuresError },
-    { data: individualCourses, error: individualCoursesError },
-    { data: groupCourses, error: groupCoursesError },
-    { data: scheduledGroups, error: scheduledGroupsError },
-  ] = await Promise.all([
-    supabase.from("teacher_availability_slots").select("slot, starts_on, ends_on").order("slot"),
-    supabase.from("teacher_availability_closures").select("id, slot, starts_on, ends_on").order("starts_on"),
-    supabase
-      .from("student_courses")
-      .select("id, student_email, first_name, last_name, offer, scheduled_slot, scheduled_start_date, scheduled_end_date, availability_slots")
-      .eq("course_type", "individual")
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("student_courses")
-      .select("id, student_email, first_name, last_name, offer, offer_details, scheduled_start_date, scheduled_end_date")
-      .eq("course_type", "group")
-      .not("selected_group_id", "is", null)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("course_groups")
-      .select("id, offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on")
-      .order("created_at", { ascending: false }),
-  ]);
+async function loadPlanningData(): Promise<PlanningDataResult> {
+  const response = await fetch("/api/admin/planning", { cache: "no-store" });
+  if (!response.ok) return { error: response.status === 401 ? "UNAUTHORIZED" : "Impossible de charger le planning." };
+  const data = await response.json() as {
+    availableSlots: AvailabilityPeriod[];
+    closures: AvailabilityClosure[];
+    individualCourses: IndividualCourseRecord[];
+    groupCourses: ReservedGroupCourse[];
+    scheduledGroups: ScheduledGroup[];
+  };
 
-  if (slotsError || closuresError || individualCoursesError || groupCoursesError || scheduledGroupsError) {
-    return { error: "Impossible de charger le planning. Vérifiez que les migrations Supabase du planning annuel et des fermetures sont appliquées." };
-  }
-
-  const reservedIndividualCourses = ((individualCourses ?? []) as IndividualCourseRecord[]).flatMap((course) => {
+  const reservedIndividualCourses = data.individualCourses.flatMap((course) => {
     const slots = course.scheduled_slot ? [course.scheduled_slot] : course.availability_slots;
     return slots.map((scheduled_slot) => ({ ...course, id: `${course.id}:${scheduled_slot}`, scheduled_slot }));
   });
 
   return {
     error: null,
-    availableSlots: (slotData ?? []).map((row) => ({ slot: row.slot as string, starts_on: row.starts_on as string | null, ends_on: row.ends_on as string | null })),
-    closures: (closureData ?? []) as AvailabilityClosure[],
+    availableSlots: data.availableSlots,
+    closures: data.closures,
     reservedIndividualCourses,
-    reservedGroupCourses: (groupCourses ?? []) as ReservedGroupCourse[],
-    scheduledGroups: (scheduledGroups ?? []) as ScheduledGroup[],
+    reservedGroupCourses: data.groupCourses,
+    scheduledGroups: data.scheduledGroups,
   };
 }
 
 export default function PlanningDashboard() {
-  const [accessStatus, setAccessStatus] = useState<AccessStatus>(() =>
-    getSupabaseClient() ? "checking" : "unconfigured",
-  );
+  const [accessStatus, setAccessStatus] = useState<AccessStatus>("checking");
   const [availableSlots, setAvailableSlots] = useState<AvailabilityPeriod[]>([]);
   const [closures, setClosures] = useState<AvailabilityClosure[]>([]);
   const [reservedIndividualCourses, setReservedIndividualCourses] = useState<ReservedIndividualCourse[]>([]);
@@ -116,90 +92,28 @@ export default function PlanningDashboard() {
   const [draftPeriod, setDraftPeriod] = useState({ startsOn: "", endsOn: "" });
 
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     let isActive = true;
-    const loadAdminSlots = async (client: SupabaseClient, userId: string) => {
-      const { data: membership, error: membershipError } = await client
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (!isActive) return;
-      if (membershipError) {
-        setErrorMessage("Impossible de vérifier les droits administrateur.");
-        setAccessStatus("error");
-        return;
-      }
-      if (!membership) {
-        await client.auth.signOut();
-        setAccessStatus("denied");
-        return;
-      }
-
-      const planningData = await loadPlanningData(client);
+    void loadPlanningData().then((planningData) => {
       if (!isActive) return;
       if (planningData.error !== null) {
-        setErrorMessage(planningData.error);
-        setAccessStatus("error");
+        if (planningData.error === "UNAUTHORIZED") setAccessStatus("signed-out");
+        else {
+          setErrorMessage(planningData.error);
+          setAccessStatus("error");
+        }
         return;
       }
-
       setAvailableSlots(planningData.availableSlots);
       setClosures(planningData.closures);
       setReservedIndividualCourses(planningData.reservedIndividualCourses);
       setReservedGroupCourses(planningData.reservedGroupCourses);
       setScheduledGroups(planningData.scheduledGroups);
       setAccessStatus("ready");
-    };
-
-    const initialize = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (!isActive) return;
-      if (error) {
-        setErrorMessage("Impossible de vérifier la session administrateur.");
-        setAccessStatus("error");
-      } else if (!data.session) {
-        setAccessStatus("signed-out");
-      } else {
-        await loadAdminSlots(supabase, data.session.user.id);
-      }
-    };
-
-    void initialize();
+    });
     return () => {
       isActive = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (accessStatus !== "ready") return;
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    const reloadPlanning = async () => {
-      const planningData = await loadPlanningData(supabase);
-      if (planningData.error !== null) return;
-      setAvailableSlots(planningData.availableSlots);
-      setClosures(planningData.closures);
-      setReservedIndividualCourses(planningData.reservedIndividualCourses);
-      setReservedGroupCourses(planningData.reservedGroupCourses);
-      setScheduledGroups(planningData.scheduledGroups);
-    };
-
-    const channel = supabase
-      .channel("admin-teacher-availability")
-      .on("postgres_changes", { event: "*", schema: "public", table: "teacher_availability_slots" }, () => void reloadPlanning())
-      .on("postgres_changes", { event: "*", schema: "public", table: "student_courses" }, () => void reloadPlanning())
-      .on("postgres_changes", { event: "*", schema: "public", table: "course_groups" }, () => void reloadPlanning())
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [accessStatus]);
 
   const pendingCount = Object.keys(pendingChanges).length;
 
@@ -234,32 +148,29 @@ export default function PlanningDashboard() {
   }
 
   async function savePendingChanges() {
-    const supabase = getSupabaseClient();
-    if (!supabase || isSaving || pendingCount === 0) return;
+    if (isSaving || pendingCount === 0) return;
 
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
-    const results = await Promise.all(Object.entries(pendingChanges).map(([slot, change]) =>
-      supabase.rpc(change.action === "close" ? "admin_close_teacher_availability" : "admin_open_teacher_availability", {
-        p_slot: slot,
-        p_starts_on: change.startsOn,
-        p_ends_on: change.endsOn,
-      }),
-    ));
+    const response = await fetch("/api/admin/planning", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ changes: Object.entries(pendingChanges).map(([slot, change]) => ({ slot, ...change })) }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
 
-    if (results.some((result) => Boolean(result.error))) {
-      const error = results.find((result) => result.error)?.error;
-      setErrorMessage(error?.message.includes("overlap")
+    if (!response.ok) {
+      setErrorMessage(result.error?.toLowerCase().includes("overlap")
         ? "Cette période chevauche un cours déjà réservé. Choisissez d’autres dates."
-        : `Impossible d’enregistrer les modifications : ${error?.message ?? "erreur inconnue"}`);
-      const planningData = await loadPlanningData(supabase);
+        : `Impossible d’enregistrer les modifications : ${result.error ?? "erreur inconnue"}`);
+      const planningData = await loadPlanningData();
       if (planningData.error === null) {
         setAvailableSlots(planningData.availableSlots);
         setClosures(planningData.closures);
       }
     } else {
-      const planningData = await loadPlanningData(supabase);
+      const planningData = await loadPlanningData();
       if (planningData.error === null) {
         setAvailableSlots(planningData.availableSlots);
         setClosures(planningData.closures);
@@ -275,7 +186,6 @@ export default function PlanningDashboard() {
       <section className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         {accessStatus === "checking" && <p role="status" className="text-sm text-slate-600">Vérification de l’accès administrateur…</p>}
         {accessStatus === "signed-out" && <Link href="/admin/login" className="font-semibold text-red-700 underline decoration-red-300 underline-offset-4">Se connecter</Link>}
-        {accessStatus === "unconfigured" && <p role="alert" className="text-sm text-red-700">Supabase n’est pas configuré pour gérer le planning.</p>}
         {accessStatus === "denied" && <p role="alert" className="text-sm text-red-700">Ce compte ne dispose pas des droits administrateur.</p>}
         {accessStatus === "error" && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
       </section>
