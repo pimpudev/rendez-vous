@@ -21,7 +21,27 @@ export function createAuthOptions(database: Pool, allowSignUp = false, useNextCo
       disableSignUp: !allowSignUp,
       minPasswordLength: 12,
       maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+        const apiKey = process.env.RESEND_API_KEY;
+        const from = process.env.RESEND_FROM_EMAIL;
+        if (!apiKey || !from) throw new Error("Password-reset email is not configured.");
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from,
+            to: [user.email],
+            subject: "Réinitialisation du mot de passe Rendez-Vous",
+            html: `<p>Vous avez demandé la réinitialisation de votre mot de passe.</p><p><a href="${url}">Créer un nouveau mot de passe</a></p><p>Ce lien expire dans 1 heure.</p>`,
+          }),
+        });
+        if (!response.ok) throw new Error("Password-reset email delivery failed.");
+      },
     },
     session: {
       expiresIn: 60 * 60 * 12,

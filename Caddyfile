@@ -1,0 +1,14 @@
+rendez-vous-francais.com {
+    reverse_proxy app:3000
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+
+    encode zstd gzip
+
+    log {
+        output stdout
+    }
+}

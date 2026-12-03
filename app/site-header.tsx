@@ -16,11 +16,12 @@ export default function SiteHeader({ showLanguageSelector = true }: { showLangua
         >
           Rendez-Vous
         </Link>
-        {showLanguageSelector && (
-          <div className="col-start-3 row-start-1 justify-self-end">
-            <LanguageSelector />
-          </div>
-        )}
+        <div className="col-start-3 row-start-1 flex items-center justify-end gap-2 justify-self-end">
+          <Link href="/compte" className="whitespace-nowrap text-xs font-bold text-slate-700 underline decoration-slate-300 underline-offset-4 sm:text-sm">
+            Mon compte
+          </Link>
+          {showLanguageSelector && <LanguageSelector />}
+        </div>
       </div>
     </header>
   );

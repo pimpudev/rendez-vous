@@ -4,6 +4,7 @@ const isProductionHttps = process.env.NODE_ENV === "production"
   && process.env.BETTER_AUTH_URL?.startsWith("https://");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   async headers() {
     const securityHeaders = [

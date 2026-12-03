@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { createAuthOptions } from "./auth-config";
 import { db } from "./db";
 
-export const auth = betterAuth(createAuthOptions(db));
+export const auth = betterAuth(createAuthOptions(db, true));
 
 export function assertAuthConfigured() {
   if (!process.env.BETTER_AUTH_SECRET || !process.env.DATABASE_URL) {
