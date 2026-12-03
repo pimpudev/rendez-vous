@@ -17,7 +17,11 @@ export default async function AdminLoginPage({
           <h1 className="text-center text-3xl font-black tracking-tight text-red-600 sm:text-4xl">ADMIN</h1>
           <h2 className="mt-3 text-center text-2xl font-bold text-slate-900">Connexion</h2>
           <div className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <AdminLoginForm returnTo={returnTo} />
+            <AdminLoginForm
+              returnTo={returnTo}
+              adminUsername={process.env.ADMIN_USERNAME?.trim() || "admin"}
+              adminEmail={process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase() || ""}
+            />
           </div>
         </section>
       </div>

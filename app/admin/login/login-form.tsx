@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../../lib/auth-client";
 
-export default function AdminLoginForm({ returnTo }: { returnTo: string }) {
+export default function AdminLoginForm({ returnTo, adminUsername, adminEmail }: { returnTo: string; adminUsername: string; adminEmail: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
@@ -13,15 +13,16 @@ export default function AdminLoginForm({ returnTo }: { returnTo: string }) {
     event.preventDefault();
     if (isPending) return;
     const formData = new FormData(event.currentTarget);
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const login = String(formData.get("login") ?? "").trim().toLowerCase();
     const password = String(formData.get("password") ?? "");
+    const email = login === adminUsername.toLowerCase() ? adminEmail : login;
     setError("");
     setIsPending(true);
 
     try {
       const result = await authClient.signIn.email({ email, password, rememberMe: true });
       if (result.error) {
-        setError("Adresse e-mail ou mot de passe incorrect.");
+        setError("Identifiant ou mot de passe incorrect.");
         return;
       }
 
@@ -47,8 +48,8 @@ export default function AdminLoginForm({ returnTo }: { returnTo: string }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <label className="block text-sm font-semibold text-slate-800">
-        Adresse e-mail
-        <input required name="email" type="email" autoComplete="username" className="mt-2 min-h-12 w-full rounded-lg border border-slate-300 px-4 py-3 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200" />
+        Identifiant
+        <input required name="login" autoComplete="username" placeholder="admin" className="mt-2 min-h-12 w-full rounded-lg border border-slate-300 px-4 py-3 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200" />
       </label>
       <label className="block text-sm font-semibold text-slate-800">
         Mot de passe
