@@ -10,17 +10,16 @@ import type { CourseOffer } from "../lib/course-offers";
 const content = {
   fr: {
     subtitle: "Bienvenue sur notre plateforme de cours de français en ligne.\nDébutant ou expert, nous avons la formation qui correspond à vos objectifs.",
-    primaryCta: "Réserver un cours",
-    secondaryCta: "Découvrir la présentation",
+    primaryCta: "Voir les offres",
     stats: [
       { value: "10+", label: "années d’expérience" },
       { value: "500+", label: "élèves accompagnés" },
       { value: "92%", label: "de satisfaction" },
     ],
-    teacherName: "Benjamin Burneau",
+    teacherName: "Benjamin Bruneau",
     teacherRole: "Professeur natif",
     teacherBio: [
-      "Linguiste et pédagogue, Benjamin Burneau a étudié la linguistique (Master 2 sciences du langage – Université Paris V) et la didactique du français langue étrangère (Master 2 Didactique du FLE – Université de Dijon).",
+      "Linguiste et pédagogue, Benjamin Bruneau a étudié la linguistique (Master 2 sciences du langage – Université Paris V) et la didactique du français langue étrangère (Master 2 Didactique du FLE – Université de Dijon).",
       "Depuis 2017, il a travaillé dans des Alliances françaises en France, en Inde et en Ukraine.",
       "Depuis 2026, il anime le podcast Voix-Liées.",
     ],
@@ -80,17 +79,16 @@ const content = {
   en: {
     subtitle:
       "Individual or group online French courses for adults, students, and professionals.\nTo discover or deepen the French language, choose Rendez-Vous, the online French platform that adapts to your needs.",
-    primaryCta: "Book a lesson",
-    secondaryCta: "Discover the presentation",
+    primaryCta: "See offers",
     stats: [
       { value: "10+", label: "years of experience" },
       { value: "500+", label: "students guided" },
       { value: "92%", label: "satisfaction rate" },
     ],
-    teacherName: "Benjamin Burneau",
+    teacherName: "Benjamin Bruneau",
     teacherRole: "Native French teacher",
     teacherBio: [
-      "A linguist and educator, Benjamin Burneau studied linguistics (Master 2 in Language Sciences – Paris V University) and French as a Foreign Language teaching (Master 2 in FFL Didactics – University of Dijon).",
+      "A linguist and educator, Benjamin Bruneau studied linguistics (Master 2 in Language Sciences – Paris V University) and French as a Foreign Language teaching (Master 2 in FFL Didactics – University of Dijon).",
       "Since 2017, he has worked with Alliance Française locations in France, India, and Ukraine.",
       "Since 2026, he hosts the Voix-Liées podcast.",
     ],
@@ -150,17 +148,16 @@ const content = {
   es: {
     subtitle:
       "Cursos de francés en línea individuales o grupales para adultos, estudiantes y profesionales.\nPara descubrir o perfeccionar el francés, elige Rendez-Vous, la plataforma en línea que se adapta a tus necesidades.",
-    primaryCta: "Reservar una clase",
-    secondaryCta: "Descubrir la presentación",
+    primaryCta: "Ver ofertas",
     stats: [
       { value: "10+", label: "años de experiencia" },
       { value: "500+", label: "alumnos acompañados" },
       { value: "92%", label: "de satisfacción" },
     ],
-    teacherName: "Benjamin Burneau",
+    teacherName: "Benjamin Bruneau",
     teacherRole: "Profesor nativo de francés",
     teacherBio: [
-      "Lingüista y pedagogo, Benjamin Burneau estudió lingüística (Máster 2 en Ciencias del Lenguaje – Universidad Paris V) y la enseñanza del francés como lengua extranjera (Máster 2 en Didáctica del FLE – Universidad de Dijon).",
+      "Lingüista y pedagogo, Benjamin Bruneau estudió lingüística (Máster 2 en Ciencias del Lenguaje – Universidad Paris V) y la enseñanza del francés como lengua extranjera (Máster 2 en Didáctica del FLE – Universidad de Dijon).",
       "Desde 2017, ha trabajado en sedes de la Alliance Française en Francia, India y Ucrania.",
       "Desde 2026, presenta el pódcast Voix-Liées.",
     ],
@@ -407,9 +404,9 @@ export default function Home() {
   useEffect(() => {
     let isActive = true;
     void fetch("/api/public/offers")
-      .then((response) => response.ok ? response.json() as Promise<{ offers: CourseOffer[] }> : null)
+      .then((response) => response.ok ? response.json() as Promise<{ offers: CourseOffer[] | null }> : null)
       .then((result) => {
-        if (isActive && result) setPublishedOffers(result.offers);
+        if (isActive && result && result.offers !== null) setPublishedOffers(result.offers);
       })
       .catch(() => undefined);
 
@@ -439,7 +436,6 @@ export default function Home() {
         <div className={`brand-intro${introLeaving ? " brand-intro--leaving" : ""}`} aria-hidden="true">
           <div className="brand-intro-logo">
             <Image src="/logo-rv.png" alt="" width={96} height={87} className="brand-intro-mark" priority />
-            <Image src="/logo-rendez-vous.png" alt="" width={320} height={99} className="brand-intro-name" priority />
           </div>
         </div>
       )}
@@ -459,17 +455,13 @@ export default function Home() {
                 {lang === "fr" && (
                   <>
                     <br />
-                    Consultez les <Link href="#programs" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">OFFRES</Link> pour en savoir plus.
                   </>
                 )}
               </p>
 
               <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
-                <button className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-200 transition hover:bg-red-500">
+                <Link href="/offres" className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-200 transition hover:bg-red-500">
                   {t.primaryCta}
-                </button>
-                <Link href="#presentation" className="rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100">
-                  {t.secondaryCta}
                 </Link>
               </div>
 

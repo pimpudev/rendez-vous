@@ -248,21 +248,6 @@ export default function ReservationFlow({
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto mb-16 max-w-4xl rounded-2xl border border-slate-200 bg-white px-6 py-2 shadow-sm sm:px-10">
-      <div className="grid gap-5 border-t border-slate-200 py-6 sm:grid-cols-2">
-        <label className="block text-sm font-semibold text-slate-800">
-          Prénom
-          <input name="first_name" autoComplete="given-name" required className={inputClassName} />
-        </label>
-        <label className="block text-sm font-semibold text-slate-800">
-          Nom
-          <input name="last_name" autoComplete="family-name" required className={inputClassName} />
-        </label>
-        <label className="block text-sm font-semibold text-slate-800 sm:col-span-2">
-          E-mail
-          <input name="email" type="email" autoComplete="email" required className={inputClassName} />
-        </label>
-      </div>
-
       <fieldset className="border-t border-slate-200 py-6">
         <legend className="text-lg font-bold text-slate-900">Je m’inscris pour le niveau</legend>
         <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import SiteHeader from "../../site-header";
 import MarkdownContent from "../../markdown-content";
 import { listCourseOffers } from "../../../lib/course-offers-server";
+import { assertAuthConfigured, auth } from "../../../lib/auth";
 import OfferDetailPoints from "./offer-detail-points";
 
 const legacyOffers = {
@@ -70,10 +72,10 @@ export default async function OfferPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const publishedOffers = await listCourseOffers().catch(() => null);
+  const publishedOffers = await listCourseOffers();
   const publishedOffer = publishedOffers?.find((item) => item.slug === slug);
   const legacyOffer = legacyOffers[slug as keyof typeof legacyOffers];
-  const offer = publishedOffers === null
+  const offer = !publishedOffers || publishedOffers.length === 0
     ? legacyOffer
     : publishedOffer
       ? {
@@ -99,6 +101,18 @@ export default async function OfferPage({
     notFound();
   }
 
+  let session: any = null;
+  if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
+    try {
+      const headersList = await headers();
+      session = await Promise.resolve().then(() =>
+        auth.api.getSession({ headers: headersList })
+      ).catch(() => null);
+    } catch (error) {
+      session = null;
+    }
+  }
+
   return (
     <main className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_45%,_#C9DDEA_100%)] px-6 py-8 text-slate-800 lg:px-8">
       <div className="mx-auto max-w-6xl">
@@ -119,12 +133,21 @@ export default async function OfferPage({
         </section>
 
         <div className="pb-16 text-center">
-          <Link
-            href={`/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`}
-            className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
-          >
-            Réserver ce cours
-          </Link>
+          {session ? (
+            <Link
+              href={`/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`}
+              className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
+            >
+              Réserver ce cours
+            </Link>
+          ) : (
+            <Link
+              href="/compte/connexion"
+              className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
+            >
+              Créer un compte
+            </Link>
+          )}
         </div>
       </div>
     </main>
