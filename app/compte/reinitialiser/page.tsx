@@ -7,7 +7,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
   return (
     <main className="site-shell min-h-screen px-6 py-8">
       <div className="mx-auto max-w-5xl">
-        <SiteHeader showLanguageSelector={false} />
+        <SiteHeader />
         <section className="mx-auto max-w-md py-12">
           <AccountPanel mode="reset" resetToken={resetToken} />
         </section>

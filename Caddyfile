@@ -12,3 +12,7 @@ rendez-vous-francais.com {
         output stdout
     }
 }
+
+www.rendez-vous-francais.com {
+    redir https://rendez-vous-francais.com{uri} 308
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 
 export type SiteLanguage = "fr" | "en" | "es";
@@ -62,6 +63,17 @@ function setSiteLanguage(language: SiteLanguage) {
 
   if (typeof document !== "undefined") document.documentElement.lang = language;
   listeners.forEach((listener) => listener());
+}
+
+export function AccountLink() {
+  const language = useSiteLanguage();
+  const label = { fr: "Mon compte", en: "My account", es: "Mi cuenta" }[language];
+
+  return (
+    <Link href="/compte" className="whitespace-nowrap text-xs font-bold text-[#E9C77A] underline decoration-[#E9C77A] underline-offset-4 sm:text-sm">
+      {label}
+    </Link>
+  );
 }
 
 export function LanguageSelector() {

@@ -3,6 +3,28 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
+import { useSiteLanguage } from "../site-language";
+
+const dashboardText = {
+  fr: {
+    loading: "Chargement de votre compte…", hello: "Bonjour", student: "étudiant", signOut: "Se déconnecter",
+    courses: "Mes cours", noCourses: "Aucun cours confirmé pour le moment.", schedule: "Horaire",
+    requests: "Mes demandes", noRequests: "Aucune demande pour le moment.", status: "Statut",
+    statuses: { waitlist: "Liste d’attente", to_validate: "À valider", payment_pending: "Paiement en attente", paused: "En pause", finished: "Terminé", enrolled: "Inscrit" },
+  },
+  en: {
+    loading: "Loading your account…", hello: "Hello", student: "student", signOut: "Sign out",
+    courses: "My courses", noCourses: "No confirmed courses yet.", schedule: "Schedule",
+    requests: "My requests", noRequests: "No requests yet.", status: "Status",
+    statuses: { waitlist: "Waitlist", to_validate: "Awaiting review", payment_pending: "Payment pending", paused: "Paused", finished: "Finished", enrolled: "Enrolled" },
+  },
+  es: {
+    loading: "Cargando tu cuenta…", hello: "Hola", student: "estudiante", signOut: "Cerrar sesión",
+    courses: "Mis cursos", noCourses: "Todavía no hay cursos confirmados.", schedule: "Horario",
+    requests: "Mis solicitudes", noRequests: "Todavía no hay solicitudes.", status: "Estado",
+    statuses: { waitlist: "Lista de espera", to_validate: "Pendiente de revisión", payment_pending: "Pago pendiente", paused: "En pausa", finished: "Finalizado", enrolled: "Inscrito" },
+  },
+} as const;
 
 type Reservation = {
   id: string;
@@ -25,6 +47,7 @@ type Course = {
 
 export default function StudentDashboard() {
   const router = useRouter();
+  const text = dashboardText[useSiteLanguage()];
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [name, setName] = useState("");
@@ -57,42 +80,42 @@ export default function StudentDashboard() {
     router.refresh();
   }
 
-  if (loading) return <p role="status">Chargement de votre compte…</p>;
+  if (loading) return <p role="status">{text.loading}</p>;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900">Bonjour, {name || "étudiant"}</h1>
+          <h1 className="text-3xl font-black text-slate-900">{text.hello}, {name || text.student}</h1>
           <p className="mt-1 text-sm text-slate-600">{email}</p>
         </div>
         <button type="button" onClick={signOut} className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800">
-          Se déconnecter
+          {text.signOut}
         </button>
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-black text-slate-900">Mes cours</h2>
+        <h2 className="text-xl font-black text-slate-900">{text.courses}</h2>
         {courses.length === 0 ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">Aucun cours confirmé pour le moment.</p>
+          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">{text.noCourses}</p>
         ) : courses.map((course) => (
           <article key={course.id} className="rounded-lg border border-slate-200 bg-white p-5">
             <h3 className="font-bold text-slate-900">{course.offer}</h3>
             <p className="mt-1 text-sm text-slate-600">{course.offer_details}</p>
-            {course.scheduled_slot && <p className="mt-2 text-sm">Horaire : {course.scheduled_slot}</p>}
+            {course.scheduled_slot && <p className="mt-2 text-sm">{text.schedule} : {course.scheduled_slot}</p>}
           </article>
         ))}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-black text-slate-900">Mes demandes</h2>
+        <h2 className="text-xl font-black text-slate-900">{text.requests}</h2>
         {reservations.length === 0 ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">Aucune demande pour le moment.</p>
+          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">{text.noRequests}</p>
         ) : reservations.map((reservation) => (
           <article key={reservation.id} className="rounded-lg border border-slate-200 bg-white p-5">
             <h3 className="font-bold text-slate-900">{reservation.offer}</h3>
             <p className="mt-1 text-sm text-slate-600">{reservation.offer_details}</p>
-            <p className="mt-2 text-sm">Statut : {reservation.student_status}</p>
+            <p className="mt-2 text-sm">{text.status} : {text.statuses[reservation.student_status as keyof typeof text.statuses] ?? reservation.student_status}</p>
           </article>
         ))}
       </section>

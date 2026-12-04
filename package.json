@@ -11,6 +11,8 @@
     "db:create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
+    "@zxcvbn-ts/core": "^4.3.0",
+    "@zxcvbn-ts/language-common": "^4.2.0",
     "better-auth": "^1.7.29",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.55.0",

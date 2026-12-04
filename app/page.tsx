@@ -76,7 +76,6 @@ const content = {
     ctaTitle: "Prêt(e) à faire passer votre français au niveau supérieur ?",
     ctaText: "Rendez votre objectif accessible avec un accompagnement humain et personnalisé.",
     ctaButton: "Prendre rendez-vous",
-    footer: "© 2026 Rendez-Vous • Formations linguistiques",
   },
   en: {
     subtitle:
@@ -147,7 +146,6 @@ const content = {
     ctaTitle: "Ready to move your French to the next level?",
     ctaText: "Turn your goal into a clear plan with human, personalized support.",
     ctaButton: "Schedule a session",
-    footer: "© 2026 Rendez-Vous • Language training",
   },
   es: {
     subtitle:
@@ -218,7 +216,6 @@ const content = {
     ctaTitle: "¿Listo para llevar tu francés al siguiente nivel?",
     ctaText: "Haz que tu objetivo sea alcanzable con un acompañamiento humano y personalizado.",
     ctaButton: "Pedir una cita",
-    footer: "© 2026 Rendez-Vous • Formación lingüística",
   },
 } as const;
 
@@ -654,14 +651,6 @@ export default function Home() {
         </section>
       </main>
 
-      <footer inert={introVisible} aria-hidden={introVisible} className="border-t border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-3 px-6 py-8 text-sm text-slate-500 sm:grid-cols-2 lg:px-8">
-          <p>{emphasizeProjectName(t.footer)}</p>
-          <a href="mailto:bonjour@rendez-vous.fr" className="justify-self-start transition hover:text-red-600 sm:justify-self-end">
-            bonjour@rendez-vous.fr
-          </a>
-        </div>
-      </footer>
     </div>
   );
 }

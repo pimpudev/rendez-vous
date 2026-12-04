@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,7 +24,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <footer className="mt-auto border-t border-slate-200 bg-white text-slate-600">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-8 text-sm leading-6 lg:px-8">
+            <p>© 2026 rendez-vous-francais.com — Une marque de Tchicha Linguistics LLP (19, Goubert Street, Orleanpet, Rajivgandhi Nagar, Pondicherry - 605011, India). Tous droits réservés.</p>
+            <nav aria-label="Informations légales">
+              <Link href="/informations#mentions-legales" className="underline underline-offset-4 hover:text-red-600">Mentions légales</Link><span aria-hidden="true"> • </span>
+              <Link href="/informations#confidentialite" className="underline underline-offset-4 hover:text-red-600">Politique de confidentialité</Link><span aria-hidden="true"> • </span>
+              <Link href="/informations#cgu" className="underline underline-offset-4 hover:text-red-600">CGU</Link><span aria-hidden="true"> • </span>
+              <Link href="/informations#cookies" className="underline underline-offset-4 hover:text-red-600">Gestion des cookies</Link><span aria-hidden="true"> • </span>
+              <Link href="/#contact" className="underline underline-offset-4 hover:text-red-600">Contact</Link>
+            </nav>
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }

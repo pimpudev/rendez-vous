@@ -1,5 +1,6 @@
 import { nextCookies } from "better-auth/next-js";
 import type { Pool } from "pg";
+import { sendTransactionalEmail } from "./transactional-email";
 
 export function createAuthOptions(database: Pool, allowSignUp = false, useNextCookies = true) {
   const isProduction = process.env.NODE_ENV === "production";
@@ -24,23 +25,36 @@ export function createAuthOptions(database: Pool, allowSignUp = false, useNextCo
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-        const apiKey = process.env.RESEND_API_KEY;
-        const from = process.env.RESEND_FROM_EMAIL;
-        if (!apiKey || !from) throw new Error("Password-reset email is not configured.");
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
+        const escapedUrl = url.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        try {
+          await sendTransactionalEmail({
+            to: user.email,
+            subject: "Réinitialisation du mot de passe / Password reset - Rendez-Vous",
+            text: `Vous avez demandé la réinitialisation de votre mot de passe. Ce lien expire dans 1 heure :\n${url}\n\nYou requested a password reset. This link expires in 1 hour:\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail. / If you did not request this, please ignore this email.`,
+            html: `<p>Vous avez demandé la réinitialisation de votre mot de passe.</p><p><a href="${escapedUrl}">Créer un nouveau mot de passe</a></p><p>Ce lien expire dans 1 heure. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p><hr><p>You requested a password reset.</p><p><a href="${escapedUrl}">Create a new password</a></p><p>This link expires in 1 hour. If you did not request this, please ignore this email.</p>`,
+          });
+        } catch (error) {
+          console.error("Password-reset email delivery failed:", error instanceof Error ? error.message : "unknown error");
+        }
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user: { email: string }, context: { path?: string } | null) => {
+            if (context?.path !== "/sign-up/email") return;
+            try {
+              await sendTransactionalEmail({
+                to: user.email,
+                subject: "Bienvenue chez Rendez-Vous / Welcome to Rendez-Vous",
+                text: "Bienvenue chez Rendez-Vous !\n\nVotre compte a bien été créé. Nous sommes ravis de vous accompagner dans votre apprentissage du français.\n\nWelcome to Rendez-Vous!\n\nYour account has been created. We look forward to supporting you on your French learning journey.",
+                html: "<p>Bienvenue chez Rendez-Vous !</p><p>Votre compte a bien été créé. Nous sommes ravis de vous accompagner dans votre apprentissage du français.</p><hr><p>Welcome to Rendez-Vous!</p><p>Your account has been created. We look forward to supporting you on your French learning journey.</p>",
+              });
+            } catch (error) {
+              console.error("Welcome email delivery failed:", error instanceof Error ? error.message : "unknown error");
+            }
           },
-          body: JSON.stringify({
-            from,
-            to: [user.email],
-            subject: "Réinitialisation du mot de passe Rendez-Vous",
-            html: `<p>Vous avez demandé la réinitialisation de votre mot de passe.</p><p><a href="${url}">Créer un nouveau mot de passe</a></p><p>Ce lien expire dans 1 heure.</p>`,
-          }),
-        });
-        if (!response.ok) throw new Error("Password-reset email delivery failed.");
+        },
       },
     },
     session: {

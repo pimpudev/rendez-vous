@@ -7,6 +7,9 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+ARG BETTER_AUTH_URL
+ARG ADMIN_LOGIN_EMAIL=build@example.invalid
+ARG BETTER_AUTH_SECRET=build-only-placeholder-not-a-real-secret-123456
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

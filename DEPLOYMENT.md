@@ -74,7 +74,7 @@ chmod 600 .env.production
 nano .env.production
 ```
 
-Configure also the password-reset email provider by setting `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `.env.production`. The sender domain must be verified in Resend.
+Configure the welcome and password-reset emails by verifying `notifications.rendez-vous-francais.com` in Resend. This dedicated sending subdomain keeps Zoho Mail's root-domain records separate. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL=Rendez-Vous <noreply@notifications.rendez-vous-francais.com>` in `.env.production`. Add only the DNS records Resend displays for this subdomain; do not replace the root domain's Zoho MX records. Restart the application after updating its environment. Without this configuration, password-reset requests are unavailable and welcome emails cannot be delivered. Check application logs if delivery fails, then test a new registration and a password reset using a real mailbox.
 
 Génère un secret Better Auth :
 
