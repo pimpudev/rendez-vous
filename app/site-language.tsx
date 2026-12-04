@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
+import { authClient } from "../lib/auth-client";
 
 export type SiteLanguage = "fr" | "en" | "es";
 
@@ -67,10 +68,14 @@ function setSiteLanguage(language: SiteLanguage) {
 
 export function AccountLink() {
   const language = useSiteLanguage();
-  const label = { fr: "Mon compte", en: "My account", es: "Mi cuenta" }[language];
+  const { data: session } = authClient.useSession();
+  const firstName = session?.user.name.trim().split(/\s+/)[0];
+  const label = session
+    ? firstName || { fr: "Mon compte", en: "My account", es: "Mi cuenta" }[language]
+    : { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión" }[language];
 
   return (
-    <Link href="/compte" className="whitespace-nowrap text-xs font-bold text-[#E9C77A] underline decoration-[#E9C77A] underline-offset-4 sm:text-sm">
+    <Link href={session ? "/compte" : "/compte/connexion"} title={label} className="max-w-32 truncate whitespace-nowrap text-xs font-bold text-[#E9C77A] underline decoration-[#E9C77A] underline-offset-4 sm:max-w-48 sm:text-sm">
       {label}
     </Link>
   );
