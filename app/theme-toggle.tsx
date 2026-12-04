@@ -56,7 +56,7 @@ export default function ThemeToggle() {
 
   return (
     <div className="theme-control">
-      <Sun aria-hidden="true" size={15} strokeWidth={1.8} className="text-slate-500" />
+      <Sun aria-hidden="true" size={15} strokeWidth={1.8} className="text-[#E9C77A]" />
       <button
         type="button"
         role="switch"
@@ -68,7 +68,7 @@ export default function ThemeToggle() {
       >
         <span className="theme-toggle-thumb" />
       </button>
-      <Moon aria-hidden="true" size={15} strokeWidth={1.8} className="text-slate-500" />
+      <Moon aria-hidden="true" size={15} strokeWidth={1.8} className="text-[#E9C77A]" />
     </div>
   );
 }

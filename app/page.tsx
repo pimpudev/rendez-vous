@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
@@ -440,11 +441,8 @@ export default function Home() {
       {introVisible && (
         <div className={`brand-intro${introLeaving ? " brand-intro--leaving" : ""}`} aria-hidden="true">
           <div className="brand-intro-logo">
-            <span className="brand-intro-name">Rendez-Vous</span>
-            <div className="brand-intro-mark">
-              <span className="brand-intro-r">R</span>
-              <span className="brand-intro-v">V</span>
-            </div>
+            <Image src="/logo-rv.png" alt="" width={96} height={87} className="brand-intro-mark" priority />
+            <Image src="/logo-rendez-vous.png" alt="" width={320} height={99} className="brand-intro-name" priority />
           </div>
         </div>
       )}
@@ -491,11 +489,7 @@ export default function Home() {
             <div className="flex justify-center lg:justify-end">
               <div className="flex min-h-[280px] w-full max-w-[380px] items-center justify-center">
                 <div className="text-center">
-                  <div className="mx-auto flex items-center justify-center">
-                    <span className="flex h-24 w-24 items-center justify-center rounded-full bg-red-600 text-4xl font-black text-white shadow-lg shadow-red-200">R</span>
-                    <span className="-ml-5 mt-8 flex h-20 w-20 items-center justify-center rounded-full border-4 border-[#EAF3F8] bg-slate-900 text-3xl font-black text-white">V</span>
-                  </div>
-                  <p className="mt-6 text-4xl font-black tracking-tight text-slate-900">Rendez-Vous</p>
+                  <Image src="/logo-rv.png" alt="Logo Rendez-Vous" width={160} height={145} className="mx-auto h-auto w-40" />
                 </div>
               </div>
             </div>
@@ -648,7 +642,7 @@ export default function Home() {
 
         <section id="contact" className="mx-auto max-w-5xl px-6 py-20 text-center lg:px-8">
           <h2 className="mb-8 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">Contact</h2>
-          <div className="rounded-[2rem] bg-gradient-to-r from-red-500 to-rose-600 p-[1px] shadow-[0_20px_60px_rgba(239,68,68,0.25)]">
+          <div className="rounded-[2rem] bg-gradient-to-r from-red-500 to-rose-600 p-[1px] shadow-[0_20px_60px_var(--contact-shadow)]">
             <div className="rounded-[calc(2rem-1px)] bg-white px-8 py-12">
               <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.ctaTitle}</h2>
               <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-600">{t.ctaText}</p>

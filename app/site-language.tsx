@@ -68,7 +68,7 @@ export function LanguageSelector() {
   const language = useSiteLanguage();
 
   return (
-    <div className="inline-flex min-w-0 justify-self-end rounded-full border border-slate-200 bg-slate-100 p-1">
+    <div className="inline-flex min-w-0 justify-self-end rounded-full border border-[#49618C] bg-[#2C4777] p-1 shadow-inner">
       {(Object.keys(languageOptions) as SiteLanguage[]).map((option) => (
         <button
           key={option}
@@ -78,7 +78,7 @@ export function LanguageSelector() {
           aria-label={languageOptions[option].label}
           title={languageOptions[option].label}
           className={`inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold transition sm:h-8 sm:px-2.5 sm:text-xs ${
-            language === option ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+            language === option ? "bg-[#536E9C] text-white shadow-sm" : "text-[#E9C77A] hover:text-white"
           }`}
         >
           {option.toUpperCase()}
