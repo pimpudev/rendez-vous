@@ -78,7 +78,7 @@ export default function AccountPanel({ mode, resetToken = "" }: { mode: "login" 
     }
   }
 
-  const title = mode === "signup" ? "Créer mon compte" : mode === "forgot" ? "Mot de passe oublié" : mode === "reset" ? "Nouveau mot de passe" : "Connexion étudiant";
+  const title = mode === "signup" ? "Créer mon compte" : mode === "forgot" ? "Mot de passe oublié" : mode === "reset" ? "Nouveau mot de passe" : "Connexion";
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
