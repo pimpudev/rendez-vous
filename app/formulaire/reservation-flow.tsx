@@ -88,9 +88,15 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText 
 export default function ReservationFlow({
   selectedOffer,
   offerType,
+  initialFirstName,
+  initialLastName,
+  initialEmail,
 }: {
   selectedOffer: string;
   offerType: OfferType;
+  initialFirstName: string;
+  initialLastName: string;
+  initialEmail: string;
 }) {
   const [groups, setGroups] = useState<OpenGroup[]>([]);
   const [groupsStatus, setGroupsStatus] = useState<GroupLoadStatus>(() =>
@@ -327,6 +333,24 @@ export default function ReservationFlow({
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />
       )}
+
+      <fieldset className="border-t border-slate-200 py-6">
+        <legend className="text-lg font-bold text-slate-900">Vos coordonnées</legend>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <label className="block text-sm font-semibold text-slate-800">
+            Prénom
+            <input required name="first_name" autoComplete="given-name" maxLength={100} defaultValue={initialFirstName} className={inputClassName} />
+          </label>
+          <label className="block text-sm font-semibold text-slate-800">
+            Nom
+            <input required name="last_name" autoComplete="family-name" maxLength={100} defaultValue={initialLastName} className={inputClassName} />
+          </label>
+          <label className="block text-sm font-semibold text-slate-800">
+            Adresse e-mail
+            <input required name="email" type="email" autoComplete="email" maxLength={254} defaultValue={initialEmail} className={inputClassName} />
+          </label>
+        </div>
+      </fieldset>
 
       <label className="block border-t border-slate-200 py-6 text-sm font-semibold text-slate-800">
         Si vous voulez, vous pouvez poster ici une question ou un commentaire :
