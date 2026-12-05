@@ -154,7 +154,7 @@ export default async function OfferPage({
                     href="/compte/connexion"
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
                   >
-                    Créer un compte
+                    Se connecter
                   </Link>
                 )}
               </div>
