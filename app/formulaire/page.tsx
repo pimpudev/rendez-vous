@@ -14,9 +14,6 @@ export default async function ReservationPage({
   const offerType = offerTypeValue === "group" ? "group" : "individual";
 
   let userName = "";
-  let userEmail = "";
-  let firstName = "";
-  let lastName = "";
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
     try {
       const headersList = await headers();
@@ -25,11 +22,7 @@ export default async function ReservationPage({
       ).catch(() => null);
       
       if (session?.user) {
-        const nameParts = session.user.name?.trim().split(/\s+/).filter(Boolean) ?? [];
-        firstName = nameParts[0] ?? "";
-        lastName = nameParts.slice(1).join(" ");
-        userName = [firstName, lastName].filter(Boolean).join(" ");
-        userEmail = session.user.email.trim().toLowerCase();
+        userName = session.user.name?.trim() ?? "";
       }
     } catch (error) {
       // Session retrieval failed, userName stays empty
@@ -54,13 +47,7 @@ export default async function ReservationPage({
           </p>
         </section>
 
-        <ReservationForm
-          selectedOffer={selectedOffer}
-          offerType={offerType}
-          initialFirstName={firstName}
-          initialLastName={lastName}
-          initialEmail={userEmail}
-        />
+        <ReservationForm selectedOffer={selectedOffer} offerType={offerType} />
       </div>
     </main>
   );

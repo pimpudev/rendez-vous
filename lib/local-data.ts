@@ -45,7 +45,7 @@ export async function submitReservation(input: unknown) {
     ? [...new Set(payload.availability_slots.filter((slot): slot is string => typeof slot === "string"))]
     : [];
 
-  if (!firstName || !lastName || !offer || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!firstName || !offer || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new ReservationInputError("Renseignez un nom et une adresse e-mail valides.");
   }
   if (firstName.length > 100 || lastName.length > 100 || email.length > 254 || offer.length > 200 || comment.length > 4000) {
