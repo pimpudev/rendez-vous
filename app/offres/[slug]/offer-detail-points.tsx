@@ -2,6 +2,7 @@
 
 import { useSiteLanguage, type SiteLanguage } from "../../site-language";
 import MarkdownContent from "../../markdown-content";
+import { shouldShowOfferDescription, shouldShowOfferSubtitle } from "../../../lib/offer-copy";
 
 const conclusionTitles: Record<SiteLanguage, string> = {
   fr: "Question / Conclusion finale",
@@ -12,7 +13,7 @@ const conclusionTitles: Record<SiteLanguage, string> = {
 export function OfferSubtitle({ subtitle }: { subtitle: Record<SiteLanguage, string> }) {
   const language = useSiteLanguage();
   const text = subtitle[language].trim();
-  if (!text) return null;
+  if (!shouldShowOfferSubtitle(text)) return null;
 
   return <p className="mt-3 text-lg font-semibold leading-7 text-slate-700 sm:text-xl">{text}</p>;
 }
@@ -23,7 +24,7 @@ export function OfferDescription({ descriptions, subtitle }: {
 }) {
   const language = useSiteLanguage();
   const content = descriptions[language].trim();
-  if (!content || content === subtitle[language].trim()) return null;
+  if (!shouldShowOfferDescription(content, subtitle[language])) return null;
 
   return <div className="mt-8"><MarkdownContent content={content} className="text-left text-lg leading-8 text-slate-600" /></div>;
 }
