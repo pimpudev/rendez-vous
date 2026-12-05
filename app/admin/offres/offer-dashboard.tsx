@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import Image from "next/image";
+import { Image as ImageIcon, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import type { CourseOffer } from "../../../lib/course-offers";
 import MarkdownContent from "../../markdown-content";
@@ -12,6 +13,9 @@ type OfferForm = {
   name_fr: string;
   name_en: string;
   name_es: string;
+  subtitle_fr: string;
+  subtitle_en: string;
+  subtitle_es: string;
   description_fr: string;
   description_en: string;
   description_es: string;
@@ -23,6 +27,9 @@ type OfferForm = {
   detail_points_fr: string;
   detail_points_en: string;
   detail_points_es: string;
+  final_question_fr: string;
+  final_question_en: string;
+  final_question_es: string;
 };
 
 const emptyForm: OfferForm = {
@@ -30,6 +37,9 @@ const emptyForm: OfferForm = {
   name_fr: "",
   name_en: "",
   name_es: "",
+  subtitle_fr: "",
+  subtitle_en: "",
+  subtitle_es: "",
   description_fr: "",
   description_en: "",
   description_es: "",
@@ -41,6 +51,9 @@ const emptyForm: OfferForm = {
   detail_points_fr: "",
   detail_points_en: "",
   detail_points_es: "",
+  final_question_fr: "",
+  final_question_en: "",
+  final_question_es: "",
 };
 
 const fieldClassName = "mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
@@ -80,6 +93,9 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     name_fr: offer.name_fr,
     name_en: offer.name_en,
     name_es: offer.name_es,
+    subtitle_fr: offer.subtitle_fr,
+    subtitle_en: offer.subtitle_en,
+    subtitle_es: offer.subtitle_es,
     description_fr: offer.description_fr,
     description_en: offer.description_en,
     description_es: offer.description_es,
@@ -91,6 +107,9 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     detail_points_fr: offer.detail_points_fr.join("\n"),
     detail_points_en: offer.detail_points_en.join("\n"),
     detail_points_es: offer.detail_points_es.join("\n"),
+    final_question_fr: offer.final_question_fr,
+    final_question_en: offer.final_question_en,
+    final_question_es: offer.final_question_es,
   };
 }
 
@@ -102,6 +121,13 @@ export default function OfferDashboard() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!imagePreview) return;
+    return () => URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
 
   async function loadOffers() {
     const response = await fetch("/api/admin/offers", { cache: "no-store" });
@@ -149,6 +175,8 @@ export default function OfferDashboard() {
   function startEditing(offer: CourseOffer) {
     setEditingOffer(offer);
     setForm(toOfferForm(offer));
+    setImageFile(null);
+    setImagePreview(null);
     setErrorMessage("");
     setSuccessMessage("");
   }
@@ -156,6 +184,8 @@ export default function OfferDashboard() {
   function cancelEditing() {
     setEditingOffer(null);
     setForm(emptyForm);
+    setImageFile(null);
+    setImagePreview(null);
     setErrorMessage("");
     setSuccessMessage("");
   }
@@ -172,6 +202,9 @@ export default function OfferDashboard() {
       name_fr: form.name_fr.trim(),
       name_en: form.name_en.trim(),
       name_es: form.name_es.trim(),
+      subtitle_fr: form.subtitle_fr.trim(),
+      subtitle_en: form.subtitle_en.trim(),
+      subtitle_es: form.subtitle_es.trim(),
       description_fr: form.description_fr.trim(),
       description_en: form.description_en.trim(),
       description_es: form.description_es.trim(),
@@ -183,12 +216,19 @@ export default function OfferDashboard() {
       detail_points_fr: form.detail_points_fr.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_en: form.detail_points_en.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_es: form.detail_points_es.split("\n").map((point) => point.trim()).filter(Boolean),
+      final_question_fr: form.final_question_fr.trim(),
+      final_question_en: form.final_question_en.trim(),
+      final_question_es: form.final_question_es.trim(),
     };
+
+    const requestBody = { id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, form.name_fr) } };
+    const formData = new FormData();
+    formData.append("body", JSON.stringify(requestBody));
+    if (imageFile) formData.append("image", imageFile);
 
     const response = await fetch("/api/admin/offers", {
       method: editingOffer ? "PATCH" : "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, form.name_fr) } }),
+      body: formData,
     });
 
     if (!response.ok) {
@@ -203,6 +243,8 @@ export default function OfferDashboard() {
     const wasEditing = Boolean(editingOffer);
     setEditingOffer(null);
     setForm(emptyForm);
+    setImageFile(null);
+    setImagePreview(null);
     setSuccessMessage(wasEditing ? "Offre mise à jour." : "Offre créée et publiée.");
     await loadOffers();
     setIsSaving(false);
@@ -300,6 +342,14 @@ export default function OfferDashboard() {
                 <input value={form.name_es} onChange={(event) => setForm((current) => ({ ...current, name_es: event.target.value }))} className={fieldClassName} />
               </label>
             </div>
+            <div className="space-y-3 border-t border-slate-200 pt-4">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Sous-titre affiché sous le titre de l’offre</h3>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="text-sm font-semibold text-slate-800">Français<input value={form.subtitle_fr} onChange={(event) => setForm((current) => ({ ...current, subtitle_fr: event.target.value }))} className={fieldClassName} /></label>
+                <label className="text-sm font-semibold text-slate-800">English<input value={form.subtitle_en} onChange={(event) => setForm((current) => ({ ...current, subtitle_en: event.target.value }))} className={fieldClassName} /></label>
+                <label className="text-sm font-semibold text-slate-800">Español<input value={form.subtitle_es} onChange={(event) => setForm((current) => ({ ...current, subtitle_es: event.target.value }))} className={fieldClassName} /></label>
+              </div>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-800">
                 Prix en roupies indiennes par heure
@@ -333,6 +383,34 @@ export default function OfferDashboard() {
 
           <fieldset className="space-y-4 border-t-2 border-slate-400 pt-6">
             <legend className="px-1 text-xl font-black text-red-700">Page de l’offre</legend>
+            <div className="grid gap-4 border-b border-slate-200 pb-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <label className="block text-sm font-semibold text-slate-800">
+                Image de l’offre
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setErrorMessage("L’image ne doit pas dépasser 5 Mo.");
+                    setImageFile(null);
+                    setImagePreview(null);
+                    event.target.value = "";
+                    return;
+                  }
+                  setErrorMessage("");
+                  setImageFile(file);
+                  setImagePreview(file ? URL.createObjectURL(file) : null);
+                }} className={fieldClassName} />
+                <span className="mt-1 block text-xs font-normal text-slate-500">JPEG, PNG ou WebP, 5 Mo maximum.</span>
+              </label>
+              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
+                {imagePreview ? (
+                  <Image src={imagePreview} alt="Aperçu de la nouvelle image" fill unoptimized className="object-cover" />
+                ) : editingOffer?.image_mime_type ? (
+                  <Image src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`} alt={`Image actuelle de ${editingOffer.name_fr}`} fill unoptimized className="object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-sm"><ImageIcon size={28} aria-hidden="true" /><span>Aucun visuel ajouté</span></div>
+                )}
+              </div>
+            </div>
             <div className="space-y-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Descriptif détaillé</h3>
               <p className="text-sm leading-6 text-slate-600">
@@ -372,6 +450,14 @@ export default function OfferDashboard() {
                   Español
                   <textarea value={form.detail_points_es} onChange={(event) => setForm((current) => ({ ...current, detail_points_es: event.target.value }))} className={textareaClassName} />
                 </label>
+              </div>
+            </div>
+            <div className="space-y-4 border-t border-slate-200 pt-4">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Question / Conclusion finale</h3>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="text-sm font-semibold text-slate-800">Français<textarea value={form.final_question_fr} onChange={(event) => setForm((current) => ({ ...current, final_question_fr: event.target.value }))} className={textareaClassName} /></label>
+                <label className="text-sm font-semibold text-slate-800">English<textarea value={form.final_question_en} onChange={(event) => setForm((current) => ({ ...current, final_question_en: event.target.value }))} className={textareaClassName} /></label>
+                <label className="text-sm font-semibold text-slate-800">Español<textarea value={form.final_question_es} onChange={(event) => setForm((current) => ({ ...current, final_question_es: event.target.value }))} className={textareaClassName} /></label>
               </div>
             </div>
           </fieldset>

@@ -5,6 +5,9 @@ export type CourseOffer = {
   name_fr: string;
   name_en: string;
   name_es: string;
+  subtitle_fr: string;
+  subtitle_en: string;
+  subtitle_es: string;
   description_fr: string;
   description_en: string;
   description_es: string;
@@ -16,6 +19,11 @@ export type CourseOffer = {
   detail_points_fr: string[];
   detail_points_en: string[];
   detail_points_es: string[];
+  final_question_fr: string;
+  final_question_en: string;
+  final_question_es: string;
+  image_mime_type: string | null;
   is_active: boolean;
   created_at: string;
+  updated_at: string;
 };

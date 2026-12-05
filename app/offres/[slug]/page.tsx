@@ -1,11 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
 import MarkdownContent from "../../markdown-content";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { assertAuthConfigured, auth } from "../../../lib/auth";
-import OfferDetailPoints from "./offer-detail-points";
+import OfferDetailPoints, { OfferDescription, OfferSubtitle } from "./offer-detail-points";
 
 const legacyOffers = {
   "individuel-professionnel": {
@@ -96,6 +98,15 @@ export default async function OfferPage({
       en: [],
       es: [],
     };
+  const subtitle = publishedOffer
+    ? { fr: publishedOffer.subtitle_fr, en: publishedOffer.subtitle_en, es: publishedOffer.subtitle_es }
+    : { fr: legacyOffer?.description ?? "", en: "", es: "" };
+  const descriptions = publishedOffer
+    ? { fr: publishedOffer.description_fr, en: publishedOffer.description_en, es: publishedOffer.description_es }
+    : { fr: legacyOffer?.description ?? "", en: "", es: "" };
+  const finalQuestion = publishedOffer
+    ? { fr: publishedOffer.final_question_fr, en: publishedOffer.final_question_en, es: publishedOffer.final_question_es }
+    : { fr: "", en: "", es: "" };
 
   if (!offer) {
     notFound();
@@ -118,37 +129,56 @@ export default async function OfferPage({
       <div className="mx-auto max-w-6xl">
         <SiteHeader />
 
-        <section className="mx-auto max-w-4xl px-2 pb-10 pt-14 text-center sm:pt-16">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">OFFRE</h1>
-          <p className="mt-4 text-lg font-bold uppercase tracking-[0.2em] text-red-600 sm:text-xl">
-            {offer.category === "INDIVIDUEL" ? "INDIVIDUELLE" : "GROUPE"}
-          </p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">{offer.name}</h2>
-          <p className="mt-4 text-lg font-bold text-slate-900">{offer.price}</p>
-        </section>
+        <section className="mx-auto grid max-w-6xl items-start gap-10 px-2 pb-16 pt-12 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] lg:pt-16">
+          <div className="min-w-0">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-red-600">
+              Offre {offer.category === "INDIVIDUEL" ? "individuelle" : "de groupe"}
+            </p>
+            <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">{offer.name}</h1>
+            <OfferSubtitle subtitle={subtitle} />
+            <OfferDescription descriptions={descriptions} subtitle={subtitle} />
+            <OfferDetailPoints points={detailPoints} finalQuestion={finalQuestion} />
 
-        <section className="mx-auto max-w-4xl pb-8">
-          <MarkdownContent content={offer.description} className="text-left text-lg leading-8 text-slate-600" />
-          <OfferDetailPoints points={detailPoints} />
-        </section>
+            <div className="mt-8 border-t border-slate-300 pt-6">
+              <p className="text-lg font-bold text-slate-900">{offer.price}</p>
+              <div className="mt-5">
+                {session ? (
+                  <Link
+                    href={`/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`}
+                    className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
+                  >
+                    Réserver ce cours
+                  </Link>
+                ) : (
+                  <Link
+                    href="/compte/connexion"
+                    className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
+                  >
+                    Créer un compte
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
 
-        <div className="pb-16 text-center">
-          {session ? (
-            <Link
-              href={`/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`}
-              className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
-            >
-              Réserver ce cours
-            </Link>
-          ) : (
-            <Link
-              href="/compte/connexion"
-              className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
-            >
-              Créer un compte
-            </Link>
-          )}
-        </div>
+          <aside className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-xl bg-[linear-gradient(145deg,_#DDECF5_0%,_#AFC9DB_100%)] lg:mt-2">
+            {publishedOffer?.image_mime_type ? (
+              <Image
+                src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
+                alt={offer.name}
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 90vw, 33vw"
+                className="object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-600" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
+                <ImagePlaceholder size={42} strokeWidth={1.4} aria-hidden="true" />
+                <span className="text-sm font-semibold">Image de l’offre</span>
+              </div>
+            )}
+          </aside>
+        </section>
       </div>
     </main>
   );

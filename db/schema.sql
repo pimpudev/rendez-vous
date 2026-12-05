@@ -78,6 +78,9 @@ CREATE TABLE IF NOT EXISTS course_offers (
   name_fr text NOT NULL,
   name_en text NOT NULL DEFAULT '',
   name_es text NOT NULL DEFAULT '',
+  subtitle_fr text NOT NULL DEFAULT '',
+  subtitle_en text NOT NULL DEFAULT '',
+  subtitle_es text NOT NULL DEFAULT '',
   description_fr text NOT NULL DEFAULT '',
   description_en text NOT NULL DEFAULT '',
   description_es text NOT NULL DEFAULT '',
@@ -89,10 +92,24 @@ CREATE TABLE IF NOT EXISTS course_offers (
   detail_points_fr text[] NOT NULL DEFAULT '{}',
   detail_points_en text[] NOT NULL DEFAULT '{}',
   detail_points_es text[] NOT NULL DEFAULT '{}',
+  final_question_fr text NOT NULL DEFAULT '',
+  final_question_en text NOT NULL DEFAULT '',
+  final_question_es text NOT NULL DEFAULT '',
+  image_data bytea,
+  image_mime_type text,
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_fr text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_en text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_es text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_fr text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_en text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_es text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_data bytea;
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_mime_type text;
 
 CREATE TABLE IF NOT EXISTS course_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

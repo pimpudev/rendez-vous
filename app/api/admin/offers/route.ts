@@ -2,7 +2,52 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/auth-guard";
 import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { listCourseOffers } from "../../../../lib/course-offers-server";
-import { ApiRequestError, readJsonBody } from "../../../../lib/http-security";
+import { detectOfferImageType, maxOfferImageBytes } from "../../../../lib/offer-images";
+import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
+
+type OfferImageUpload = { data: Buffer; mimeType: string } | null;
+
+async function readOfferRequest(request: Request): Promise<{ body: Record<string, unknown>; image: OfferImageUpload }> {
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "multipart/form-data") {
+    return { body: await readJsonBody(request), image: null };
+  }
+
+  const maxRequestBytes = maxOfferImageBytes + 32 * 1024;
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
+    throw new ApiRequestError("Request body is too large.", 413);
+  }
+
+  const formData = await request.formData();
+  const rawBody = formData.get("body");
+  if (typeof rawBody !== "string" || new TextEncoder().encode(rawBody).byteLength > 16_384) {
+    throw new ApiRequestError("Invalid offer data.", 400);
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    throw new ApiRequestError("Malformed offer data.", 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new ApiRequestError("Invalid offer data.", 400);
+  }
+
+  const file = formData.get("image");
+  if (file === null) return { body: body as Record<string, unknown>, image: null };
+  if (!(file instanceof File) || file.size === 0 || file.size > maxOfferImageBytes) {
+    throw new ApiRequestError("Image must be no larger than 5 MB.", 413);
+  }
+
+  const data = Buffer.from(await file.arrayBuffer());
+  const mimeType = detectOfferImageType(data);
+  if (!mimeType || (file.type && file.type !== mimeType)) {
+    throw new ApiRequestError("Upload a valid JPEG, PNG, or WebP image.", 400);
+  }
+  return { body: body as Record<string, unknown>, image: { data, mimeType } };
+}
 
 function failed(error: unknown) {
   if (error instanceof Error && error.message === "Unauthorized") return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
@@ -24,23 +69,28 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requireAdmin();
+    assertTrustedOrigin(request);
     assertDatabaseConfigured();
-    const body = await readJsonBody(request);
+    const { body, image } = await readOfferRequest(request);
     const payload = body.offer as Record<string, unknown> | undefined;
     if (!payload || !["individual", "group"].includes(String(payload.category)) || typeof payload.slug !== "string" || typeof payload.name_fr !== "string") {
       return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
     }
     const arrays = ["requirements_fr", "requirements_en", "requirements_es", "detail_points_fr", "detail_points_en", "detail_points_es"] as const;
     const values = arrays.map((key) => Array.isArray(payload[key]) ? payload[key] : []);
+    const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
+    const finalQuestions = [payload.final_question_fr, payload.final_question_en, payload.final_question_es].map((value) => typeof value === "string" ? value : "");
     const { rows } = await db.query(
       `INSERT INTO course_offers (
-        slug, category, name_fr, name_en, name_es, description_fr, description_en, description_es,
+        slug, category, name_fr, name_en, name_es, subtitle_fr, subtitle_en, subtitle_es,
+        description_fr, description_en, description_es,
         price_inr, price_eur, requirements_fr, requirements_en, requirements_es,
-        detail_points_fr, detail_points_en, detail_points_es
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
-      [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "",
+        detail_points_fr, detail_points_en, detail_points_es,
+        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING id`,
+      [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-        Number(payload.price_inr), Number(payload.price_eur), ...values],
+        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null],
     );
     return NextResponse.json({ id: rows[0].id }, { status: 201 });
   } catch (error) {
@@ -51,8 +101,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     await requireAdmin();
+    assertTrustedOrigin(request);
     assertDatabaseConfigured();
-    const body = await readJsonBody(request);
+    const { body, image } = await readOfferRequest(request);
     if (typeof body.id !== "string") return NextResponse.json({ error: "Offer not found." }, { status: 404 });
     if (body.action === "archive" || body.action === "restore") {
       const isActive = body.action === "restore";
@@ -74,6 +125,8 @@ export async function PATCH(request: Request) {
 
     const payload = body.offer as Record<string, unknown> | undefined;
     if (!payload) return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
+    const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
+    const finalQuestions = [payload.final_question_fr, payload.final_question_en, payload.final_question_es].map((value) => typeof value === "string" ? value : "");
     const old = await db.query("SELECT name_fr FROM course_offers WHERE id = $1", [body.id]);
     if (!old.rows[0]) return NextResponse.json({ error: "Offer not found." }, { status: 404 });
     const arrays = ["requirements_fr", "requirements_en", "requirements_es", "detail_points_fr", "detail_points_en", "detail_points_es"] as const;
@@ -83,13 +136,17 @@ export async function PATCH(request: Request) {
       await client.query("BEGIN");
       await client.query(
         `UPDATE course_offers SET category=$1, name_fr=$2, name_en=$3, name_es=$4,
-          description_fr=$5, description_en=$6, description_es=$7, price_inr=$8, price_eur=$9,
-          requirements_fr=$10, requirements_en=$11, requirements_es=$12,
-          detail_points_fr=$13, detail_points_en=$14, detail_points_es=$15, updated_at=now()
-         WHERE id=$16`,
-        [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "",
+          subtitle_fr=$5, subtitle_en=$6, subtitle_es=$7,
+          description_fr=$8, description_en=$9, description_es=$10, price_inr=$11, price_eur=$12,
+          requirements_fr=$13, requirements_en=$14, requirements_es=$15,
+          detail_points_fr=$16, detail_points_en=$17, detail_points_es=$18,
+          final_question_fr=$19, final_question_en=$20, final_question_es=$21,
+          image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type), updated_at=now()
+         WHERE id=$24`,
+        [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-          Number(payload.price_inr), Number(payload.price_eur), ...values, body.id],
+          Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions,
+          image?.data ?? null, image?.mimeType ?? null, body.id],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);
