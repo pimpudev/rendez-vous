@@ -67,9 +67,22 @@ const accountText = {
 
 type MessageKey = Exclude<keyof typeof accountText.fr, "strengthLevels">;
 
-export default function AccountPanel({ mode, resetToken = "" }: { mode: "login" | "signup" | "forgot" | "reset"; resetToken?: string }) {
+function safeReturnPath(value: string) {
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/compte";
+  try {
+    const url = new URL(value, "https://rendez-vous.local");
+    if (url.origin !== "https://rendez-vous.local") return "/compte";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/compte";
+  }
+}
+
+export default function AccountPanel({ mode, resetToken = "", returnTo = "" }: { mode: "login" | "signup" | "forgot" | "reset"; resetToken?: string; returnTo?: string }) {
   const router = useRouter();
   const text = accountText[useSiteLanguage()];
+  const redirectPath = safeReturnPath(returnTo);
+  const callbackQuery = redirectPath !== "/compte" ? `?callbackURL=${encodeURIComponent(redirectPath)}` : "";
   const [error, setError] = useState<MessageKey | null>(null);
   const [success, setSuccess] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
@@ -106,7 +119,7 @@ export default function AccountPanel({ mode, resetToken = "" }: { mode: "login" 
           setError("signupError");
           return;
         }
-        router.replace("/compte");
+        router.replace(redirectPath);
         router.refresh();
       } else if (mode === "login") {
         const result = await authClient.signIn.email({ email, password: submittedPassword, rememberMe: true });
@@ -114,7 +127,7 @@ export default function AccountPanel({ mode, resetToken = "" }: { mode: "login" 
           setError("loginError");
           return;
         }
-        router.replace("/compte");
+        router.replace(redirectPath);
         router.refresh();
       } else if (mode === "forgot") {
         const result = await authClient.requestPasswordReset({
@@ -212,8 +225,8 @@ export default function AccountPanel({ mode, resetToken = "" }: { mode: "login" 
         </button>
       </form>}
         <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
-          {mode !== "signup" && mode !== "reset" && <Link href="/compte/inscription" className="font-semibold text-slate-700 underline">{text.signup}</Link>}
-          {mode !== "login" && <Link href="/compte/connexion" className="font-semibold text-slate-700 underline">{text.signIn}</Link>}
+          {mode !== "signup" && mode !== "reset" && <Link href={`/compte/inscription${callbackQuery}`} className="font-semibold text-slate-700 underline">{text.signup}</Link>}
+          {mode !== "login" && <Link href={`/compte/connexion${callbackQuery}`} className="font-semibold text-slate-700 underline">{text.signIn}</Link>}
           {mode !== "forgot" && <Link href="/compte/mot-de-passe-oublie" className="font-semibold text-slate-700 underline">{text.forgotLink}</Link>}
         </div>
     </div>

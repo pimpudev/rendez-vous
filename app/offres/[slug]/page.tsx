@@ -111,6 +111,7 @@ export default async function OfferPage({
   if (!offer) {
     notFound();
   }
+  const reservationUrl = `/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`;
 
   let session: any = null;
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
@@ -144,14 +145,14 @@ export default async function OfferPage({
               <div className="mt-5">
                 {session ? (
                   <Link
-                    href={`/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`}
+                    href={reservationUrl}
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
                   >
                     Réserver ce cours
                   </Link>
                 ) : (
                   <Link
-                    href="/compte/connexion"
+                    href={`/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}`}
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
                   >
                     Se connecter
