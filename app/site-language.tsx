@@ -69,13 +69,16 @@ function setSiteLanguage(language: SiteLanguage) {
 export function AccountLink() {
   const language = useSiteLanguage();
   const { data: session } = authClient.useSession();
-  const firstName = session?.user.name.trim().split(/\s+/)[0];
   const label = session
-    ? firstName || { fr: "Mon compte", en: "My account", es: "Mi cuenta" }[language]
+    ? { fr: "Mon compte", en: "My account", es: "Mi cuenta" }[language]
     : { fr: "Se connecter", en: "Sign in", es: "Iniciar sesión" }[language];
 
   return (
-    <Link href={session ? "/compte" : "/compte/connexion"} title={label} className="max-w-32 truncate whitespace-nowrap text-xs font-bold text-[#E9C77A] underline decoration-[#E9C77A] underline-offset-4 sm:max-w-48 sm:text-sm">
+    <Link
+      href={session ? "/compte" : "/compte/connexion"}
+      title={label}
+      className="whitespace-nowrap text-xs font-semibold text-[#E9C77A] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9C77A] sm:text-sm"
+    >
       {label}
     </Link>
   );

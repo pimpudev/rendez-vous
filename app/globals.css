@@ -74,7 +74,7 @@ button {
   background: #1d325a;
   inset: 0;
   opacity: 1;
-  transition: opacity 1000ms ease-in-out;
+  transition: opacity 700ms ease-in-out;
 }
 
 .brand-intro--leaving {
@@ -88,7 +88,7 @@ button {
   justify-content: center;
   width: min(92vw, 30rem);
   height: auto;
-  animation: brand-intro-reveal 850ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: brand-intro-reveal 1900ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .brand-intro-mark {
@@ -103,9 +103,15 @@ button {
     transform: translateY(0.75rem);
   }
 
-  100% {
+  20%,
+  60% {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-0.25rem);
   }
 }
 

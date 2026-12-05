@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
@@ -9,13 +9,8 @@ import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
   fr: {
-    subtitle: "Bienvenue sur notre plateforme de cours de français en ligne.\nDébutant ou expert, nous avons la formation qui correspond à vos objectifs.",
+    subtitle: "Bienvenue sur notre plateforme de cours de français.\nDébutant ou expert, nous avons la formation qui correspond à vos objectifs.",
     primaryCta: "Voir les offres",
-    stats: [
-      { value: "10+", label: "années d’expérience" },
-      { value: "500+", label: "élèves accompagnés" },
-      { value: "92%", label: "de satisfaction" },
-    ],
     teacherName: "Benjamin Bruneau",
     teacherRole: "Professeur natif",
     teacherBio: [
@@ -80,11 +75,6 @@ const content = {
     subtitle:
       "Individual or group online French courses for adults, students, and professionals.\nTo discover or deepen the French language, choose Rendez-Vous, the online French platform that adapts to your needs.",
     primaryCta: "See offers",
-    stats: [
-      { value: "10+", label: "years of experience" },
-      { value: "500+", label: "students guided" },
-      { value: "92%", label: "satisfaction rate" },
-    ],
     teacherName: "Benjamin Bruneau",
     teacherRole: "Native French teacher",
     teacherBio: [
@@ -149,11 +139,6 @@ const content = {
     subtitle:
       "Cursos de francés en línea individuales o grupales para adultos, estudiantes y profesionales.\nPara descubrir o perfeccionar el francés, elige Rendez-Vous, la plataforma en línea que se adapta a tus necesidades.",
     primaryCta: "Ver ofertas",
-    stats: [
-      { value: "10+", label: "años de experiencia" },
-      { value: "500+", label: "alumnos acompañados" },
-      { value: "92%", label: "de satisfacción" },
-    ],
     teacherName: "Benjamin Bruneau",
     teacherRole: "Profesor nativo de francés",
     teacherBio: [
@@ -280,39 +265,6 @@ type HomeOffer = {
   price_eur: number;
 };
 
-const introStorageKey = "rendez-vous-intro-seen";
-const introListeners = new Set<() => void>();
-
-function subscribeToIntro(listener: () => void) {
-  introListeners.add(listener);
-  window.addEventListener("storage", listener);
-
-  return () => {
-    introListeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-function hasSeenIntro() {
-  try {
-    return localStorage.getItem(introStorageKey) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function hasSeenIntroOnServer() {
-  return false;
-}
-
-function rememberIntroSeen() {
-  try {
-    localStorage.setItem(introStorageKey, "true");
-  } catch {}
-
-  introListeners.forEach((listener) => listener());
-}
-
 function formatOfferPrice(offer: HomeOffer, currency: Currency, language: SiteLanguage) {
   const amount = currency === "INR" ? offer.price_inr : offer.price_eur;
   const locale = language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES";
@@ -357,8 +309,7 @@ function renderTeacherBio(text: string, teacherName: string) {
 
 export default function Home() {
   const lang: SiteLanguage = useSiteLanguage();
-  const introSeen = useSyncExternalStore(subscribeToIntro, hasSeenIntro, hasSeenIntroOnServer);
-  const introVisible = !introSeen;
+  const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
   const [currency, setCurrency] = useState<Currency>("INR");
   const [publishedOffers, setPublishedOffers] = useState<CourseOffer[] | null>(null);
@@ -420,8 +371,8 @@ export default function Home() {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const leaveTimer = window.setTimeout(() => setIntroLeaving(true), 2600);
-    const hideTimer = window.setTimeout(rememberIntroSeen, 3600);
+    const leaveTimer = window.setTimeout(() => setIntroLeaving(true), 1200);
+    const hideTimer = window.setTimeout(() => setIntroVisible(false), 1900);
 
     return () => {
       window.clearTimeout(leaveTimer);
@@ -465,14 +416,6 @@ export default function Home() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid gap-4 sm:grid-cols-3">
-                {t.stats.map((stat) => (
-                  <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div className="text-2xl font-bold text-slate-900">{stat.value}</div>
-                    <div className="mt-1 text-sm text-slate-600">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
             </div>
 
             <div className="flex justify-center lg:justify-end">
@@ -580,12 +523,6 @@ export default function Home() {
           </div>
 
           <div className="mt-10 space-y-3 border-t border-slate-200 pt-6 text-center text-base leading-7 text-slate-700">
-            <p>
-              Vous n’êtes pas sûr de votre niveau (A1…B2 ?) ou vous hésitez entre plusieurs offres ?{" "}
-              <Link href="/#faq-niveau-francais" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">
-                Cliquez ici
-              </Link>
-            </p>
             <p>
               Si vous avez une requête spéciale,{" "}
               <Link href="#contact" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">
