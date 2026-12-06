@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
+import { setSiteCurrency, useSiteCurrency } from "./site-currency";
 import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
@@ -311,7 +312,7 @@ export default function Home() {
   const lang: SiteLanguage = useSiteLanguage();
   const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
-  const [currency, setCurrency] = useState<Currency>("INR");
+  const currency = useSiteCurrency();
   const [publishedOffers, setPublishedOffers] = useState<CourseOffer[] | null>(null);
   const t = content[lang];
   const homeOffers: HomeOffer[] = publishedOffers === null
@@ -478,7 +479,7 @@ export default function Home() {
                   type="button"
                   aria-pressed={currency === "INR"}
                   aria-label={lang === "fr" ? "Afficher les prix en roupies indiennes" : lang === "en" ? "Show prices in Indian rupees" : "Mostrar precios en rupias indias"}
-                  onClick={() => setCurrency("INR")}
+                  onClick={() => setSiteCurrency("INR")}
                   className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   ₹ INR
@@ -487,7 +488,7 @@ export default function Home() {
                   type="button"
                   aria-pressed={currency === "EUR"}
                   aria-label={lang === "fr" ? "Afficher les prix en euros" : lang === "en" ? "Show prices in euros" : "Mostrar precios en euros"}
-                  onClick={() => setCurrency("EUR")}
+                  onClick={() => setSiteCurrency("EUR")}
                   className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   € EUR

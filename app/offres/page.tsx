@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import SiteHeader from "../site-header";
 import { useSiteLanguage } from "../site-language";
+import { setSiteCurrency, useSiteCurrency } from "../site-currency";
 import type { CourseOffer } from "../../lib/course-offers";
 
 const content = {
@@ -105,7 +105,7 @@ const content = {
 export default function OffersPage() {
   const lang = useSiteLanguage();
   const t = content[lang as keyof typeof content] || content.fr;
-  const [currency, setCurrency] = useState<"INR" | "EUR">("INR");
+  const currency = useSiteCurrency();
 
   const formatOfferPrice = (price: string): string => {
     if (currency === "EUR") {
@@ -131,7 +131,7 @@ export default function OffersPage() {
                   type="button"
                   aria-pressed={currency === "INR"}
                   aria-label={t.inrLabel}
-                  onClick={() => setCurrency("INR")}
+                  onClick={() => setSiteCurrency("INR")}
                   className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   ₹ INR
@@ -140,7 +140,7 @@ export default function OffersPage() {
                   type="button"
                   aria-pressed={currency === "EUR"}
                   aria-label={t.eurLabel}
-                  onClick={() => setCurrency("EUR")}
+                  onClick={() => setSiteCurrency("EUR")}
                   className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   € EUR

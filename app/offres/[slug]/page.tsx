@@ -8,61 +8,70 @@ import MarkdownContent from "../../markdown-content";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { assertAuthConfigured, auth } from "../../../lib/auth";
 import OfferDetailPoints, { OfferDescription, OfferSubtitle } from "./offer-detail-points";
+import OfferPriceSelector from "../offer-price-selector";
 
 const legacyOffers = {
   "individuel-professionnel": {
     category: "INDIVIDUEL",
     name: "Sur Mesure",
-    price: "3000 roupies = 30 euros / heure",
+    priceInr: 3000,
+    priceEur: 30,
     description: "Documents techniques / spécialisés",
     limits: ["Parcours unique créé pour l’étudiant", "Accompagnement vers un objectif personnel ou professionnel personnalisé"],
   },
   "individuel-delf-dalf": {
     category: "INDIVIDUEL",
     name: "Académique",
-    price: "2500 roupies = 25 euros / heure",
+    priceInr: 2500,
+    priceEur: 25,
     description: "Préparation aux examens",
     limits: ["DELF DALF", "TCF", "TEF"],
   },
   "individuel-cours-libre": {
     category: "INDIVIDUEL",
     name: "C’est la vie",
-    price: "2500 roupies = 25 euros / heure",
+    priceInr: 2500,
+    priceEur: 25,
     description: "Documents authentiques",
     limits: ["Grammaire", "Sujets d’actualité", "Débat"],
   },
   "individuel-conversation": {
     category: "INDIVIDUEL",
     name: "BlaBlaBla",
-    price: "2000 roupies = 20 euros / heure",
+    priceInr: 2000,
+    priceEur: 20,
     description: "Conversation détendue",
     limits: ["Focus sur la prononciation et l’aisance orale"],
   },
   "groupe-delf-a1-a2-b1": {
     category: "GROUPE",
     name: "Académique",
-    price: "1000 roupies = 10 euros / heure",
+    priceInr: 1000,
+    priceEur: 10,
     description: "Préparation aux examens",
     limits: ["DELF A1 – A2 - B1"],
   },
   "groupe-delf-b2-dalf-c1-c2": {
     category: "GROUPE",
     name: "Académique Avancé",
-    price: "1500 roupies = 15 euros / heure",
+    priceInr: 1500,
+    priceEur: 15,
     description: "Préparation aux examens",
     limits: ["DELF B2", "DALF C1 – C2", "TCF", "TEF"],
   },
   "groupe-cours-libre": {
     category: "GROUPE",
     name: "C’est la vie",
-    price: "1000 roupies = 10 euros / heure",
+    priceInr: 1000,
+    priceEur: 10,
     description: "Documents authentiques",
     limits: ["Grammaire", "Sujets d’actualité", "Débat"],
   },
   "groupe-conversation": {
     category: "GROUPE",
     name: "BlaBlaBla",
-    price: "500 roupies = 5 euros / heure",
+    priceInr: 500,
+    priceEur: 5,
     description: "Conversation détendue",
     limits: ["Focus sur la prononciation et l’aisance orale"],
   },
@@ -84,7 +93,8 @@ export default async function OfferPage({
         category: publishedOffer.category === "individual" ? "INDIVIDUEL" : "GROUPE",
         name: publishedOffer.name_fr,
         description: publishedOffer.description_fr,
-        price: `${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(publishedOffer.price_inr)} = ${new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(publishedOffer.price_eur)} / heure`,
+        priceInr: publishedOffer.price_inr,
+        priceEur: publishedOffer.price_eur,
       }
       : undefined;
   const detailPoints = publishedOffer
@@ -141,7 +151,7 @@ export default async function OfferPage({
             <OfferDetailPoints points={detailPoints} finalQuestion={finalQuestion} />
 
             <div className="mt-8 border-t border-slate-300 pt-6">
-              <p className="text-lg font-bold text-slate-900">{offer.price}</p>
+              <OfferPriceSelector priceInr={offer.priceInr} priceEur={offer.priceEur} />
               <div className="mt-5">
                 {session ? (
                   <Link
