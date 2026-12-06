@@ -4,9 +4,9 @@ import { useSiteLanguage } from "../site-language";
 import { setSiteCurrency, useSiteCurrency } from "../site-currency";
 
 const currencyText = {
-  fr: { label: "Choisir la devise", inr: "Afficher les prix en roupies indiennes", eur: "Afficher les prix en euros", hour: "heure" },
-  en: { label: "Choose currency", inr: "Show prices in Indian rupees", eur: "Show prices in euros", hour: "hour" },
-  es: { label: "Elegir moneda", inr: "Mostrar precios en rupias indias", eur: "Mostrar precios en euros", hour: "hora" },
+  fr: { label: "Choisir la devise", inr: "Afficher les prix en roupies indiennes", eur: "Afficher les prix en euros", rate: "Tarif", hour: "heure" },
+  en: { label: "Choose currency", inr: "Show prices in Indian rupees", eur: "Show prices in euros", rate: "Rate", hour: "hour" },
+  es: { label: "Elegir moneda", inr: "Mostrar precios en rupias indias", eur: "Mostrar precios en euros", rate: "Tarifa", hour: "hora" },
 } as const;
 
 const locales = { fr: "fr-FR", en: "en-IN", es: "es-ES" } as const;
@@ -23,8 +23,7 @@ export default function OfferPriceSelector({ priceInr, priceEur }: { priceInr: n
   }).format(price);
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <p className="text-lg font-bold text-slate-900">{formattedPrice} / {text.hour}</p>
+    <div className="flex flex-col items-start gap-3">
       <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label={text.label}>
         <button
           type="button"
@@ -45,6 +44,7 @@ export default function OfferPriceSelector({ priceInr, priceEur }: { priceInr: n
           € EUR
         </button>
       </div>
+      <p className="text-lg font-bold text-slate-900"><span className="mr-2 font-semibold text-slate-600">{text.rate} :</span>{formattedPrice} / {text.hour}</p>
     </div>
   );
 }

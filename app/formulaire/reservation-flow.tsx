@@ -35,10 +35,17 @@ const hourlySlots = Array.from({ length: 10 }, (_, index) => {
 const inputClassName =
   "mt-2 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
 
-function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText }: { availableSlots: string[]; selectedSlots: string[]; onToggle: (slot: string) => void; helpText: string }) {
+function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText, legendText, showLegend }: {
+  availableSlots: string[];
+  selectedSlots: string[];
+  onToggle: (slot: string) => void;
+  helpText: string;
+  legendText: string;
+  showLegend: boolean;
+}) {
   return (
     <fieldset className="border-t border-slate-200 py-6">
-      <legend className="text-lg font-bold text-slate-900">Je suis disponible :</legend>
+      <legend className={showLegend ? "text-lg font-bold text-slate-900" : "sr-only"}>{legendText}</legend>
       <div className="mt-4 overflow-x-auto pb-2">
         <table className="w-full min-w-[620px] border-separate border-spacing-1 text-center text-xs">
           <thead>
@@ -260,7 +267,12 @@ export default function ReservationFlow({
         </Link>
       </fieldset>
 
-      {offerType === "group" && (
+      {offerType === "group" && groupsStatus === "ready" && groups.length === 0 ? (
+        <p role="status" className="border-t border-slate-200 py-6 text-base font-bold leading-7 text-slate-800">
+          <span className="block">Aucun groupe n’est actuellement ouvert pour cette offre.</span>
+          <span className="block">Indiquez vos disponibilités ci-dessous et un groupe sera créé lorsque suffisamment d’étudiants se seront inscrits.</span>
+        </p>
+      ) : offerType === "group" && (
         <fieldset className="border-t border-slate-200 py-6">
           <legend className="text-lg font-bold text-slate-900">Je veux rejoindre CE GROUPE</legend>
           {groupsStatus === "loading" && <p role="status" className="mt-3 text-sm text-slate-600">Recherche des groupes ouverts…</p>}
@@ -271,9 +283,6 @@ export default function ReservationFlow({
                 Réessayer
               </button>
             </div>
-          )}
-          {groupsStatus === "ready" && groups.length === 0 && (
-            <p className="mt-2 text-sm leading-6 text-slate-600">Aucun groupe n’est actuellement ouvert pour cette offre. Indiquez vos disponibilités ci-dessous.</p>
           )}
           {groupsStatus === "ready" && groups.length > 0 && (
             <div className="mt-3">
@@ -321,6 +330,8 @@ export default function ReservationFlow({
           helpText={offerType === "group"
             ? "Pour une demande de création de groupe, choisissez uniquement parmi les créneaux ouverts dans le planning."
             : "Vous pouvez sélectionner autant de jours / heures que vous souhaitez."}
+          legendText={offerType === "individual" ? "Choisissez les heures qui vous conviennent" : "Je suis disponible"}
+          showLegend={offerType === "individual"}
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />
       )}
