@@ -8,13 +8,13 @@ import type { CourseOffer } from "../../lib/course-offers";
 
 const content = {
   fr: {
-    pageTitle: "OFFRES",
+    pageTitle: "COURS",
     currencyLabel: "Choisir la devise",
     inrLabel: "Afficher les prix en roupies indiennes",
     eurLabel: "Afficher les prix en euros",
     offerLinkLabel: "Plus de détails",
     levelFaqLink: "Cliquez ici",
-    levelFaqText: "Vous n'êtes pas sûr de votre niveau (A1…B2 ?) ou vous hésitez entre plusieurs offres ?",
+    levelFaqText: "Vous n'êtes pas sûr de votre niveau (A1…B2 ?) ou vous hésitez entre plusieurs cours ?",
     specialRequestText: "Si vous avez une requête spéciale,",
     specialRequestLink: "contactez-nous",
     offerBlocks: [

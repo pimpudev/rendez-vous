@@ -8,7 +8,7 @@ export default function OffersAdminPage() {
       <div className="mx-auto max-w-6xl">
         <AdminHeader />
         <section className="pb-20 pt-12 sm:pt-16">
-          <h1 className="text-center text-3xl font-black tracking-tight sm:text-4xl"><span className="text-red-600">ADMIN</span><span className="text-red-600"> - Offres</span></h1>
+          <h1 className="text-center text-3xl font-black tracking-tight sm:text-4xl"><span className="text-red-600">ADMIN</span><span className="text-red-600"> - Cours</span></h1>
           <div className="mt-8">
             <OfferDashboard />
           </div>

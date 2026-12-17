@@ -253,7 +253,7 @@ export default function AdminDashboard() {
     }
 
     const confirmed = window.confirm(
-      `Finaliser l’inscription de ${student.first_name} ${student.last_name} à « ${registration.offer} »${scheduledSlot ? ` pour le créneau ${scheduledSlot}, du ${period.startsOn} au ${period.endsOn}` : ""} ? La demande sera retirée et l’offre ajoutée aux offres suivies.`,
+      `Finaliser l’inscription de ${student.first_name} ${student.last_name} à « ${registration.offer} »${scheduledSlot ? ` pour le créneau ${scheduledSlot}, du ${period.startsOn} au ${period.endsOn}` : ""} ? La demande sera retirée et le cours ajouté aux cours suivis.`,
     );
     if (!confirmed) return;
 
@@ -414,7 +414,7 @@ export default function AdminDashboard() {
               <th scope="col" className="px-4 py-3">Nom</th>
               <th scope="col" className="px-4 py-3">Prénom</th>
               <th scope="col" className="px-4 py-3">Demandes de réservation</th>
-              <th scope="col" className="px-4 py-3">Offres suivies</th>
+              <th scope="col" className="px-4 py-3">Cours suivis</th>
               <th scope="col" className="px-4 py-3">Note étudiant</th>
             </tr>
           </thead>
@@ -549,7 +549,7 @@ export default function AdminDashboard() {
                   </td>
                   <td className="min-w-72 px-4 py-4">
                     <div className="space-y-4">
-                      {followedOffers.length === 0 && <p className="text-sm text-slate-500">Aucune offre finalisée.</p>}
+                      {followedOffers.length === 0 && <p className="text-sm text-slate-500">Aucun cours finalisé.</p>}
                       {followedOffers.map((course) => (
                         <div key={course.id} className="border-b border-slate-200 pb-3 last:border-0 last:pb-0">
                           <p className="font-semibold text-slate-900">{course.offer} · {course.course_type === "individual" ? "Individuel" : "Groupe"}</p>

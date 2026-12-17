@@ -61,7 +61,21 @@ function failed(error: unknown) {
 export async function GET() {
   try {
     await requireAdmin();
-    return NextResponse.json({ offers: await listCourseOffers(false) });
+    const offers = await listCourseOffers(false);
+    let commonContent = {
+      group: { fr: [] as string[], en: [] as string[], es: [] as string[] },
+      individual: { fr: [] as string[], en: [] as string[], es: [] as string[] },
+    };
+    try {
+      const result = await db.query<{ category: "group" | "individual"; points_fr: string[]; points_en: string[]; points_es: string[] }>(
+        "SELECT category, points_fr, points_en, points_es FROM course_offer_common_points",
+      );
+      for (const row of result.rows) commonContent[row.category] = { fr: row.points_fr ?? [], en: row.points_en ?? [], es: row.points_es ?? [] };
+    } catch {}
+    if (commonContent.group.fr.length === 0) {
+      commonContent.group.fr = ["Un petit groupe : de 4 à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"];
+    }
+    return NextResponse.json({ offers, commonContent });
   } catch (error) {
     return failed(error);
   }
@@ -98,6 +112,9 @@ export async function POST(request: Request) {
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
         Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills],
     );
+    const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+    const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+    await db.query("INSERT INTO course_offer_common_points (category, points_fr, points_en) VALUES ('group',$1,$2), ('individual',$3,$4) ON CONFLICT (category) DO UPDATE SET points_fr=EXCLUDED.points_fr, points_en=EXCLUDED.points_en, updated_at=now()", [...commonGroups, ...commonIndividuals]);
     return NextResponse.json({ id: rows[0].id }, { status: 201 });
   } catch (error) {
     return failed(error);
@@ -163,6 +180,11 @@ export async function PATCH(request: Request) {
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);
+      }
+      const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : null);
+      const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : null);
+      if (commonGroups[0] !== null && commonGroups[1] !== null && commonIndividuals[0] !== null && commonIndividuals[1] !== null) {
+        await client.query("INSERT INTO course_offer_common_points (category, points_fr, points_en) VALUES ('group',$1,$2), ('individual',$3,$4) ON CONFLICT (category) DO UPDATE SET points_fr=EXCLUDED.points_fr, points_en=EXCLUDED.points_en, updated_at=now()", [...commonGroups, ...commonIndividuals]);
       }
       await client.query("COMMIT");
     } catch (error) {

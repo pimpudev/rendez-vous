@@ -253,7 +253,7 @@ export default function ReservationFlow({
   return (
     <form onSubmit={handleSubmit} className="mx-auto mb-16 max-w-4xl rounded-2xl border border-slate-200 bg-white px-6 py-2 shadow-sm sm:px-10">
       <fieldset className="border-t border-slate-200 py-6">
-        <legend className="text-lg font-bold text-slate-900">Je m’inscris pour le niveau</legend>
+        <legend className="text-lg font-bold text-slate-900">Je m’inscris pour le niveau :</legend>
         <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {levels.map((level) => (
             <label key={level.value} className="flex min-h-8 items-center gap-3 text-sm leading-6 text-slate-700">
@@ -269,7 +269,7 @@ export default function ReservationFlow({
 
       {offerType === "group" && groupsStatus === "ready" && groups.length === 0 ? (
         <p role="status" className="border-t border-slate-200 py-6 text-base font-bold leading-7 text-slate-800">
-          <span className="block">Aucun groupe n’est actuellement ouvert pour cette offre.</span>
+          <span className="block">Aucun groupe n’est actuellement ouvert pour ce cours.</span>
           <span className="block">Indiquez vos disponibilités ci-dessous et un groupe sera créé lorsque suffisamment d’étudiants se seront inscrits.</span>
         </p>
       ) : offerType === "group" && (
@@ -330,7 +330,7 @@ export default function ReservationFlow({
           helpText={offerType === "group"
             ? "Pour une demande de création de groupe, choisissez uniquement parmi les créneaux ouverts dans le planning."
             : "Vous pouvez sélectionner autant de jours / heures que vous souhaitez."}
-          legendText={offerType === "individual" ? "Choisissez les heures qui vous conviennent" : "Je suis disponible"}
+          legendText={offerType === "individual" ? "Je choisis les horaires :" : "Je suis disponible"}
           showLegend={offerType === "individual"}
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />

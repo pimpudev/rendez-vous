@@ -94,7 +94,7 @@ export async function submitReservation(input: unknown) {
       "SELECT 1 FROM course_offers WHERE name_fr = $1 AND category = $2 AND is_active = true LIMIT 1",
       [offer, expectedCategory],
     );
-    if (offerResult.rowCount === 0) throw new ReservationInputError("Cette offre n’est plus disponible.");
+    if (offerResult.rowCount === 0) throw new ReservationInputError("Ce cours n’est plus disponible.");
 
     let offerDetails: string;
     if (registrationType === 2) {

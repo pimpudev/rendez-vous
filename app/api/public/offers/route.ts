@@ -10,6 +10,6 @@ export async function GET() {
     }
     return NextResponse.json({ offers });
   } catch {
-    return NextResponse.json({ error: "Les offres ne sont pas disponibles." }, { status: 503 });
+    return NextResponse.json({ error: "Les cours ne sont pas disponibles." }, { status: 503 });
   }
 }

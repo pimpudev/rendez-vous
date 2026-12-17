@@ -33,6 +33,10 @@ type OfferForm = {
   thoughts_fr: string;
   thoughts_en: string;
   skills: OfferSkill[];
+  common_group_fr: string;
+  common_group_en: string;
+  common_individual_fr: string;
+  common_individual_en: string;
   final_question_fr: string;
   final_question_en: string;
   final_question_es: string;
@@ -60,6 +64,10 @@ const emptyForm: OfferForm = {
   thoughts_fr: "",
   thoughts_en: "",
   skills: [],
+  common_group_fr: "",
+  common_group_en: "",
+  common_individual_fr: "",
+  common_individual_en: "",
   final_question_fr: "",
   final_question_en: "",
   final_question_es: "",
@@ -119,6 +127,10 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     thoughts_fr: offer.thoughts_fr.join("\n"),
     thoughts_en: offer.thoughts_en.join("\n"),
     skills: offer.skills,
+    common_group_fr: "",
+    common_group_en: "",
+    common_individual_fr: "",
+    common_individual_en: "",
     final_question_fr: offer.final_question_fr,
     final_question_en: offer.final_question_en,
     final_question_es: offer.final_question_es,
@@ -159,13 +171,22 @@ export default function OfferDashboard() {
     }
     if (!response.ok) {
       const result = await response.json().catch(() => ({})) as { error?: string };
-      setErrorMessage(result.error ?? "Impossible de charger les offres.");
+      setErrorMessage(result.error ?? "Impossible de charger les cours.");
       setAccessStatus("error");
       return false;
     }
 
-    const result = await response.json() as { offers: CourseOffer[] };
+    const result = await response.json() as { offers: CourseOffer[]; commonContent?: { group: { fr: string[]; en: string[] }; individual: { fr: string[]; en: string[] } } };
     setOffers(result.offers);
+    if (result.commonContent) {
+      setForm((current) => ({
+        ...current,
+        common_group_fr: result.commonContent?.group.fr.join("\n") ?? "",
+        common_group_en: result.commonContent?.group.en.join("\n") ?? "",
+        common_individual_fr: result.commonContent?.individual.fr.join("\n") ?? "",
+        common_individual_en: result.commonContent?.individual.en.join("\n") ?? "",
+      }));
+    }
     setAccessStatus("ready");
     return true;
   }
@@ -181,13 +202,22 @@ export default function OfferDashboard() {
       }
       if (!response.ok) {
         const result = await response.json().catch(() => ({})) as { error?: string };
-        setErrorMessage(result.error ?? "Impossible de charger les offres.");
+        setErrorMessage(result.error ?? "Impossible de charger les cours.");
         setAccessStatus("error");
         return;
       }
-      const result = await response.json() as { offers: CourseOffer[] };
+      const result = await response.json() as { offers: CourseOffer[]; commonContent?: { group: { fr: string[]; en: string[] }; individual: { fr: string[]; en: string[] } } };
       if (!active) return;
       setOffers(result.offers);
+      if (result.commonContent) {
+        setForm((current) => ({
+          ...current,
+          common_group_fr: result.commonContent?.group.fr.join("\n") ?? "",
+          common_group_en: result.commonContent?.group.en.join("\n") ?? "",
+          common_individual_fr: result.commonContent?.individual.fr.join("\n") ?? "",
+          common_individual_en: result.commonContent?.individual.en.join("\n") ?? "",
+        }));
+      }
       setAccessStatus("ready");
     }
     void initialize();
@@ -196,7 +226,7 @@ export default function OfferDashboard() {
 
   function startEditing(offer: CourseOffer) {
     setEditingOffer(offer);
-    setForm(toOfferForm(offer));
+    setForm({ ...toOfferForm(offer), common_group_fr: form.common_group_fr, common_group_en: form.common_group_en, common_individual_fr: form.common_individual_fr, common_individual_en: form.common_individual_en });
     setImageFile(null);
     setImagePreview(null);
     setErrorMessage("");
@@ -241,6 +271,10 @@ export default function OfferDashboard() {
       thoughts_fr: form.thoughts_fr.split("\n").map((thought) => thought.trim()).filter(Boolean),
       thoughts_en: form.thoughts_en.split("\n").map((thought) => thought.trim()).filter(Boolean),
       skills: form.skills,
+      common_group_fr: form.common_group_fr.split("\n").map((point) => point.trim()).filter(Boolean),
+      common_group_en: form.common_group_en.split("\n").map((point) => point.trim()).filter(Boolean),
+      common_individual_fr: form.common_individual_fr.split("\n").map((point) => point.trim()).filter(Boolean),
+      common_individual_en: form.common_individual_en.split("\n").map((point) => point.trim()).filter(Boolean),
       final_question_fr: form.final_question_fr.trim(),
       final_question_en: form.final_question_en.trim(),
       final_question_es: form.final_question_es.trim(),
@@ -259,7 +293,7 @@ export default function OfferDashboard() {
     if (!response.ok) {
       const result = await response.json().catch(() => ({})) as { error?: string };
       setErrorMessage(result.error?.includes("duplicate key")
-        ? "Une offre utilise déjà cette adresse. Modifiez son nom ou sa catégorie."
+        ? "Un cours utilise déjà cette adresse. Modifiez son nom ou sa catégorie."
         : result.error ?? "Enregistrement impossible. Vérifiez les champs et votre accès administrateur.");
       setIsSaving(false);
       return;
@@ -270,7 +304,7 @@ export default function OfferDashboard() {
     setForm(emptyForm);
     setImageFile(null);
     setImagePreview(null);
-    setSuccessMessage(wasEditing ? "Offre mise à jour." : "Offre créée et publiée.");
+    setSuccessMessage(wasEditing ? "Cours mis à jour." : "Cours créé et publié.");
     await loadOffers();
     setIsSaving(false);
   }
@@ -288,7 +322,7 @@ export default function OfferDashboard() {
       return;
     }
 
-    setSuccessMessage("Offre supprimée de la page d’accueil. Les inscriptions précédentes sont conservées.");
+    setSuccessMessage("Cours supprimé de la page d’accueil. Les inscriptions précédentes sont conservées.");
     setErrorMessage("");
     await loadOffers();
   }
@@ -305,7 +339,7 @@ export default function OfferDashboard() {
       return;
     }
 
-    setSuccessMessage("Offre republiée.");
+    setSuccessMessage("Cours republié.");
     setErrorMessage("");
     await loadOffers();
   }
@@ -330,7 +364,7 @@ export default function OfferDashboard() {
       <section className="order-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">{editingOffer ? "Modifier une offre" : "Créer une offre"}</h2>
+            <h2 className="text-xl font-bold text-slate-900">{editingOffer ? "Modifier un cours" : "Créer un cours"}</h2>
             {editingOffer && <p className="mt-1 text-sm text-slate-500">Adresse : /offres/{editingOffer.slug}</p>}
           </div>
           {editingOffer ? (
@@ -348,7 +382,7 @@ export default function OfferDashboard() {
               </select>
             </label>
             <div className="text-sm font-semibold text-slate-800">
-              Adresse de l’offre
+              Adresse du cours
               <p className="mt-2 flex min-h-11 items-center rounded-lg bg-slate-50 px-3 font-normal text-slate-600">/offres/{editingOffer?.slug ?? makeSlug(form.category, draftName)}</p>
             </div>
           </div>
@@ -367,10 +401,10 @@ export default function OfferDashboard() {
                 {editorLanguage === "fr" ? "Nom en français" : "Name in English"}
                 <input required value={localizedValue("name")} onChange={(event) => updateLocalizedValue("name", event.target.value)} className={fieldClassName} />
               </label>
-              {editorLanguage === "en" && <p className="self-end pb-3 text-xs text-slate-500">Le nom français sera conservé. Si vous créez une offre, son nom anglais servira de nom français tant que celui-ci n’est pas saisi.</p>}
+              {editorLanguage === "en" && <p className="self-end pb-3 text-xs text-slate-500">Le nom français sera conservé. Si vous créez un cours, son nom anglais servira de nom français tant que celui-ci n’est pas saisi.</p>}
             </div>
             <div className="space-y-3 border-t border-slate-200 pt-4">
-              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Sous-titre affiché sous le titre de l’offre</h3>
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Sous-titre affiché sous le titre du cours</h3>
               <label className="block text-sm font-semibold text-slate-800">
                 {editorLanguage === "fr" ? "Français" : "English"}
                 <input value={localizedValue("subtitle")} onChange={(event) => updateLocalizedValue("subtitle", event.target.value)} className={fieldClassName} />
@@ -398,10 +432,10 @@ export default function OfferDashboard() {
           </fieldset>
 
           <fieldset className="space-y-4 border-t-2 border-slate-400 pt-6">
-            <legend className="px-1 text-xl font-black text-red-700">Page de l’offre</legend>
+            <legend className="px-1 text-xl font-black text-red-700">Page du cours</legend>
             <div className="grid gap-4 border-b border-slate-200 pb-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
               <label className="block text-sm font-semibold text-slate-800">
-                Image de l’offre
+                Image du cours
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   if (file && file.size > 5 * 1024 * 1024) {
@@ -466,6 +500,18 @@ export default function OfferDashboard() {
               </label>
             </div>
             <div className="space-y-4 border-t border-slate-200 pt-4">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Textes communs aux cours</h3>
+              <p className="text-sm text-slate-600">Une ligne correspond à une ligne de la partie droite. Ces textes s’appliquent à toutes les offres du même type.</p>
+              <label className="block text-sm font-semibold text-slate-800">
+                Cours de groupe · {editorLanguage === "fr" ? "Français" : "English"}
+                <textarea value={editorLanguage === "fr" ? form.common_group_fr : form.common_group_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_group_fr" : "common_group_en"]: event.target.value }))} className={textareaClassName} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                Cours individuels · {editorLanguage === "fr" ? "Français" : "English"}
+                <textarea value={editorLanguage === "fr" ? form.common_individual_fr : form.common_individual_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_individual_fr" : "common_individual_en"]: event.target.value }))} className={textareaClassName} />
+              </label>
+            </div>
+            <div className="space-y-4 border-t border-slate-200 pt-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Question / Conclusion finale</h3>
               <label className="block text-sm font-semibold text-slate-800">
                 {editorLanguage === "fr" ? "Français" : "English"}
@@ -478,7 +524,7 @@ export default function OfferDashboard() {
           {successMessage && <p role="status" className="text-sm text-emerald-700">{successMessage}</p>}
           <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={isSaving} className="min-h-11 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60">
-              {isSaving ? "Enregistrement…" : editingOffer ? "Enregistrer les modifications" : "Créer l’offre"}
+              {isSaving ? "Enregistrement…" : editingOffer ? "Enregistrer les modifications" : "Créer le cours"}
             </button>
             {editingOffer && <button type="button" onClick={cancelEditing} className="min-h-11 rounded-lg border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>}
           </div>
@@ -486,8 +532,8 @@ export default function OfferDashboard() {
       </section>
 
       <section className="order-1 space-y-4">
-        <h2 className="text-xl font-bold text-slate-900">Offres publiées <span className="text-sm font-medium text-slate-500">({activeOffers.length})</span></h2>
-        {activeOffers.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Aucune offre publiée.</p>}
+        <h2 className="text-xl font-bold text-slate-900">Cours publiés <span className="text-sm font-medium text-slate-500">({activeOffers.length})</span></h2>
+        {activeOffers.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Aucun cours publié.</p>}
         {activeOffers.map((offer) => (
           <article
             key={offer.id}
@@ -512,12 +558,12 @@ export default function OfferDashboard() {
 
       {archivedOffers.length > 0 && (
         <section className="order-3 space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Offres supprimées</h2>
+          <h2 className="text-xl font-bold text-slate-900">Cours supprimés</h2>
           {archivedOffers.map((offer) => (
             <article key={offer.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
               <div>
                 <p className="font-bold text-slate-700">{offer.name_fr}</p>
-                <p className="mt-1 text-sm text-slate-500">Cette offre n’apparaît plus sur le site.</p>
+                <p className="mt-1 text-sm text-slate-500">Ce cours n’apparaît plus sur le site.</p>
               </div>
               <button type="button" onClick={() => void restoreOffer(offer)} aria-label={`Restaurer ${offer.name_fr}`} title="Restaurer" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-white"><RotateCcw size={17} /></button>
             </article>

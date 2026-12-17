@@ -130,7 +130,7 @@ export default function GroupsDashboard() {
     event.preventDefault();
     if (isSaving) return;
     if (!selectedOffer || !scheduledSlot || !startsOn || !endsOn || endsOn < startsOn) {
-      setErrorMessage("Choisissez une offre, un horaire et une période valide.");
+          setErrorMessage("Choisissez un cours, un horaire et une période valide.");
       return;
     }
     if (levels.findIndex((level) => level.value === levelMin) > levels.findIndex((level) => level.value === levelMax)) {
@@ -229,9 +229,9 @@ export default function GroupsDashboard() {
           <p className="mt-1 text-sm text-slate-600">L’horaire choisi doit être libre, mais n’a pas besoin d’être ouvert aux réservations.</p>
         </div>
         <form onSubmit={(event) => void createGroup(event)} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="text-sm font-semibold text-slate-700">Offre de groupe
+          <label className="text-sm font-semibold text-slate-700">Cours de groupe
             <select required value={selectedOffer} onChange={(event) => setSelectedOffer(event.target.value)} className={inputClassName}>
-              <option value="">Choisir une offre</option>
+              <option value="">Choisir un cours</option>
               {offers.map((offer) => <option key={offer.id} value={offer.name_fr}>{offer.name_fr}</option>)}
             </select>
           </label>
@@ -258,7 +258,7 @@ export default function GroupsDashboard() {
             <input type="date" required min={startsOn} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} className={inputClassName} />
           </label>
           <label className="text-sm font-semibold text-slate-700">Nom du groupe (facultatif)
-            <input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Généré à partir de l’offre et du niveau" className={inputClassName} />
+            <input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Généré à partir du cours et du niveau" className={inputClassName} />
           </label>
           <div className="flex items-end">
             <button type="submit" disabled={isSaving || offers.length === 0} className="min-h-11 w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-50">
@@ -266,7 +266,7 @@ export default function GroupsDashboard() {
             </button>
           </div>
         </form>
-        {offers.length === 0 && <p className="mt-3 text-sm text-slate-500">Aucune offre de groupe active n’est disponible.</p>}
+        {offers.length === 0 && <p className="mt-3 text-sm text-slate-500">Aucun cours de groupe actif n’est disponible.</p>}
         {errorMessage && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{errorMessage}</p>}
         {successMessage && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{successMessage}</p>}
       </section>

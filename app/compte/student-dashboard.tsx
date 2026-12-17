@@ -8,7 +8,7 @@ import { useSiteLanguage } from "../site-language";
 
 const dashboardText = {
   fr: {
-    loading: "Chargement de votre compte…", hello: "Bonjour", student: "étudiant", signOut: "Se déconnecter", viewOffers: "Consulter les offres",
+    loading: "Chargement de votre compte…", hello: "Bonjour", student: "étudiant", signOut: "Se déconnecter", viewOffers: "Consulter les cours",
     courses: "Mes cours", noCourses: "Aucun cours confirmé pour le moment.", schedule: "Horaire",
     requests: "Mes demandes", noRequests: "Aucune demande pour le moment.", status: "Statut",
     statuses: { waitlist: "Liste d’attente", to_validate: "À valider", payment_pending: "Paiement en attente", paused: "En pause", finished: "Terminé", enrolled: "Inscrit" },

@@ -6,7 +6,8 @@ import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { auth } from "../../../lib/auth";
-import OfferDetailPoints, { OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
+import { OfferBottomDetails, OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
+import { listCourseCommonContent } from "../../../lib/course-common-content-server";
 import OfferPriceSelector from "../offer-price-selector";
 
 const legacyOffers = {
@@ -83,6 +84,7 @@ export default async function OfferPage({
 }) {
   const { slug } = await params;
   const publishedOffers = await listCourseOffers();
+  const commonContent = await listCourseCommonContent();
   const publishedOffer = publishedOffers?.find((item) => item.slug === slug);
   const legacyOffer = legacyOffers[slug as keyof typeof legacyOffers];
   const offer = !publishedOffers || publishedOffers.length === 0
@@ -113,9 +115,7 @@ export default async function OfferPage({
   const descriptions = publishedOffer
     ? { fr: publishedOffer.description_fr, en: publishedOffer.description_en, es: publishedOffer.description_es }
     : { fr: legacyOffer?.description ?? "", en: "", es: "" };
-  const finalQuestion = publishedOffer
-    ? { fr: publishedOffer.final_question_fr, en: publishedOffer.final_question_en, es: publishedOffer.final_question_es }
-    : { fr: "", en: "", es: "" };
+
   const thoughts = publishedOffer
     ? { fr: publishedOffer.thoughts_fr, en: publishedOffer.thoughts_en }
     : { fr: [], en: [] };
@@ -161,7 +161,7 @@ export default async function OfferPage({
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-[#747C90]" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
                 <ImagePlaceholder size={42} strokeWidth={1.4} aria-hidden="true" />
-                <span className="text-sm font-semibold">Image de l’offre</span>
+                <span className="text-sm font-semibold">Image du cours</span>
               </div>
             )}
           </div>
@@ -177,7 +177,6 @@ export default async function OfferPage({
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
             <OfferSubtitle subtitle={subtitle} />
             <OfferThoughts thoughts={thoughts} />
-            <OfferDetailPoints points={detailPoints} finalQuestion={finalQuestion} />
           </div>
         </section>
 
@@ -185,6 +184,12 @@ export default async function OfferPage({
           <div><OfferDescription descriptions={descriptions} subtitle={subtitle} /></div>
           <OfferSkills skills={publishedOffer?.skills ?? []} />
         </div>
+
+        <OfferBottomDetails
+          name={offer.name}
+          points={detailPoints}
+          commonPoints={offer.category === "INDIVIDUEL" ? commonContent.individual : commonContent.group}
+        />
 
         <section className="mt-8 bg-[#1C2C6B] px-6 py-10 text-white sm:px-12 sm:py-12">
           <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>

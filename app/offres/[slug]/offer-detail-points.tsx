@@ -85,6 +85,39 @@ export function OfferDescription({ descriptions, subtitle }: {
   );
 }
 
+export function OfferBottomDetails({ name, points, commonPoints }: {
+  name: string;
+  points: Record<SiteLanguage, string[]>;
+  commonPoints: Record<SiteLanguage, string[]>;
+}) {
+  const language = useSiteLanguage();
+  const titles = {
+    fr: { included: `Inclus dans ${name}`, common: "Et comme toujours..." },
+    en: { included: `Included in ${name}`, common: "As always..." },
+  };
+
+  return (
+    <section className="grid gap-px overflow-hidden border-y border-[#D7D4CC] bg-[#D7D4CC] md:grid-cols-2">
+      <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
+        <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{titles[language].included}</h2>
+        {points[language].length > 0 && (
+          <ul className="mt-6 text-base leading-7 text-[#16203F]">
+            {points[language].map((point, index) => <li key={index} className="border-t border-[#D7D4CC] py-3">{point}</li>)}
+          </ul>
+        )}
+      </div>
+      {commonPoints[language].length > 0 && (
+        <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
+          <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{titles[language].common}</h2>
+          <ul className="mt-6 text-base leading-7 text-[#16203F]">
+            {commonPoints[language].map((point, index) => <li key={index} className="border-t border-[#D7D4CC] py-3">{point}</li>)}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function OfferDetailPoints({ points, finalQuestion }: {
   points: Record<SiteLanguage, string[]>;
   finalQuestion: Record<SiteLanguage, string>;
