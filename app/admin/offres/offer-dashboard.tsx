@@ -145,6 +145,7 @@ export default function OfferDashboard() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingCommon, setIsSavingCommon] = useState(false);
   const [editorLanguage, setEditorLanguage] = useState<OfferEditorLanguage>("fr");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -235,7 +236,13 @@ export default function OfferDashboard() {
 
   function cancelEditing() {
     setEditingOffer(null);
-    setForm(emptyForm);
+    setForm((current) => ({
+      ...emptyForm,
+      common_group_fr: current.common_group_fr,
+      common_group_en: current.common_group_en,
+      common_individual_fr: current.common_individual_fr,
+      common_individual_en: current.common_individual_en,
+    }));
     setImageFile(null);
     setImagePreview(null);
     setErrorMessage("");
@@ -301,12 +308,43 @@ export default function OfferDashboard() {
 
     const wasEditing = Boolean(editingOffer);
     setEditingOffer(null);
-    setForm(emptyForm);
+    setForm((current) => ({
+      ...emptyForm,
+      common_group_fr: current.common_group_fr,
+      common_group_en: current.common_group_en,
+      common_individual_fr: current.common_individual_fr,
+      common_individual_en: current.common_individual_en,
+    }));
     setImageFile(null);
     setImagePreview(null);
     setSuccessMessage(wasEditing ? "Cours mis à jour." : "Cours créé et publié.");
     await loadOffers();
     setIsSaving(false);
+  }
+
+  async function saveCommonContent() {
+    setIsSavingCommon(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/offers", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "save-common",
+        common_group_fr: form.common_group_fr.split("\n").map((point) => point.trim()).filter(Boolean),
+        common_group_en: form.common_group_en.split("\n").map((point) => point.trim()).filter(Boolean),
+        common_individual_fr: form.common_individual_fr.split("\n").map((point) => point.trim()).filter(Boolean),
+        common_individual_en: form.common_individual_en.split("\n").map((point) => point.trim()).filter(Boolean),
+      }),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      setErrorMessage(result.error ?? "Enregistrement des textes communs impossible.");
+    } else {
+      setSuccessMessage("Textes communs enregistrés.");
+      await loadOffers();
+    }
+    setIsSavingCommon(false);
   }
 
   async function archiveOffer(offer: CourseOffer) {
@@ -361,7 +399,27 @@ export default function OfferDashboard() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="order-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="border-b border-slate-200 pb-5">
+          <h2 className="text-xl font-bold text-slate-900">Textes communs aux cours</h2>
+          <p className="mt-1 text-sm text-slate-600">Une ligne correspond à une ligne de la partie droite de chaque cours du même type.</p>
+        </div>
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          <label className="block text-sm font-semibold text-slate-800">
+            Cours de groupe · {editorLanguage === "fr" ? "Français" : "English"}
+            <textarea value={editorLanguage === "fr" ? form.common_group_fr : form.common_group_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_group_fr" : "common_group_en"]: event.target.value }))} className={textareaClassName} />
+          </label>
+          <label className="block text-sm font-semibold text-slate-800">
+            Cours individuels · {editorLanguage === "fr" ? "Français" : "English"}
+            <textarea value={editorLanguage === "fr" ? form.common_individual_fr : form.common_individual_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_individual_fr" : "common_individual_en"]: event.target.value }))} className={textareaClassName} />
+          </label>
+        </div>
+        <button type="button" onClick={saveCommonContent} disabled={isSavingCommon} className="mt-5 min-h-11 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60">
+          {isSavingCommon ? "Enregistrement…" : "Enregistrer les textes communs"}
+        </button>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
             <h2 className="text-xl font-bold text-slate-900">{editingOffer ? "Modifier un cours" : "Créer un cours"}</h2>
@@ -370,6 +428,13 @@ export default function OfferDashboard() {
           {editingOffer ? (
             <button type="button" onClick={cancelEditing} aria-label="Annuler la modification" title="Annuler" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"><X size={18} /></button>
           ) : <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><Plus size={18} /></span>}
+        </div>
+
+        <div className="mt-4 flex justify-center">
+          <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Langue d’édition">
+            <button type="button" aria-pressed={editorLanguage === "fr"} onClick={() => setEditorLanguage("fr")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "fr" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>Français</button>
+            <button type="button" aria-pressed={editorLanguage === "en"} onClick={() => setEditorLanguage("en")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "en" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>English</button>
+          </div>
         </div>
 
         <form onSubmit={saveOffer} className="mt-6 space-y-6">
@@ -384,14 +449,6 @@ export default function OfferDashboard() {
             <div className="text-sm font-semibold text-slate-800">
               Adresse du cours
               <p className="mt-2 flex min-h-11 items-center rounded-lg bg-slate-50 px-3 font-normal text-slate-600">/offres/{editingOffer?.slug ?? makeSlug(form.category, draftName)}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-            <p className="text-sm font-semibold text-slate-800">Langue des champs traduits</p>
-            <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Langue d’édition">
-              <button type="button" aria-pressed={editorLanguage === "fr"} onClick={() => setEditorLanguage("fr")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "fr" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>Français</button>
-              <button type="button" aria-pressed={editorLanguage === "en"} onClick={() => setEditorLanguage("en")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "en" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>English</button>
             </div>
           </div>
 
@@ -500,18 +557,6 @@ export default function OfferDashboard() {
               </label>
             </div>
             <div className="space-y-4 border-t border-slate-200 pt-4">
-              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Textes communs aux cours</h3>
-              <p className="text-sm text-slate-600">Une ligne correspond à une ligne de la partie droite. Ces textes s’appliquent à toutes les offres du même type.</p>
-              <label className="block text-sm font-semibold text-slate-800">
-                Cours de groupe · {editorLanguage === "fr" ? "Français" : "English"}
-                <textarea value={editorLanguage === "fr" ? form.common_group_fr : form.common_group_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_group_fr" : "common_group_en"]: event.target.value }))} className={textareaClassName} />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                Cours individuels · {editorLanguage === "fr" ? "Français" : "English"}
-                <textarea value={editorLanguage === "fr" ? form.common_individual_fr : form.common_individual_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_individual_fr" : "common_individual_en"]: event.target.value }))} className={textareaClassName} />
-              </label>
-            </div>
-            <div className="space-y-4 border-t border-slate-200 pt-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Question / Conclusion finale</h3>
               <label className="block text-sm font-semibold text-slate-800">
                 {editorLanguage === "fr" ? "Français" : "English"}
@@ -531,7 +576,7 @@ export default function OfferDashboard() {
         </form>
       </section>
 
-      <section className="order-1 space-y-4">
+      <section className="space-y-4">
         <h2 className="text-xl font-bold text-slate-900">Cours publiés <span className="text-sm font-medium text-slate-500">({activeOffers.length})</span></h2>
         {activeOffers.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Aucun cours publié.</p>}
         {activeOffers.map((offer) => (
@@ -557,7 +602,7 @@ export default function OfferDashboard() {
       </section>
 
       {archivedOffers.length > 0 && (
-        <section className="order-3 space-y-4">
+        <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">Cours supprimés</h2>
           {archivedOffers.map((offer) => (
             <article key={offer.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
