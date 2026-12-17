@@ -4,10 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { Image as ImageIcon, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import type { CourseOffer } from "../../../lib/course-offers";
+import { offerSkillKeys, type CourseOffer, type OfferSkill } from "../../../lib/course-offers";
 import MarkdownContent from "../../markdown-content";
 
 type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
+type OfferEditorLanguage = "fr" | "en";
+type LocalizedOfferField = "name" | "subtitle" | "description" | "requirements" | "detail_points" | "thoughts" | "final_question";
+type LocalizedOfferFormKey = `${LocalizedOfferField}_${OfferEditorLanguage}`;
 type OfferForm = {
   category: CourseOffer["category"];
   name_fr: string;
@@ -27,6 +30,9 @@ type OfferForm = {
   detail_points_fr: string;
   detail_points_en: string;
   detail_points_es: string;
+  thoughts_fr: string;
+  thoughts_en: string;
+  skills: OfferSkill[];
   final_question_fr: string;
   final_question_en: string;
   final_question_es: string;
@@ -51,6 +57,9 @@ const emptyForm: OfferForm = {
   detail_points_fr: "",
   detail_points_en: "",
   detail_points_es: "",
+  thoughts_fr: "",
+  thoughts_en: "",
+  skills: [],
   final_question_fr: "",
   final_question_en: "",
   final_question_es: "",
@@ -107,6 +116,9 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     detail_points_fr: offer.detail_points_fr.join("\n"),
     detail_points_en: offer.detail_points_en.join("\n"),
     detail_points_es: offer.detail_points_es.join("\n"),
+    thoughts_fr: offer.thoughts_fr.join("\n"),
+    thoughts_en: offer.thoughts_en.join("\n"),
+    skills: offer.skills,
     final_question_fr: offer.final_question_fr,
     final_question_en: offer.final_question_en,
     final_question_es: offer.final_question_es,
@@ -121,8 +133,18 @@ export default function OfferDashboard() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [editorLanguage, setEditorLanguage] = useState<OfferEditorLanguage>("fr");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  function localizedValue(field: LocalizedOfferField) {
+    return form[`${field}_${editorLanguage}` as LocalizedOfferFormKey];
+  }
+
+  function updateLocalizedValue(field: LocalizedOfferField, value: string) {
+    const key = `${field}_${editorLanguage}` as LocalizedOfferFormKey;
+    setForm((current) => ({ ...current, [key]: value }));
+  }
 
   useEffect(() => {
     if (!imagePreview) return;
@@ -199,7 +221,7 @@ export default function OfferDashboard() {
 
     const payload = {
       category: form.category,
-      name_fr: form.name_fr.trim(),
+      name_fr: form.name_fr.trim() || form.name_en.trim(),
       name_en: form.name_en.trim(),
       name_es: form.name_es.trim(),
       subtitle_fr: form.subtitle_fr.trim(),
@@ -216,12 +238,15 @@ export default function OfferDashboard() {
       detail_points_fr: form.detail_points_fr.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_en: form.detail_points_en.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_es: form.detail_points_es.split("\n").map((point) => point.trim()).filter(Boolean),
+      thoughts_fr: form.thoughts_fr.split("\n").map((thought) => thought.trim()).filter(Boolean),
+      thoughts_en: form.thoughts_en.split("\n").map((thought) => thought.trim()).filter(Boolean),
+      skills: form.skills,
       final_question_fr: form.final_question_fr.trim(),
       final_question_en: form.final_question_en.trim(),
       final_question_es: form.final_question_es.trim(),
     };
 
-    const requestBody = { id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, form.name_fr) } };
+    const requestBody = { id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, draftName) } };
     const formData = new FormData();
     formData.append("body", JSON.stringify(requestBody));
     if (imageFile) formData.append("image", imageFile);
@@ -298,6 +323,7 @@ export default function OfferDashboard() {
 
   const activeOffers = offers.filter((offer) => offer.is_active);
   const archivedOffers = offers.filter((offer) => !offer.is_active);
+  const draftName = form.name_fr.trim() || form.name_en.trim();
 
   return (
     <div className="flex flex-col gap-8">
@@ -323,32 +349,32 @@ export default function OfferDashboard() {
             </label>
             <div className="text-sm font-semibold text-slate-800">
               Adresse de l’offre
-              <p className="mt-2 flex min-h-11 items-center rounded-lg bg-slate-50 px-3 font-normal text-slate-600">/offres/{editingOffer?.slug ?? makeSlug(form.category, form.name_fr)}</p>
+              <p className="mt-2 flex min-h-11 items-center rounded-lg bg-slate-50 px-3 font-normal text-slate-600">/offres/{editingOffer?.slug ?? makeSlug(form.category, draftName)}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <p className="text-sm font-semibold text-slate-800">Langue des champs traduits</p>
+            <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Langue d’édition">
+              <button type="button" aria-pressed={editorLanguage === "fr"} onClick={() => setEditorLanguage("fr")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "fr" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>Français</button>
+              <button type="button" aria-pressed={editorLanguage === "en"} onClick={() => setEditorLanguage("en")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "en" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>English</button>
             </div>
           </div>
 
           <fieldset className="space-y-5 border-t border-slate-200 pt-6">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-800">
-                Nom en français
-                <input required value={form.name_fr} onChange={(event) => setForm((current) => ({ ...current, name_fr: event.target.value }))} className={fieldClassName} />
+                {editorLanguage === "fr" ? "Nom en français" : "Name in English"}
+                <input required value={localizedValue("name")} onChange={(event) => updateLocalizedValue("name", event.target.value)} className={fieldClassName} />
               </label>
-              <label className="text-sm font-semibold text-slate-800">
-                Name in English
-                <input value={form.name_en} onChange={(event) => setForm((current) => ({ ...current, name_en: event.target.value }))} className={fieldClassName} />
-              </label>
-              <label className="text-sm font-semibold text-slate-800">
-                Nombre en español
-                <input value={form.name_es} onChange={(event) => setForm((current) => ({ ...current, name_es: event.target.value }))} className={fieldClassName} />
-              </label>
+              {editorLanguage === "en" && <p className="self-end pb-3 text-xs text-slate-500">Le nom français sera conservé. Si vous créez une offre, son nom anglais servira de nom français tant que celui-ci n’est pas saisi.</p>}
             </div>
             <div className="space-y-3 border-t border-slate-200 pt-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Sous-titre affiché sous le titre de l’offre</h3>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="text-sm font-semibold text-slate-800">Français<input value={form.subtitle_fr} onChange={(event) => setForm((current) => ({ ...current, subtitle_fr: event.target.value }))} className={fieldClassName} /></label>
-                <label className="text-sm font-semibold text-slate-800">English<input value={form.subtitle_en} onChange={(event) => setForm((current) => ({ ...current, subtitle_en: event.target.value }))} className={fieldClassName} /></label>
-                <label className="text-sm font-semibold text-slate-800">Español<input value={form.subtitle_es} onChange={(event) => setForm((current) => ({ ...current, subtitle_es: event.target.value }))} className={fieldClassName} /></label>
-              </div>
+              <label className="block text-sm font-semibold text-slate-800">
+                {editorLanguage === "fr" ? "Français" : "English"}
+                <input value={localizedValue("subtitle")} onChange={(event) => updateLocalizedValue("subtitle", event.target.value)} className={fieldClassName} />
+              </label>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-800">
@@ -365,20 +391,10 @@ export default function OfferDashboard() {
           <fieldset className="space-y-4 border-t-2 border-red-300 pt-6">
             <legend className="px-1 text-xl font-black text-red-700">Page d&apos;accueil</legend>
             <p className="border-l-4 border-slate-300 py-1 pl-3 text-sm font-bold text-slate-800">Liste à puces - un élément par ligne</p>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <label className="text-sm font-semibold text-slate-800">
-                Français
-                <textarea value={form.requirements_fr} onChange={(event) => setForm((current) => ({ ...current, requirements_fr: event.target.value }))} placeholder="Conversation détendue&#10;Focus sur la prononciation et l’aisance orale" className={textareaClassName} />
-              </label>
-              <label className="text-sm font-semibold text-slate-800">
-                English
-                <textarea value={form.requirements_en} onChange={(event) => setForm((current) => ({ ...current, requirements_en: event.target.value }))} className={textareaClassName} />
-              </label>
-              <label className="text-sm font-semibold text-slate-800">
-                Español
-                <textarea value={form.requirements_es} onChange={(event) => setForm((current) => ({ ...current, requirements_es: event.target.value }))} className={textareaClassName} />
-              </label>
-            </div>
+            <label className="block text-sm font-semibold text-slate-800">
+              {editorLanguage === "fr" ? "Français" : "English"}
+              <textarea value={localizedValue("requirements")} onChange={(event) => updateLocalizedValue("requirements", event.target.value)} placeholder={editorLanguage === "fr" ? "Conversation détendue&#10;Focus sur la prononciation et l’aisance orale" : undefined} className={textareaClassName} />
+            </label>
           </fieldset>
 
           <fieldset className="space-y-4 border-t-2 border-slate-400 pt-6">
@@ -411,54 +427,50 @@ export default function OfferDashboard() {
                 )}
               </div>
             </div>
+            <fieldset className="space-y-3 border-b border-slate-200 pb-5">
+              <legend className="text-base font-bold text-slate-800">Compétences travaillées</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {offerSkillKeys.map((skill) => (
+                  <label key={skill} className="flex items-center gap-2 text-sm text-slate-800">
+                    <input type="checkbox" checked={form.skills.includes(skill)} onChange={(event) => setForm((current) => ({ ...current, skills: event.target.checked ? [...current.skills, skill] : current.skills.filter((item) => item !== skill) }))} className="h-4 w-4 accent-emerald-700" />
+                    {{ speaking: "Parler · production orale", listening: "Écouter · compréhension orale", reading: "Lire · compréhension écrite", writing: "Écrire · production écrite" }[skill]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="space-y-4 border-b border-slate-200 pb-5">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Pensées</h3>
+              <p className="text-sm text-slate-600">Une bulle par ligne, une liste par langue.</p>
+              <label className="block text-sm font-semibold text-slate-800">
+                {editorLanguage === "fr" ? "Français" : "English"}
+                <textarea value={localizedValue("thoughts")} onChange={(event) => updateLocalizedValue("thoughts", event.target.value)} className={textareaClassName} />
+              </label>
+            </div>
             <div className="space-y-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Descriptif détaillé</h3>
               <p className="text-sm leading-6 text-slate-600">
                 Mise en forme : <code className="rounded bg-slate-100 px-1 py-0.5">**gras**</code>, <code className="rounded bg-slate-100 px-1 py-0.5">*italique*</code>, ligne vide pour un paragraphe, <code className="rounded bg-slate-100 px-1 py-0.5">- élément</code> pour une liste, ou nouvelle ligne pour un retour à la ligne.
               </p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <MarkdownDescriptionField
-                  label="Français"
-                  value={form.description_fr}
-                  onChange={(value) => setForm((current) => ({ ...current, description_fr: value }))}
-                />
-                <MarkdownDescriptionField
-                  label="English"
-                  value={form.description_en}
-                  onChange={(value) => setForm((current) => ({ ...current, description_en: value }))}
-                />
-                <MarkdownDescriptionField
-                  label="Español"
-                  value={form.description_es}
-                  onChange={(value) => setForm((current) => ({ ...current, description_es: value }))}
-                />
-              </div>
+              <MarkdownDescriptionField
+                label={editorLanguage === "fr" ? "Français" : "English"}
+                value={localizedValue("description")}
+                onChange={(value) => updateLocalizedValue("description", value)}
+              />
             </div>
             <div className="space-y-4 border-t border-slate-200 pt-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Points essentiels</h3>
               <p className="text-sm text-slate-600">Une puce par ligne, une liste par langue.</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="text-sm font-semibold text-slate-800">
-                  Français
-                  <textarea value={form.detail_points_fr} onChange={(event) => setForm((current) => ({ ...current, detail_points_fr: event.target.value }))} placeholder="Focus sur la prononciation et l’aisance orale" className={textareaClassName} />
-                </label>
-                <label className="text-sm font-semibold text-slate-800">
-                  English
-                  <textarea value={form.detail_points_en} onChange={(event) => setForm((current) => ({ ...current, detail_points_en: event.target.value }))} className={textareaClassName} />
-                </label>
-                <label className="text-sm font-semibold text-slate-800">
-                  Español
-                  <textarea value={form.detail_points_es} onChange={(event) => setForm((current) => ({ ...current, detail_points_es: event.target.value }))} className={textareaClassName} />
-                </label>
-              </div>
+              <label className="block text-sm font-semibold text-slate-800">
+                {editorLanguage === "fr" ? "Français" : "English"}
+                <textarea value={localizedValue("detail_points")} onChange={(event) => updateLocalizedValue("detail_points", event.target.value)} placeholder={editorLanguage === "fr" ? "Focus sur la prononciation et l’aisance orale" : undefined} className={textareaClassName} />
+              </label>
             </div>
             <div className="space-y-4 border-t border-slate-200 pt-4">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Question / Conclusion finale</h3>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="text-sm font-semibold text-slate-800">Français<textarea value={form.final_question_fr} onChange={(event) => setForm((current) => ({ ...current, final_question_fr: event.target.value }))} className={textareaClassName} /></label>
-                <label className="text-sm font-semibold text-slate-800">English<textarea value={form.final_question_en} onChange={(event) => setForm((current) => ({ ...current, final_question_en: event.target.value }))} className={textareaClassName} /></label>
-                <label className="text-sm font-semibold text-slate-800">Español<textarea value={form.final_question_es} onChange={(event) => setForm((current) => ({ ...current, final_question_es: event.target.value }))} className={textareaClassName} /></label>
-              </div>
+              <label className="block text-sm font-semibold text-slate-800">
+                {editorLanguage === "fr" ? "Français" : "English"}
+                <textarea value={localizedValue("final_question")} onChange={(event) => updateLocalizedValue("final_question", event.target.value)} className={textareaClassName} />
+              </label>
             </div>
           </fieldset>
 

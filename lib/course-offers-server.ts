@@ -19,7 +19,7 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
           subtitle_fr, subtitle_en, subtitle_es,
           description_fr, description_en, description_es, price_inr, price_eur,
           requirements_fr, requirements_en, requirements_es,
-          detail_points_fr, detail_points_en, detail_points_es,
+          detail_points_fr, detail_points_en, detail_points_es, thoughts_fr, thoughts_en, skills,
           final_question_fr, final_question_en, final_question_es, image_mime_type,
           is_active, created_at, updated_at
         FROM course_offers ${activeFilter}

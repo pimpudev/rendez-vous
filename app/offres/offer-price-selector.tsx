@@ -24,13 +24,13 @@ export default function OfferPriceSelector({ priceInr, priceEur }: { priceInr: n
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label={text.label}>
+      <div className="inline-flex border border-white/40 p-1" role="group" aria-label={text.label}>
         <button
           type="button"
           aria-pressed={currency === "INR"}
           aria-label={text.inr}
           onClick={() => setSiteCurrency("INR")}
-          className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+          className={`min-h-8 px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-[#1C2C6B]" : "text-white hover:bg-white/10"}`}
         >
           ₹ INR
         </button>
@@ -39,12 +39,12 @@ export default function OfferPriceSelector({ priceInr, priceEur }: { priceInr: n
           aria-pressed={currency === "EUR"}
           aria-label={text.eur}
           onClick={() => setSiteCurrency("EUR")}
-          className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+          className={`min-h-8 px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-[#1C2C6B]" : "text-white hover:bg-white/10"}`}
         >
           € EUR
         </button>
       </div>
-      <p className="text-lg font-bold text-slate-900"><span className="mr-2 font-semibold text-slate-600">{text.rate} :</span>{formattedPrice} / {text.hour}</p>
+      <p className="text-lg text-white"><span className="mr-2">{text.rate} :</span><span className="text-2xl font-semibold text-[#E9C77A]">{formattedPrice}</span> / {text.hour}</p>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/auth-guard";
 import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { listCourseOffers } from "../../../../lib/course-offers-server";
+import { isOfferSkill } from "../../../../lib/course-offers";
 import { detectOfferImageType, maxOfferImageBytes } from "../../../../lib/offer-images";
 import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
 
@@ -76,21 +77,26 @@ export async function POST(request: Request) {
     if (!payload || !["individual", "group"].includes(String(payload.category)) || typeof payload.slug !== "string" || typeof payload.name_fr !== "string") {
       return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
     }
+    if (payload.skills !== undefined && (!Array.isArray(payload.skills) || !payload.skills.every(isOfferSkill))) {
+      return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
+    }
+    const skills = Array.isArray(payload.skills) ? [...new Set(payload.skills)] : [];
     const arrays = ["requirements_fr", "requirements_en", "requirements_es", "detail_points_fr", "detail_points_en", "detail_points_es"] as const;
     const values = arrays.map((key) => Array.isArray(payload[key]) ? payload[key] : []);
     const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
     const finalQuestions = [payload.final_question_fr, payload.final_question_en, payload.final_question_es].map((value) => typeof value === "string" ? value : "");
+    const thoughts = [payload.thoughts_fr, payload.thoughts_en].map((value) => Array.isArray(value) ? value.filter((thought): thought is string => typeof thought === "string").map((thought) => thought.trim()).filter(Boolean) : []);
     const { rows } = await db.query(
       `INSERT INTO course_offers (
         slug, category, name_fr, name_en, name_es, subtitle_fr, subtitle_en, subtitle_es,
         description_fr, description_en, description_es,
         price_inr, price_eur, requirements_fr, requirements_en, requirements_es,
         detail_points_fr, detail_points_en, detail_points_es,
-        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING id`,
+        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27) RETURNING id`,
       [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null],
+        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills],
     );
     return NextResponse.json({ id: rows[0].id }, { status: 201 });
   } catch (error) {
@@ -125,8 +131,13 @@ export async function PATCH(request: Request) {
 
     const payload = body.offer as Record<string, unknown> | undefined;
     if (!payload) return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
+    if (payload.skills !== undefined && (!Array.isArray(payload.skills) || !payload.skills.every(isOfferSkill))) {
+      return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
+    }
+    const skills = Array.isArray(payload.skills) ? [...new Set(payload.skills)] : null;
     const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
     const finalQuestions = [payload.final_question_fr, payload.final_question_en, payload.final_question_es].map((value) => typeof value === "string" ? value : "");
+    const thoughts = [payload.thoughts_fr, payload.thoughts_en].map((value) => Array.isArray(value) ? value.filter((thought): thought is string => typeof thought === "string").map((thought) => thought.trim()).filter(Boolean) : null);
     const old = await db.query("SELECT name_fr FROM course_offers WHERE id = $1", [body.id]);
     if (!old.rows[0]) return NextResponse.json({ error: "Offer not found." }, { status: 404 });
     const arrays = ["requirements_fr", "requirements_en", "requirements_es", "detail_points_fr", "detail_points_en", "detail_points_es"] as const;
@@ -141,12 +152,14 @@ export async function PATCH(request: Request) {
           requirements_fr=$13, requirements_en=$14, requirements_es=$15,
           detail_points_fr=$16, detail_points_en=$17, detail_points_es=$18,
           final_question_fr=$19, final_question_en=$20, final_question_es=$21,
-          image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type), updated_at=now()
+          image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type),
+          thoughts_fr=COALESCE($25::text[], thoughts_fr), thoughts_en=COALESCE($26::text[], thoughts_en),
+          skills=COALESCE($27::text[], skills), updated_at=now()
          WHERE id=$24`,
         [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
           Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions,
-          image?.data ?? null, image?.mimeType ?? null, body.id],
+          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);

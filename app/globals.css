@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --contact-shadow: rgb(239 68 68 / 25%);
+  --background: #faf8f4;
+  --foreground: #16203f;
+  --contact-shadow: rgb(28 44 107 / 18%);
 }
 
-html:not(.dark) {
+:root {
   --color-red-50: #fdf8eb;
   --color-red-100: #f8edcf;
   --color-red-200: #f1dfaa;
@@ -17,30 +17,21 @@ html:not(.dark) {
   --color-red-700: #d3ad59;
   --color-red-800: #72520f;
   --color-rose-600: #e9c77a;
-  --contact-shadow: rgb(233 199 122 / 25%);
 }
 
-html:not(.dark) :is(.text-red-600, .text-red-700, .text-red-800, .hover\:text-red-600:hover, .hover\:text-red-700:hover) {
+:is(.text-red-600, .text-red-700, .text-red-800, .hover\:text-red-600:hover, .hover\:text-red-700:hover) {
   color: #72520f;
 }
 
-html:not(.dark) :is(.bg-red-500, .bg-red-600, .bg-red-700, .hover\:bg-red-500:hover, .hover\:bg-red-600:hover, .hover\:bg-red-700:hover),
-html:not(.dark) .group:hover .group-hover\:bg-red-600 {
+:is(.bg-red-500, .bg-red-600, .bg-red-700, .hover\:bg-red-500:hover, .hover\:bg-red-600:hover, .hover\:bg-red-700:hover),
+.group:hover .group-hover\:bg-red-600 {
   color: #1d325a;
-}
-
-html:not(.dark) .theme-toggle:focus-visible {
-  outline-color: #b1832c;
-}
-
-html:not(.dark) .video-placeholder {
-  background: linear-gradient(135deg, #173f46 0%, #2b6665 56%, #e9c77a 100%);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter-tight);
   --font-mono: var(--font-geist-mono);
 }
 html {
@@ -51,7 +42,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter-tight), sans-serif;
 }
 
 * {
@@ -64,6 +55,42 @@ a {
 
 button {
   cursor: pointer;
+}
+
+.brand-wordmark {
+  font-family: var(--font-bodoni-moda), Georgia, serif;
+}
+
+.home-bubble {
+  font-family: var(--font-patrick-hand), cursive;
+}
+
+.home-photo-placeholder {
+  background-color: #e9e4da;
+}
+
+.home-photo-placeholder--sand {
+  background-color: #e9e4da;
+}
+
+.home-photo-placeholder--blue {
+  background-color: #dcdfe8;
+}
+
+.home-hero-photo {
+  background-color: #1c2c6b;
+}
+
+.home-bubble::after {
+  position: absolute;
+  bottom: -0.55rem;
+  left: 1.6rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0.7rem 0 -0.12rem #ffffff;
+  content: "";
 }
 
 .brand-intro {
@@ -140,7 +167,7 @@ button {
 }
 
 .video-placeholder {
-  background: linear-gradient(135deg, #173f46 0%, #2b6665 56%, #d16b58 100%);
+  background: linear-gradient(135deg, #173f46 0%, #2b6665 56%, #e9c77a 100%);
 }
 
 .video-placeholder::before {
@@ -189,156 +216,3 @@ button {
   font-weight: 700;
 }
 
-.theme-control {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.theme-toggle {
-  display: inline-flex;
-  width: 2.5rem;
-  height: 1.5rem;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-start;
-  border: 1px solid #cbd5e1;
-  border-radius: 9999px;
-  background: #f1f5f9;
-  padding: 0.125rem;
-  transition: background-color 180ms ease, border-color 180ms ease;
-}
-
-.theme-toggle-thumb {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 20%);
-  transition: transform 180ms ease, background-color 180ms ease;
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid #dc4b3f;
-  outline-offset: 2px;
-}
-
-html.dark {
-  color-scheme: dark;
-}
-
-html.dark body,
-html.dark .site-shell {
-  color: #e3ebea;
-}
-
-html.dark body {
-  background: #10191b;
-}
-
-html.dark .site-shell {
-  background: linear-gradient(180deg, #172326 0%, #18282c 48%, #1b3034 100%);
-}
-
-html.dark .bg-white {
-  background-color: #172326;
-}
-
-html.dark .bg-slate-50 {
-  background-color: #1d2b2e;
-}
-
-html.dark .bg-slate-100 {
-  background-color: #29383b;
-}
-
-html.dark .bg-slate-900 {
-  background-color: #101719;
-}
-
-html.dark .bg-slate-800 {
-  background-color: #1b292c;
-}
-
-html.dark .bg-red-50 {
-  background-color: #3d2525;
-}
-
-html.dark .bg-red-100 {
-  background-color: #4a2a2a;
-}
-
-html.dark .text-slate-900 {
-  color: #f1f5f4;
-}
-
-html.dark .text-slate-800 {
-  color: #e3ebea;
-}
-
-html.dark .text-slate-700 {
-  color: #c4d0ce;
-}
-
-html.dark .text-slate-600 {
-  color: #aab9b7;
-}
-
-html.dark .text-slate-500 {
-  color: #96a8a6;
-}
-
-html.dark .text-slate-200 {
-  color: #d6e0de;
-}
-
-html.dark .text-red-700 {
-  color: #ffaaa0;
-}
-
-html.dark .border-slate-200 {
-  border-color: #344548;
-}
-
-html.dark .border-slate-300 {
-  border-color: #45575a;
-}
-
-html.dark .border-slate-700 {
-  border-color: #3b4b4e;
-}
-
-html.dark .border-red-200 {
-  border-color: #684041;
-}
-
-html.dark .decoration-red-300 {
-  text-decoration-color: #b96861;
-}
-
-html.dark .theme-toggle {
-  justify-content: flex-end;
-  border-color: #52666a;
-  background: #29383b;
-}
-
-html.dark .theme-toggle-thumb {
-  background: #ff8174;
-}
-
-html.dark .video-placeholder {
-  background: linear-gradient(135deg, #132c31 0%, #214744 56%, #694238 100%);
-}
-
-html.dark .teacher-placeholder {
-  background: linear-gradient(150deg, #293b3c 0%, #3a5652 100%);
-  color: #e3ebea;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-toggle,
-  .theme-toggle-thumb {
-    transition: none;
-  }
-}

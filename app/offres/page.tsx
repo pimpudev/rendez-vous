@@ -116,7 +116,7 @@ export default function OffersPage() {
     return match ? `₹ ${match[1]} / ${lang === "fr" ? "heure" : lang === "en" ? "hour" : "hora"}` : price;
   };
 
-  const orderedOfferBlocks = lang === "en" || lang === "es" ? t.offerBlocks.reverse() : t.offerBlocks;
+  const orderedOfferBlocks = lang === "en" ? [...t.offerBlocks].reverse() : t.offerBlocks;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-blue-100 text-slate-800">

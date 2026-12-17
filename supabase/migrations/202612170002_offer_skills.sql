@@ -1,0 +1,1 @@
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';

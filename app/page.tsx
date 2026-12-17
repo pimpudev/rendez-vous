@@ -10,8 +10,9 @@ import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
   fr: {
-    subtitle: "Bienvenue sur notre plateforme de cours de français.\nDébutant ou expert, nous avons la formation qui correspond à vos objectifs.",
-    primaryCta: "Voir les offres",
+    subtitle: "Cours en ligne ou en personne, en groupe ou en individuel.",
+    primaryCta: "Voir les cours",
+    heroTitle: "Un rendez-vous\nà la fois.",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Professeur natif",
     teacherBio: [
@@ -21,7 +22,7 @@ const content = {
     ],
     videoPlaceholder: "Vidéo de présentation",
     photoPlaceholder: "Photo du professeur",
-    methodTitle: "Méthode",
+    methodTitle: "L’approche Rendez-Vous",
     methodParagraphs: [
       "Rendez-Vous met GRATUITEMENT à disposition de ses étudiants toutes les ressources nécessaires (pdf, audios, vidéos, manuels scolaires, films, etc).",
       "Les cours sont assurés via Zoom et les documents disponibles sur Drive.",
@@ -30,10 +31,10 @@ const content = {
       "La meilleure méthode qui existe...est celle qui marche.",
     ],
     methodOfferStart: "Selon votre objectif, votre disponibilité et votre budget, choisissez ",
-    methodOffer: "l’offre",
+    methodOffer: "le cours",
     methodOfferEnd: " qui vous correspond.",
-    programsTitle: "OFFRES",
-    offerLinkLabel: "Plus de détails",
+    programsTitle: "Choisissez votre rendez-vous.",
+    offerLinkLabel: "Voir le cours",
     offerBlocks: [
       {
         title: "INDIVIDUELLES",
@@ -74,8 +75,9 @@ const content = {
   },
   en: {
     subtitle:
-      "Individual or group online French courses for adults, students, and professionals.\nTo discover or deepen the French language, choose Rendez-Vous, the online French platform that adapts to your needs.",
-    primaryCta: "See offers",
+      "Online or in-person French courses, in groups or one-to-one.",
+    primaryCta: "Browse courses",
+    heroTitle: "One rendez-vous\nat a time.",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Native French teacher",
     teacherBio: [
@@ -85,7 +87,7 @@ const content = {
     ],
     videoPlaceholder: "Presentation video",
     photoPlaceholder: "Teacher photo",
-    methodTitle: "The method",
+    methodTitle: "The Rendez-Vous approach",
     methodParagraphs: [
       "Rendez-Vous provides students with all the resources they need (PDFs, audio, videos, textbooks, films, etc.).",
       "Lessons take place on Zoom, and materials are available on Drive.",
@@ -94,10 +96,10 @@ const content = {
       "The best method there is... is the one that works.",
     ],
     methodOfferStart: "Depending on your goals, availability, and budget, choose ",
-    methodOffer: "the offer",
+    methodOffer: "the course",
     methodOfferEnd: " that suits you.",
-    programsTitle: "OFFERS",
-    offerLinkLabel: "More details",
+    programsTitle: "Choose your rendez-vous.",
+    offerLinkLabel: "View course",
     offerBlocks: [
       {
         title: "INDIVIDUAL",
@@ -202,6 +204,89 @@ const content = {
   },
 } as const;
 
+const homepageDetails = {
+  fr: {
+    header: {
+      topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h",
+      courses: "Les cours", approach: "L’approche", team: "L’équipe",
+    },
+    heroEyebrow: "COURS DE FRANÇAIS",
+    heroTitle: "Un rendez-vous à la fois.",
+    heroQuestion: "Et si je fais une faute ?",
+    heroPhoto: "Photo pleine largeur · une étudiante en cours, lumière naturelle",
+    groupMeta: "En groupe · de 4 à 10 étudiants · 1 h 15",
+    individualMeta: "En individuel · en tête-à-tête · 1 h",
+    groupNote: "Un groupe = un niveau. Vous apprenez avec des étudiants de votre niveau, jamais dans un groupe mélangé. Vous ne payez rien avant l’ouverture de votre groupe.",
+    hesitationEyebrow: "VOUS HÉSITEZ ?",
+    hesitationTitle: "Vous vous reconnaissez ?",
+    recognitions: [
+      { quote: "Je comprends tout… mais je n’ose pas parler.", course: "BlaBlaBla", detail: "Pour prendre la parole, enfin.", slug: "individuel-conversation" },
+      { quote: "Le DELF, c’est dans trois mois !", course: "Académique", detail: "Pour préparer l’examen sereinement.", slug: "individuel-delf-dalf" },
+      { quote: "Je veux comprendre les infos, les films, les gens.", course: "C’est la vie", detail: "Pour le français de tous les jours.", slug: "individuel-cours-libre" },
+      { quote: "J’ai un projet bien précis : un poste, un pays, un dossier…", course: "Sur Mesure", detail: "Pour un parcours créé pour vous.", slug: "individuel-professionnel" },
+    ],
+    approachEyebrow: "L’APPROCHE RENDEZ-VOUS",
+    approachTitle: "Ce que tous nos cours partagent.",
+    approachFeatures: [
+      { title: "En direct, jamais enregistré", text: "En ligne sur Zoom ou en personne : un vrai professeur, face à vous." },
+      { title: "Le français de la vraie vie", text: "Conversation et documents authentiques : films, articles, audio." },
+      { title: "Dix étudiants au plus", text: "Assez pour échanger, assez peu pour que chacun parle." },
+      { title: "Des ressources offertes", text: "PDF, audio, vidéos et manuels vous attendent sur Drive." },
+    ],
+    steps: ["Choisissez votre cours", "Créez votre compte", "Réservez votre premier rendez-vous"],
+    teamEyebrow: "L’ÉQUIPE",
+    teamTitle: "Ceux qui vous attendent.",
+    pendingTeacher: "Présentation à venir",
+    pendingRole: "Professeur·e",
+    photoPlaceholder: "Photo",
+    testimonialsEyebrow: "AVANT, APRÈS",
+    testimonialsTitle: "Ils se sont reconnus.",
+    faqEyebrow: "QUESTIONS",
+    faqTitle: "Avant votre premier rendez-vous.",
+    contactTitle: "Parlons ensemble.",
+  },
+  en: {
+    header: {
+      topline: "Online or in person on request · groups of 4 to 10 or individual · 1-hour or 1-hour-15 sessions",
+      courses: "Courses", approach: "Our approach", team: "The team",
+    },
+    heroEyebrow: "FRENCH COURSES",
+    heroTitle: "One rendez-vous at a time.",
+    heroQuestion: "What if I make a mistake?",
+    heroPhoto: "Full-width photo · a student in class, natural light",
+    groupMeta: "Group · 4 to 10 students · 1 hour 15",
+    individualMeta: "Individual · one-to-one · 1 hour",
+    groupNote: "One group = one level. You learn with students at your level, never in a mixed-level group. You pay nothing until your group opens.",
+    hesitationEyebrow: "NOT SURE?",
+    hesitationTitle: "Does this sound like you?",
+    recognitions: [
+      { quote: "I understand everything… but I don’t dare speak.", course: "BlaBlaBla", detail: "Finally feel confident speaking.", slug: "individuel-conversation" },
+      { quote: "My DELF exam is in three months!", course: "Academic", detail: "Prepare for your exam with confidence.", slug: "individuel-delf-dalf" },
+      { quote: "I want to understand the news, films, people.", course: "C’est la vie", detail: "For everyday French.", slug: "individuel-cours-libre" },
+      { quote: "I have a specific goal: a job, a country, an application…", course: "Tailor-made", detail: "A course designed around your goal.", slug: "individuel-professionnel" },
+    ],
+    approachEyebrow: "THE RENDEZ-VOUS APPROACH",
+    approachTitle: "What all our courses share.",
+    approachFeatures: [
+      { title: "Live, never recorded", text: "Online on Zoom or in person: a real teacher, there with you." },
+      { title: "Real-life French", text: "Conversation and authentic materials: films, articles, audio." },
+      { title: "No more than ten students", text: "Enough people to exchange, small enough for everyone to speak." },
+      { title: "Free learning resources", text: "PDFs, audio, videos and textbooks are available on Drive." },
+    ],
+    steps: ["Choose your course", "Create your account", "Book your first session"],
+    teamEyebrow: "THE TEAM",
+    teamTitle: "Meet your teachers.",
+    pendingTeacher: "Profile coming soon",
+    pendingRole: "Teacher",
+    photoPlaceholder: "Photo",
+    testimonialsEyebrow: "BEFORE, AFTER",
+    testimonialsTitle: "They found their voice.",
+    faqEyebrow: "QUESTIONS",
+    faqTitle: "Before your first session.",
+    contactTitle: "Let’s talk.",
+  },
+} as const;
+
 const offerPrices = {
   "groupe-conversation": { inr: 500, eur: 5 },
   "groupe-delf-a1-a2-b1": { inr: 1000, eur: 10 },
@@ -268,13 +353,13 @@ type HomeOffer = {
 
 function formatOfferPrice(offer: HomeOffer, currency: Currency, language: SiteLanguage) {
   const amount = currency === "INR" ? offer.price_inr : offer.price_eur;
-  const locale = language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES";
+  const locale = language === "fr" ? "fr-FR" : "en-IN";
   const formattedAmount = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
   }).format(amount);
-  const unit = language === "fr" ? " / heure" : language === "en" ? " / hour" : " / hora";
+  const unit = language === "fr" ? " / heure" : " / hour";
 
   return `${formattedAmount}${unit}`;
 }
@@ -310,6 +395,7 @@ function renderTeacherBio(text: string, teacherName: string) {
 
 export default function Home() {
   const lang: SiteLanguage = useSiteLanguage();
+  const home = homepageDetails[lang];
   const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
   const currency = useSiteCurrency();
@@ -331,16 +417,15 @@ export default function Home() {
     : publishedOffers.map((offer) => ({
       slug: offer.slug,
       category: offer.category,
-      name: lang === "fr" ? offer.name_fr : lang === "en" ? offer.name_en || offer.name_fr : offer.name_es || offer.name_fr,
+      name: lang === "fr" ? offer.name_fr : offer.name_en || offer.name_fr,
       highlights: lang === "fr"
         ? offer.requirements_fr
-        : lang === "en"
-          ? offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr
-          : offer.requirements_es.length > 0 ? offer.requirements_es : offer.requirements_fr,
+        : offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
       price_inr: offer.price_inr,
       price_eur: offer.price_eur,
     }));
   const orderedOfferBlocks = (["group", "individual"] as const).map((category) => ({
+    category,
     title: t.offerBlocks.find((block) => block.items.some((offer) => offer.slug.startsWith(category === "group" ? "groupe-" : "individuel-")))?.title ?? category.toUpperCase(),
     items: homeOffers.filter((offer) => offer.category === category),
   })).filter((block) => block.items.length > 0)
@@ -352,6 +437,11 @@ export default function Home() {
       Math.min(...first.items.map((offer) => offer.price_inr))
       - Math.min(...second.items.map((offer) => offer.price_inr)),
     );
+  const teamCards = [
+    { name: t.teacherName, role: t.teacherRole, description: t.teacherBio[0] },
+    { name: home.pendingTeacher, role: home.pendingRole, description: "" },
+    { name: home.pendingTeacher, role: home.pendingRole, description: "" },
+  ];
 
   useEffect(() => {
     let isActive = true;
@@ -383,7 +473,7 @@ export default function Home() {
   }, [introVisible]);
 
   return (
-    <div className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_35%,_#C9DDEA_68%,_#B6CCE1_100%)] text-slate-800">
+    <div className="site-shell min-h-screen bg-[#FAF8F4] text-[#16203F]">
       {introVisible && (
         <div className={`brand-intro${introLeaving ? " brand-intro--leaving" : ""}`} aria-hidden="true">
           <div className="brand-intro-logo">
@@ -392,195 +482,160 @@ export default function Home() {
         </div>
       )}
       <div inert={introVisible} aria-hidden={introVisible}>
-        <SiteHeader />
+        <SiteHeader
+          homepage
+          homepageText={home.header}
+          homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }}
+        />
       </div>
 
       <main inert={introVisible} aria-hidden={introVisible}>
-        <section className="mx-auto max-w-6xl px-6 pb-16 pt-8 lg:px-8 lg:pb-24">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div className="text-center lg:text-left">
-              <h1 className="mt-0 text-left text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                <span className="block text-red-600">Rendez-Vous</span>
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 lg:text-left" style={{ whiteSpace: "pre-line" }}>
-                {emphasizeProjectName(t.subtitle)}
-                {lang === "fr" && (
-                  <>
-                    <br />
-                  </>
-                )}
-              </p>
-
-              <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
-                <Link href="/offres" className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-200 transition hover:bg-red-500">
+        <section className="relative isolate min-h-[22rem] overflow-hidden bg-[#1C2C6B] text-white">
+          <div role="img" aria-label={home.heroPhoto} className="home-hero-photo absolute inset-0" />
+          <p className="absolute inset-x-4 top-3 z-10 text-center text-xs text-white/65">{home.heroPhoto}</p>
+          <p className="home-bubble absolute right-4 top-12 z-10 max-w-[12rem] rounded-full bg-white px-4 py-2 text-center text-lg leading-6 text-[#16203F] shadow-sm sm:right-8 sm:top-14 sm:max-w-[13rem] sm:px-5 sm:py-3 sm:text-xl">
+            {home.heroQuestion}
+          </p>
+          <div className="relative mx-auto flex min-h-[22rem] max-w-[1440px] items-center px-4 pb-10 pt-24 sm:px-8 sm:pt-28">
+              <div className="max-w-3xl pr-0 sm:pr-36">
+                <p className="text-xs font-semibold tracking-[0.16em] text-white/75">{home.heroEyebrow}</p>
+                <h1 className="mt-4 max-w-xl whitespace-pre-line text-4xl font-light leading-[0.98] text-white sm:text-6xl">{t.heroTitle}</h1>
+                <p className="mt-5 max-w-lg text-base leading-7 text-white/85">{t.subtitle}</p>
+                <Link href="#programs" className="mt-7 inline-flex min-h-11 items-center justify-center bg-[#D9A93A] px-6 py-3 text-sm font-semibold text-[#16204A] transition-colors hover:bg-[#B8892A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]">
                   {t.primaryCta}
                 </Link>
               </div>
-
-            </div>
-
-            <div className="flex justify-center lg:justify-end">
-              <div className="flex min-h-[280px] w-full max-w-[380px] items-center justify-center">
-                <div className="text-center">
-                  <Image src="/logo-rv.png" alt="Logo Rendez-Vous" width={160} height={145} className="mx-auto h-auto w-40" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="presentation" className="bg-white py-20">
-          <div className="mx-auto max-w-6xl px-6 lg:px-8">
-            <section id="project">
-              <div role="img" aria-label={t.videoPlaceholder} className="video-placeholder mx-auto flex aspect-video max-w-4xl flex-col items-center justify-center gap-4 rounded-2xl text-center text-white shadow-lg">
-                <span aria-hidden="true" className="video-play-mark" />
-                <span className="relative text-sm font-semibold uppercase tracking-[0.16em]">{t.videoPlaceholder}</span>
-              </div>
-
-              <div className="mt-6 grid items-center gap-8 border-t border-slate-200 pt-6 md:grid-cols-[1fr_0.72fr] md:gap-12">
-                <div>
-                  <h4 className="text-2xl font-bold text-slate-900">{t.teacherName}</h4>
-                  <p className="mt-1 text-sm font-bold uppercase tracking-[0.14em] text-red-600">{t.teacherRole}</p>
-                  <div className="mt-4 space-y-3 text-base leading-7 text-slate-600">
-                    {t.teacherBio.map((paragraph) => (
-                      <p key={paragraph}>{renderTeacherBio(paragraph, t.teacherName)}</p>
-                    ))}
-                  </div>
-                </div>
-                <div role="img" aria-label={t.photoPlaceholder} className="teacher-placeholder mx-auto flex aspect-[4/5] w-full max-w-xs flex-col items-center justify-center gap-5 overflow-hidden rounded-2xl text-center shadow-md">
-                  <span aria-hidden="true" className="teacher-placeholder-avatar">RV</span>
-                  <span className="text-sm font-semibold uppercase tracking-[0.14em]">{t.photoPlaceholder}</span>
-                </div>
-              </div>
-            </section>
-
-            <section id="method" className="mt-16 border-t border-slate-200 pt-12">
-              <h3 className="text-2xl font-bold text-slate-900">{t.methodTitle}</h3>
-              <div className="mx-auto mt-8 grid max-w-none gap-x-12 gap-y-2 text-left md:grid-cols-2">
-                {t.methodParagraphs.map((paragraph) => (
-                  <p key={paragraph} className="text-base leading-7 text-slate-600">{emphasizeProjectName(paragraph)}</p>
-                ))}
-                <p className="text-base leading-7 text-slate-600">
-                  {t.methodOfferStart}
-                  {t.methodOffer}
-                  {t.methodOfferEnd}
-                </p>
-              </div>
-            </section>
           </div>
         </section>
 
         <section id="programs" className="mx-auto max-w-6xl px-6 py-20 lg:px-8">
-          <div className="flex flex-col items-center gap-8">
-            <h2 className="text-center text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">{t.programsTitle}</h2>
-            <div className="flex flex-wrap items-center justify-center gap-3" role="group" aria-label={lang === "fr" ? "Choisir la devise" : lang === "en" ? "Choose currency" : "Elegir moneda"}>
-              <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1">
-                <button
-                  type="button"
-                  aria-pressed={currency === "INR"}
-                  aria-label={lang === "fr" ? "Afficher les prix en roupies indiennes" : lang === "en" ? "Show prices in Indian rupees" : "Mostrar precios en rupias indias"}
-                  onClick={() => setSiteCurrency("INR")}
-                  className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
-                >
-                  ₹ INR
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={currency === "EUR"}
-                  aria-label={lang === "fr" ? "Afficher les prix en euros" : lang === "en" ? "Show prices in euros" : "Mostrar precios en euros"}
-                  onClick={() => setSiteCurrency("EUR")}
-                  className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
-                >
-                  € EUR
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-10 space-y-14">
+          <h2 className="text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">{t.programsTitle}</h2>
+          <div className="mt-10 space-y-12">
             {orderedOfferBlocks.map((block) => (
-              <section key={block.title} aria-label={block.title}>
-                <div className="border-b border-slate-200 pb-4">
-                  <h3 className="text-2xl font-black tracking-tight text-slate-900">{block.title}</h3>
+              <section key={block.category} aria-label={block.title}>
+                <div className="border-b border-[#D6CFC2] pb-3">
+                  <h3 className="text-lg font-semibold text-[#16203F]">{block.category === "group" ? home.groupMeta : home.individualMeta}</h3>
                 </div>
-                <div className="mt-5">
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                  {block.items.map((offer) => (
-                    <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group flex min-h-[420px] flex-col rounded-lg border border-slate-200 bg-white px-6 py-7 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-red-600">
-                        <h4 className="min-h-[4.5rem] text-center text-lg font-bold leading-6 text-slate-900">{offer.name}</h4>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600 marker:text-slate-500">
-                          {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
-                          <li className="pt-3 font-normal">{formatOfferPrice(offer, currency, lang)}</li>
-                        </ul>
-                        <span className="mt-auto inline-flex min-h-10 items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors group-hover:bg-red-600">
-                          {t.offerLinkLabel}
-                        </span>
+                <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+                  {block.items.map((offer, index) => (
+                    <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
+                      <div role="img" aria-label={`${home.photoPlaceholder} · ${offer.name}`} className={`home-photo-placeholder flex aspect-[4/3] items-center justify-center text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                        {home.photoPlaceholder}
+                      </div>
+                      <h4 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h4>
+                      <p className="mt-1 min-h-10 text-sm leading-5 text-[#6A6F80]">{offer.highlights[0]}</p>
+                      <p className="mt-1 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer, currency, lang)}</p>
+                      <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
                     </Link>
                   ))}
-                  </div>
                 </div>
+                {block.category === "group" && <p className="mt-5 border-t border-[#D6CFC2] pt-4 text-sm leading-6 text-[#555A6B]">{home.groupNote}</p>}
               </section>
             ))}
           </div>
+        </section>
 
-          <div className="mt-10 space-y-3 border-t border-slate-200 pt-6 text-center text-base leading-7 text-slate-700">
-            <p>
-              Si vous avez une requête spéciale,{" "}
-              <Link href="#contact" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">
-                contactez-nous
-              </Link>
-              !
-            </p>
+        <section className="bg-[#ECE7DD] px-4 py-14 sm:px-8 lg:py-20">
+          <div className="mx-auto max-w-[1440px]">
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#555A6B]">{home.hesitationEyebrow}</p>
+            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.hesitationTitle}</h2>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {home.recognitions.map((item) => (
+                <Link key={item.slug} href={`/offres/${item.slug}`} className="group min-w-0">
+                  <p className="home-bubble relative min-h-20 rounded-full bg-white px-5 py-4 text-center text-lg leading-6 text-[#16203F]">{item.quote}</p>
+                  <div className="mt-5 border-t border-[#D6CFC2] pt-3">
+                    <p className="text-sm font-semibold text-[#16203F]">{item.course} <span aria-hidden="true">→</span></p>
+                    <p className="mt-1 text-xs leading-5 text-[#6A6F80]">{item.detail}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section id="faq" className="bg-white py-20">
-          <div className="mx-auto max-w-4xl px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">{t.faqTitle}</h2>
+        <section id="method" className="px-4 py-16 sm:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.approachEyebrow}</p>
+              <h2 className="mt-2 max-w-md text-3xl font-light leading-tight text-[#16203F] sm:text-4xl">{home.approachTitle}</h2>
+              <Link href="#how-it-works" className="mt-4 inline-block text-sm font-medium text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">{lang === "fr" ? "En savoir plus" : "Learn more"}</Link>
             </div>
+            <div className="grid divide-y divide-[#E4E0D8] border-y border-[#E4E0D8] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              {home.approachFeatures.map((feature) => (
+                <article key={feature.title} className="p-5 sm:border-b sm:border-[#E4E0D8]">
+                  <h3 className="text-base font-semibold text-[#16203F]">{feature.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#6A6F80]">{feature.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-            <div className="mt-12 space-y-4">
+        <section id="how-it-works" className="bg-[#1C2C6B] px-4 py-7 text-white sm:px-8">
+          <ol className="mx-auto grid max-w-[1440px] gap-2 sm:grid-cols-3">
+            {home.steps.map((step, index) => (
+              <li key={step} className="min-h-20 bg-[#2C3E86] px-5 py-4">
+                <span className="text-xs text-white/70">{index + 1}</span>
+                <p className="mt-1 text-base font-medium">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="team" className="px-4 py-16 sm:px-8 lg:py-20">
+          <div className="mx-auto max-w-[1440px]">
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.teamEyebrow}</p>
+            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.teamTitle}</h2>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {teamCards.map((person, index) => (
+                <article key={`${person.name}-${index}`}>
+                  <div role="img" aria-label={`${home.photoPlaceholder} · ${person.name}`} className={`home-photo-placeholder flex aspect-[4/3] items-center justify-center text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                    {home.photoPlaceholder}
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{person.name}</h3>
+                  <p className="text-xs text-[#6A6F80]">{person.role}</p>
+                  {person.description && <p className="mt-3 text-sm leading-6 text-[#555A6B]">{renderTeacherBio(person.description, t.teacherName)}</p>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="reviews" className="px-4 py-14 sm:px-8 lg:py-16">
+          <div className="mx-auto max-w-[1440px]">
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.testimonialsEyebrow}</p>
+            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.testimonialsTitle}</h2>
+            <div className="mt-7 grid gap-6 md:grid-cols-3">
+              {t.testimonials.map((quote) => (
+                <blockquote key={quote} className="border-t border-[#B8892A] pt-4 text-base leading-7 text-[#555A6B]">{quote}</blockquote>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="faq" className="px-4 py-16 sm:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.7fr_1.3fr]">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.faqEyebrow}</p>
+              <h2 className="mt-2 text-3xl font-light leading-tight text-[#16203F] sm:text-4xl">{home.faqTitle}</h2>
+            </div>
+            <div className="border-t border-[#6A6F80]">
               {t.faq.map((item) => (
-                <details id={item.question === t.levelFaqTitle ? "faq-niveau-francais" : undefined} key={item.question} className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-                  <summary className="cursor-pointer font-semibold text-slate-900">{item.question}</summary>
-                  <p className="mt-3 leading-7 text-slate-600">{item.answer}</p>
+                <details id={item.question === t.levelFaqTitle ? "faq-niveau-francais" : undefined} key={item.question} className="border-b border-[#E4E0D8] py-4">
+                  <summary className="cursor-pointer list-none text-sm font-medium text-[#16203F] marker:hidden">{item.question}<span aria-hidden="true" className="float-right">+</span></summary>
+                  <p className="mt-3 max-w-3xl text-sm leading-6 text-[#6A6F80]">{item.answer}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
-
-        <section id="reviews" className="bg-slate-900 py-20 text-white">
-          <div className="mx-auto max-w-6xl px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-                <h2 className="text-3xl font-black tracking-tight text-white sm:text-5xl">{t.testimonialsTitle}</h2>
-            </div>
-
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {t.testimonials.map((quote) => (
-                <blockquote key={quote} className="rounded-3xl border border-slate-700 bg-slate-800 p-6 text-base leading-7 text-slate-200">
-                  “{quote}”
-                </blockquote>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" className="mx-auto max-w-5xl px-6 py-20 text-center lg:px-8">
-          <h2 className="mb-8 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">Contact</h2>
-          <div className="rounded-[2rem] bg-gradient-to-r from-red-500 to-rose-600 p-[1px] shadow-[0_20px_60px_var(--contact-shadow)]">
-            <div className="rounded-[calc(2rem-1px)] bg-white px-8 py-12">
-              <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.ctaTitle}</h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-600">{t.ctaText}</p>
-              <button className="mt-8 rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">
-                {t.ctaButton}
-              </button>
-            </div>
-          </div>
+        <section id="contact" className="bg-[#1C2C6B] px-4 py-16 text-center text-white sm:px-8 lg:py-20">
+          <h2 className="text-4xl font-light sm:text-5xl">{home.contactTitle}</h2>
+          <Link href="/offres" className="mt-6 inline-flex min-h-11 items-center justify-center border border-[#D9B45A] px-5 py-3 text-sm font-medium text-[#F2D58B] transition-colors hover:bg-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]">
+            {t.primaryCta}
+          </Link>
         </section>
       </main>
-
     </div>
   );
 }

@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS course_offers (
   detail_points_fr text[] NOT NULL DEFAULT '{}',
   detail_points_en text[] NOT NULL DEFAULT '{}',
   detail_points_es text[] NOT NULL DEFAULT '{}',
+  thoughts_fr text[] NOT NULL DEFAULT '{}',
+  thoughts_en text[] NOT NULL DEFAULT '{}',
+  skills text[] NOT NULL DEFAULT '{}',
   final_question_fr text NOT NULL DEFAULT '',
   final_question_en text NOT NULL DEFAULT '',
   final_question_es text NOT NULL DEFAULT '',
@@ -105,6 +108,9 @@ CREATE TABLE IF NOT EXISTS course_offers (
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_fr text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_en text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_es text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_fr text[] NOT NULL DEFAULT '{}';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_en text[] NOT NULL DEFAULT '{}';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_fr text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_en text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_es text NOT NULL DEFAULT '';

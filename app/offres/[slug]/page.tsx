@@ -4,10 +4,9 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
-import MarkdownContent from "../../markdown-content";
 import { listCourseOffers } from "../../../lib/course-offers-server";
-import { assertAuthConfigured, auth } from "../../../lib/auth";
-import OfferDetailPoints, { OfferDescription, OfferSubtitle } from "./offer-detail-points";
+import { auth } from "../../../lib/auth";
+import OfferDetailPoints, { OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
 import OfferPriceSelector from "../offer-price-selector";
 
 const legacyOffers = {
@@ -117,78 +116,87 @@ export default async function OfferPage({
   const finalQuestion = publishedOffer
     ? { fr: publishedOffer.final_question_fr, en: publishedOffer.final_question_en, es: publishedOffer.final_question_es }
     : { fr: "", en: "", es: "" };
+  const thoughts = publishedOffer
+    ? { fr: publishedOffer.thoughts_fr, en: publishedOffer.thoughts_en }
+    : { fr: [], en: [] };
 
   if (!offer) {
     notFound();
   }
   const reservationUrl = `/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`;
 
-  let session: any = null;
+  let isAuthenticated = false;
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
     try {
       const headersList = await headers();
-      session = await Promise.resolve().then(() =>
+      const session = await Promise.resolve().then(() =>
         auth.api.getSession({ headers: headersList })
       ).catch(() => null);
-    } catch (error) {
-      session = null;
+      isAuthenticated = Boolean(session);
+    } catch {
+      isAuthenticated = false;
     }
   }
 
   return (
-    <main className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_45%,_#C9DDEA_100%)] px-6 py-8 text-slate-800 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <SiteHeader />
+    <main className="min-h-screen bg-[#FAF8F4] text-[#16203F]">
+      <SiteHeader
+        homepage
+        homepageText={{ topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" }}
+        homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }}
+      />
 
-        <section className="mx-auto grid max-w-6xl items-start gap-10 px-2 pb-16 pt-12 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] lg:pt-16">
-          <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-red-600">
-              Offre {offer.category === "INDIVIDUEL" ? "individuelle" : "de groupe"}
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">{offer.name}</h1>
-            <OfferSubtitle subtitle={subtitle} />
-            <OfferDescription descriptions={descriptions} subtitle={subtitle} />
-            <OfferDetailPoints points={detailPoints} finalQuestion={finalQuestion} />
-
-            <div className="mt-8 border-t border-slate-300 pt-6">
-              <OfferPriceSelector priceInr={offer.priceInr} priceEur={offer.priceEur} />
-              <div className="mt-5">
-                {session ? (
-                  <Link
-                    href={reservationUrl}
-                    className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
-                  >
-                    Réserver ce cours
-                  </Link>
-                ) : (
-                  <Link
-                    href={`/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}`}
-                    className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 sm:text-lg"
-                  >
-                    Se connecter
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <aside className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-xl bg-[linear-gradient(145deg,_#DDECF5_0%,_#AFC9DB_100%)] lg:mt-2">
+      <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8">
+        <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
+          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#DCDFE8]">
             {publishedOffer?.image_mime_type ? (
               <Image
                 src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
                 alt={offer.name}
                 fill
                 unoptimized
-                sizes="(max-width: 1024px) 90vw, 33vw"
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover"
               />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-slate-600" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-[#747C90]" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
                 <ImagePlaceholder size={42} strokeWidth={1.4} aria-hidden="true" />
                 <span className="text-sm font-semibold">Image de l’offre</span>
               </div>
             )}
-          </aside>
+          </div>
+
+          <div className="min-w-0 md:pt-2">
+            <nav aria-label="Fil d’Ariane" className="text-sm text-[#747C90]">
+              <Link href="/offres" className="hover:text-[#1C2C6B]">Les cours</Link>
+              {" / "}{offer.category === "INDIVIDUEL" ? "En individuel" : "En groupe"}{" / "}{offer.name}
+            </nav>
+            <p className="mt-10 text-xs font-bold uppercase tracking-[0.15em] text-[#1C2C6B]">
+              {offer.category === "INDIVIDUEL" ? "En individuel" : "En groupe"}
+            </p>
+            <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
+            <OfferSubtitle subtitle={subtitle} />
+            <OfferThoughts thoughts={thoughts} />
+            <OfferDetailPoints points={detailPoints} finalQuestion={finalQuestion} />
+          </div>
+        </section>
+
+        <div className="grid gap-8 py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)] md:gap-16">
+          <div><OfferDescription descriptions={descriptions} subtitle={subtitle} /></div>
+          <OfferSkills skills={publishedOffer?.skills ?? []} />
+        </div>
+
+        <section className="mt-8 bg-[#1C2C6B] px-6 py-10 text-white sm:px-12 sm:py-12">
+          <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>
+          <div className="mt-6">
+            <OfferPriceSelector priceInr={offer.priceInr} priceEur={offer.priceEur} />
+          </div>
+          <Link
+            href={isAuthenticated ? reservationUrl : `/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}`}
+            className="mt-6 inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55]"
+          >
+            {isAuthenticated ? "Réserver ce cours" : "Se connecter"}
+          </Link>
         </section>
       </div>
     </main>
