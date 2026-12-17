@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import SiteHeader from "../site-header";
+import Link from "next/link";
 import ReservationForm from "./reservation-flow";
 import { auth } from "../../lib/auth";
 
@@ -33,21 +33,38 @@ export default async function ReservationPage({
     ? `${userName}, vous êtes juste à quelques clics de prendre Rendez-Vous.`
     : "Vous êtes juste à quelques clics de prendre Rendez-Vous.";
 
-  return (
-    <main className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_45%,_#C9DDEA_100%)] px-6 py-8 text-slate-800 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <SiteHeader />
+  const offerCategory = offerType === "individual" ? "individuel" : "groupe";
 
-        <section className="mx-auto max-w-4xl px-2 pb-10 pt-14 text-center sm:pt-16">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
-            {selectedOffer || (offerType === "individual" ? "Cours individuel" : "Cours groupe")}
+  return (
+    <main className="min-h-screen bg-[#F3F4F6] text-[#16203F]">
+      <header className="border-b border-[#EEF0F3] bg-white">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-10">
+          <Link href="/" aria-label="Rendez-Vous, accueil" className="brand-wordmark text-2xl text-[#1C2C6B] sm:text-3xl">
+            Rendez-Vous
+          </Link>
+          <span className="hidden text-xs text-[#747C90] sm:inline">Réservation sécurisée</span>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
+        <nav aria-label="Fil d’Ariane" className="text-xs text-[#747C90]">
+          <Link href="/offres" className="hover:text-[#1C2C6B]">Cours</Link>
+          <span> / </span>
+          {selectedOffer || (offerType === "individual" ? "Cours individuel" : "Cours groupe")}
+          <span> / </span>
+          {offerCategory === "groupe" ? "500 € par heure" : "Cours individuel"}
+        </nav>
+
+        <section className="mt-6">
+          <h1 className="text-3xl font-light text-[#16203F] sm:text-4xl">
+            Réserver {selectedOffer || (offerType === "individual" ? "ce cours" : "ce cours")} en {offerCategory}
           </h1>
-          <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-slate-600">
-            {greeting}
-          </p>
+          <p className="mt-3 text-sm text-[#747C90]">{greeting}</p>
         </section>
 
-        <ReservationForm selectedOffer={selectedOffer} offerType={offerType} />
+        <div className="mt-8 border-t border-[#1C2C6B] pt-1">
+          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} />
+        </div>
       </div>
     </main>
   );

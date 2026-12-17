@@ -33,7 +33,7 @@ const hourlySlots = Array.from({ length: 10 }, (_, index) => {
 });
 
 const inputClassName =
-  "mt-2 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
+  "mt-2 min-h-12 w-full border border-[#D8D9DE] bg-white px-4 py-3 text-[#16203F] placeholder:text-[#747C90] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/40";
 
 function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText, legendText, showLegend }: {
   availableSlots: string[];
@@ -44,10 +44,10 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText,
   showLegend: boolean;
 }) {
   return (
-    <fieldset className="border-t border-slate-200 py-6">
-      <legend className={showLegend ? "text-lg font-bold text-slate-900" : "sr-only"}>{legendText}</legend>
+    <fieldset className="py-6">
+      <legend className={showLegend ? "text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]" : "sr-only"}>{legendText}</legend>
       <div className="mt-4 overflow-x-auto pb-2">
-        <table className="w-full min-w-[620px] border-separate border-spacing-1 text-center text-xs">
+        <table className="w-full min-w-[620px] border-separate border-spacing-1 text-center text-xs text-[#16203F]">
           <thead>
             <tr>
               <th scope="col" className="w-16 px-2 py-2 text-left font-semibold text-slate-600">Heure</th>
@@ -71,12 +71,12 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText,
                           aria-pressed={selected}
                           title={`${day} ${value}`}
                           onClick={() => onToggle(slot)}
-                          className={`h-10 w-full rounded-md border text-sm font-semibold transition-colors ${selected ? "border-emerald-700 bg-emerald-600 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50"}`}
+                          className={`h-10 w-full border text-sm font-semibold transition-colors ${selected ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#D9DCE5] bg-white text-[#16203F] hover:border-[#1C2C6B]"}`}
                         >
-                          {selected ? "✓" : "Disponible"}
+                          {selected ? "✓" : ""}
                         </button>
                       ) : (
-                        <span aria-label={`${day}, ${value} : indisponible`} className="block h-10 rounded-md bg-slate-100" />
+                        <span aria-label={`${day}, ${value} : indisponible`} className="block h-10 bg-[repeating-linear-gradient(135deg,#EEF0F4_0,#EEF0F4_5px,#E1E4EA_5px,#E1E4EA_6px)]" />
                       )}
                     </td>
                   );
@@ -251,19 +251,20 @@ export default function ReservationFlow({
     || (offerType === "group" && groupsStatus === "error");
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto mb-16 max-w-4xl rounded-2xl border border-slate-200 bg-white px-6 py-2 shadow-sm sm:px-10">
-      <fieldset className="border-t border-slate-200 py-6">
-        <legend className="text-lg font-bold text-slate-900">Je m’inscris pour le niveau :</legend>
-        <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
+      <fieldset className="border-t border-[#1C2C6B] py-7">
+        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">1 · Votre groupe de niveau</legend>
+        <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>
+        <div className="mt-4 flex flex-wrap gap-2">
           {levels.map((level) => (
-            <label key={level.value} className="flex min-h-8 items-center gap-3 text-sm leading-6 text-slate-700">
-              <input type="radio" name="french_level" value={level.value} required className="h-4 w-4 accent-red-600" />
-              <span>{level.label}</span>
+            <label key={level.value} className="cursor-pointer">
+              <input type="radio" name="french_level" value={level.value} required className="peer sr-only" />
+              <span className="inline-flex min-h-10 min-w-12 items-center justify-center border border-[#D9DCE5] px-3 text-sm text-[#16203F] peer-checked:border-[#1C2C6B] peer-checked:bg-[#1C2C6B] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#D9B45A]">{level.label}</span>
             </label>
           ))}
         </div>
-        <Link href="/#faq-niveau-francais" className="mt-4 inline-block text-sm font-semibold text-red-700 underline decoration-red-300 underline-offset-4">
-          Je ne connais pas mon niveau ?! Cliquez ici :-)
+        <Link href="/#faq-niveau-francais" className="mt-4 inline-block text-sm text-[#747C90] underline underline-offset-4">
+          Je ne connais pas mon niveau ? Cliquez ici.
         </Link>
       </fieldset>
 
@@ -273,8 +274,9 @@ export default function ReservationFlow({
           <span className="block">Indiquez vos disponibilités ci-dessous et un groupe sera créé lorsque suffisamment d’étudiants se seront inscrits.</span>
         </p>
       ) : offerType === "group" && (
-        <fieldset className="border-t border-slate-200 py-6">
-          <legend className="text-lg font-bold text-slate-900">Je veux rejoindre CE GROUPE</legend>
+        <fieldset className="border-t border-[#1C2C6B] py-7">
+          <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Je veux rejoindre ce groupe</legend>
+          <h2 className="mt-5 text-base font-medium text-[#16203F]">Choisissez un groupe proposé :</h2>
           {groupsStatus === "loading" && <p role="status" className="mt-3 text-sm text-slate-600">Recherche des groupes ouverts…</p>}
           {groupsStatus === "error" && (
             <div role="alert" className="mt-3 text-sm text-red-700">
@@ -297,7 +299,7 @@ export default function ReservationFlow({
                     type="button"
                     aria-pressed={selectedGroupId === group.id}
                     onClick={() => { setSelectedGroupId(group.id); setDeclinedGroupIds([]); setErrorMessage(""); }}
-                    className={`rounded-full px-4 py-2 text-sm font-bold text-white ${selectedGroupId === group.id ? "bg-emerald-700" : "bg-emerald-600 hover:bg-emerald-500"}`}
+                    className={`min-h-10 px-4 py-2 text-sm font-semibold ${selectedGroupId === group.id ? "bg-[#1C2C6B] text-white" : "border border-[#1C2C6B] text-[#1C2C6B] hover:bg-[#EEF1F8]"}`}
                   >
                     Oui, je le veux.
                   </button>
@@ -309,7 +311,7 @@ export default function ReservationFlow({
                       setDeclinedGroupIds((current) => current.includes(group.id) ? current : [...current, group.id]);
                       setErrorMessage("");
                     }}
-                    className="rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-500"
+                    className="min-h-10 border border-[#D7D4CC] px-4 py-2 text-sm text-[#747C90] transition hover:border-[#1C2C6B] hover:text-[#1C2C6B]"
                   >
                     Non, indisponible
                   </button>
@@ -330,23 +332,23 @@ export default function ReservationFlow({
           helpText={offerType === "group"
             ? "Pour une demande de création de groupe, choisissez uniquement parmi les créneaux ouverts dans le planning."
             : "Vous pouvez sélectionner autant de jours / heures que vous souhaitez."}
-          legendText={offerType === "individual" ? "Je choisis les horaires :" : "Je suis disponible"}
-          showLegend={offerType === "individual"}
+          legendText={offerType === "individual" ? "2 · Vos disponibilités" : "2 · Vos disponibilités"}
+          showLegend={true}
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />
       )}
 
-      <label className="block border-t border-slate-200 py-6 text-sm font-semibold text-slate-800">
-        Si vous voulez, vous pouvez poster ici une question ou un commentaire :
+      <label className="block border-t border-[#D7D4CC] py-6 text-sm font-medium text-[#16203F]">
+        Une question, une information complémentaire ?
         <textarea name="comment" rows={5} className={inputClassName} />
       </label>
 
-      <div className="border-t border-slate-200 py-6 text-center">
+      <div className="border-t border-[#D7D4CC] py-6">
         {errorMessage && <p role="alert" className="mb-4 text-sm font-semibold text-red-700">{errorMessage}</p>}
         <button
           type="submit"
           disabled={isSubmitting || (offerType === "group" && groupsStatus === "loading")}
-          className="inline-flex min-h-14 items-center justify-center rounded-full bg-red-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-500 disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55] disabled:cursor-wait disabled:opacity-60"
         >
           {isSubmitting ? "Envoi en cours…" : "Envoyer le formulaire"}
         </button>
