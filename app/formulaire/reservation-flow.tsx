@@ -106,6 +106,8 @@ export default function ReservationFlow({
   const [groupLoadError, setGroupLoadError] = useState("");
   const [groupRetry, setGroupRetry] = useState(0);
   const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [selectedFrenchLevel, setSelectedFrenchLevel] = useState("");
+  const [unknownLevel, setUnknownLevel] = useState(false);
   const [declinedGroupIds, setDeclinedGroupIds] = useState<string[]>([]);
   const [selectedAvailabilitySlots, setSelectedAvailabilitySlots] = useState<string[]>([]);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
@@ -177,12 +179,14 @@ export default function ReservationFlow({
       return;
     }
 
-    const selectedGroup = groups.find((group) => group.id === selectedGroupId);
-    const groupsAvailable = groups.length > 0;
-    const declinedAllGroups = groupsAvailable && groups.every((group) => declinedGroupIds.includes(group.id));
+    const levelMatchesGroup = (group: OpenGroup) =>
+      selectedFrenchLevel !== "" &&
+      (group.group_name === selectedFrenchLevel || group.group_name.toUpperCase().includes(selectedFrenchLevel));
+    const matchingGroup = groups.find(levelMatchesGroup);
+    const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? (!declinedGroupIds.includes(matchingGroup?.id ?? "") ? matchingGroup : undefined);
 
-    if (offerType === "group" && groupsAvailable && !selectedGroup && !declinedAllGroups) {
-      setErrorMessage("Choisissez un groupe ouvert ou indiquez que vous n’êtes pas disponible sur ces créneaux.");
+    if (offerType === "group" && !unknownLevel && selectedFrenchLevel === "") {
+      setErrorMessage("Choisissez votre niveau avant d’envoyer le formulaire.");
       return;
     }
 
@@ -191,15 +195,17 @@ export default function ReservationFlow({
     const availabilitySlots = selectedAvailabilitySlots;
     const registrationType = offerType === "individual" ? 1 : selectedGroup ? 2 : 3;
 
-    if (registrationType !== 2 && availabilitySlots.length === 0) {
+    if (registrationType !== 2 && !unknownLevel && availabilitySlots.length === 0) {
       setErrorMessage("Sélectionnez au moins un créneau disponible.");
       return;
     }
 
-    const level = text("french_level");
-    const offerDetails = selectedGroup
+    const level = unknownLevel ? "NIVEAU INCONNU" : selectedFrenchLevel || text("french_level");
+    const offerDetails = selectedGroup && !declinedGroupIds.includes(selectedGroup.id)
       ? `Groupe ${selectedGroup.group_name} – ${selectedGroup.schedule_description}`
-      : `Disponibilités : ${availabilitySlots.join(" ; ")}`;
+      : availabilitySlots.length > 0
+        ? `Disponibilités : ${availabilitySlots.join(" ; ")}`
+        : "Niveau à déterminer avec un professeur";
 
     setIsSubmitting(true);
     setErrorMessage("");
@@ -245,10 +251,22 @@ export default function ReservationFlow({
     );
   }
 
-  const declinedAllGroups = groups.length > 0 && groups.every((group) => declinedGroupIds.includes(group.id));
+  const matchingOpenGroup = selectedFrenchLevel
+    ? groups.find((group) => group.group_name === selectedFrenchLevel || group.group_name.toUpperCase().includes(selectedFrenchLevel))
+    : undefined;
+  const declinedMatchingGroup = Boolean(matchingOpenGroup && declinedGroupIds.includes(matchingOpenGroup.id));
   const showSchedule = offerType === "individual"
-    || (groupsStatus === "ready" && (groups.length === 0 || declinedAllGroups))
+    || (!unknownLevel && groupsStatus === "ready" && (!matchingOpenGroup || declinedMatchingGroup))
     || (offerType === "group" && groupsStatus === "error");
+  const submitLabel = unknownLevel
+    ? "Envoyer ma demande"
+    : matchingOpenGroup && !declinedMatchingGroup
+      ? `Rejoindre le groupe ${matchingOpenGroup.group_name}`
+      : declinedMatchingGroup
+        ? "Proposer mes disponibilités"
+        : matchingOpenGroup === undefined && selectedFrenchLevel
+          ? `M’inscrire au groupe ${selectedFrenchLevel}`
+          : "Envoyer le formulaire";
 
   return (
     <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
@@ -258,68 +276,71 @@ export default function ReservationFlow({
         <div className="mt-4 flex flex-wrap gap-2">
           {levels.map((level) => (
             <label key={level.value} className="cursor-pointer">
-              <input type="radio" name="french_level" value={level.value} required className="peer sr-only" />
+              <input type="radio" name="french_level" value={level.value} checked={selectedFrenchLevel === level.value} required={!unknownLevel} onChange={() => { setSelectedFrenchLevel(level.value); setUnknownLevel(false); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className="peer sr-only" />
               <span className="inline-flex min-h-10 min-w-12 items-center justify-center border border-[#D9DCE5] px-3 text-sm text-[#16203F] peer-checked:border-[#1C2C6B] peer-checked:bg-[#1C2C6B] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#D9B45A]">{level.label}</span>
             </label>
           ))}
         </div>
-        <Link href="/#faq-niveau-francais" className="mt-4 inline-block text-sm text-[#747C90] underline underline-offset-4">
+        <button type="button" onClick={() => { setUnknownLevel(true); setSelectedFrenchLevel(""); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className="mt-4 inline-block text-sm text-[#747C90] underline underline-offset-4">
           Je ne connais pas mon niveau ? Cliquez ici.
-        </Link>
+        </button>
       </fieldset>
 
-      {offerType === "group" && groupsStatus === "ready" && groups.length === 0 ? (
-        <p role="status" className="border-t border-slate-200 py-6 text-base font-bold leading-7 text-slate-800">
-          <span className="block">Aucun groupe n’est actuellement ouvert pour ce cours.</span>
-          <span className="block">Indiquez vos disponibilités ci-dessous et un groupe sera créé lorsque suffisamment d’étudiants se seront inscrits.</span>
-        </p>
-      ) : offerType === "group" && (
-        <fieldset className="border-t border-[#1C2C6B] py-7">
-          <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Je veux rejoindre ce groupe</legend>
-          <h2 className="mt-5 text-base font-medium text-[#16203F]">Choisissez un groupe proposé :</h2>
-          {groupsStatus === "loading" && <p role="status" className="mt-3 text-sm text-slate-600">Recherche des groupes ouverts…</p>}
-          {groupsStatus === "error" && (
-            <div role="alert" className="mt-3 text-sm text-red-700">
-              <p>{groupLoadError}</p>
-              <button type="button" onClick={() => { setGroupsStatus("loading"); setGroupRetry((retry) => retry + 1); }} className="mt-2 font-semibold underline">
-                Réessayer
-              </button>
-            </div>
-          )}
-          {groupsStatus === "ready" && groups.length > 0 && (
-            <div className="mt-3">
-              {groups.map((group) => (
-                <div key={group.id} className="grid gap-3 border-t border-slate-200 py-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                  <div>
-                    <p className="font-semibold text-slate-900">{group.offer} – Groupe {group.group_name}</p>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">{group.schedule_description}</p>
-                    {group.starts_on && group.ends_on && <p className="mt-1 text-xs text-slate-500">Du {group.starts_on} au {group.ends_on}</p>}
-                  </div>
-                  <button
-                    type="button"
-                    aria-pressed={selectedGroupId === group.id}
-                    onClick={() => { setSelectedGroupId(group.id); setDeclinedGroupIds([]); setErrorMessage(""); }}
-                    className={`min-h-10 px-4 py-2 text-sm font-semibold ${selectedGroupId === group.id ? "bg-[#1C2C6B] text-white" : "border border-[#1C2C6B] text-[#1C2C6B] hover:bg-[#EEF1F8]"}`}
-                  >
-                    Oui, je le veux.
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={declinedGroupIds.includes(group.id) && !selectedGroupId}
-                    onClick={() => {
-                      setSelectedGroupId("");
-                      setDeclinedGroupIds((current) => current.includes(group.id) ? current : [...current, group.id]);
-                      setErrorMessage("");
-                    }}
-                    className="min-h-10 border border-[#D7D4CC] px-4 py-2 text-sm text-[#747C90] transition hover:border-[#1C2C6B] hover:text-[#1C2C6B]"
-                  >
-                    Non, indisponible
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </fieldset>
+      {offerType === "group" && groupsStatus === "loading" && (
+        <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Recherche des groupes ouverts…</p>
+      )}
+
+      {offerType === "group" && groupsStatus === "error" && (
+        <div role="alert" className="border-t border-slate-200 py-6 text-sm text-red-700">
+          <p>{groupLoadError}</p>
+          <button type="button" onClick={() => { setGroupsStatus("loading"); setGroupRetry((retry) => retry + 1); }} className="mt-2 font-semibold underline">
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {offerType === "group" && groupsStatus === "ready" && unknownLevel && (
+        <section className="border-t border-[#1C2C6B] py-6">
+          <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
+            <h2 className="text-base font-semibold">Pas de souci : nous trouverons votre niveau ensemble.</h2>
+            <p className="mt-2 text-sm leading-6">Envoyez votre demande : un professeur vous contactera pour vous proposer votre niveau.</p>
+          </div>
+        </section>
+      )}
+
+      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && !declinedMatchingGroup && (
+        <section className="border-t border-[#1C2C6B] py-6">
+          <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
+            <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
+            <p className="mt-2 text-sm leading-6">{matchingOpenGroup.schedule_description}</p>
+            {matchingOpenGroup.starts_on && matchingOpenGroup.ends_on && <p className="mt-1 text-xs">Du {matchingOpenGroup.starts_on} au {matchingOpenGroup.ends_on}</p>}
+            <button type="button" onClick={() => { setSelectedGroupId(""); setDeclinedGroupIds((current) => current.includes(matchingOpenGroup.id) ? current : [...current, matchingOpenGroup.id]); setErrorMessage(""); }} className="mt-3 text-sm text-[#747C90] underline underline-offset-4">
+              Cet horaire ne vous convient pas ?
+            </button>
+          </div>
+        </section>
+      )}
+
+      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && declinedMatchingGroup && (
+        <section className="border-t border-[#1C2C6B] py-6">
+          <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
+            <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
+            <p className="mt-2 text-sm leading-6">{matchingOpenGroup.schedule_description}</p>
+            <p className="mt-3 text-sm leading-6">Proposez vos disponibilités : nous ouvrons un autre groupe {matchingOpenGroup.group_name} à l’horaire qui vous convient, dès 4 inscrits.</p>
+            <button type="button" onClick={() => { setSelectedGroupId(""); setDeclinedGroupIds((current) => current.filter((id) => id !== matchingOpenGroup.id)); setErrorMessage(""); }} className="mt-3 text-sm text-[#747C90] underline underline-offset-4">
+              Finalement, rejoindre le groupe existant
+            </button>
+          </div>
+        </section>
+      )}
+
+      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && !matchingOpenGroup && (
+        <section className="border-t border-[#1C2C6B] py-6">
+          <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
+            <h2 className="text-base font-semibold">Pas encore de groupe {selectedFrenchLevel} : créons-le ensemble.</h2>
+            <p className="mt-2 text-sm leading-6">Le groupe ouvre dès 4 inscrits. Indiquez vos disponibilités : nous vous ferons rejoindre dès qu’un horaire conviendra à tous.</p>
+          </div>
+        </section>
       )}
 
       {showSchedule && availabilityStatus === "loading" && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Chargement des disponibilités…</p>}
@@ -350,7 +371,7 @@ export default function ReservationFlow({
           disabled={isSubmitting || (offerType === "group" && groupsStatus === "loading")}
           className="inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55] disabled:cursor-wait disabled:opacity-60"
         >
-          {isSubmitting ? "Envoi en cours…" : "Envoyer le formulaire"}
+          {isSubmitting ? "Envoi en cours…" : submitLabel}
         </button>
       </div>
     </form>
