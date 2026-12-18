@@ -5,6 +5,24 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import type { Pool } from "pg";
 import { createAuthOptions } from "../lib/auth-config";
 import { isEmailConfigured, sendTransactionalEmail } from "../lib/transactional-email";
+import { buildReservationConfirmationEmail } from "../lib/reservation-confirmation-email";
+
+test("reservation confirmation explains the request status in French and English", () => {
+  const confirmation = buildReservationConfirmationEmail({
+    firstName: "Sam <script>",
+    offer: "BlaBlaBla",
+    frenchLevel: "B1",
+    offerDetails: "Disponibilités : lundi 10:00–11:00",
+    registrationType: 3,
+  });
+
+  assert.match(confirmation.subject, /Confirmation/);
+  assert.match(confirmation.text, /bien été prise en compte/);
+  assert.match(confirmation.text, /minimum d’inscriptions/);
+  assert.match(confirmation.text, /has been received/);
+  assert.match(confirmation.html, /&lt;script&gt;/);
+  assert.doesNotMatch(confirmation.html, /<script>/);
+});
 
 test("account emails use the configured transport and preserve reset links", async (context) => {
   const previousKey = process.env.RESEND_API_KEY;

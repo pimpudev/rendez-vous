@@ -11,11 +11,6 @@ const detailTitles: Record<SiteLanguage, { description: string; included: string
   en: { description: "About this course", included: "In this course" },
 };
 
-const courseContentLabels: Record<SiteLanguage, string> = {
-  fr: "Contenu du cours",
-  en: "Course content",
-};
-
 const skillLabels = {
   fr: { title: "Compétences travaillées", selected: "Inclus", omitted: "Non inclus", speaking: ["Parler", "production orale"], listening: ["Écouter", "compréhension orale"], reading: ["Lire", "compréhension écrite"], writing: ["Écrire", "production écrite"] },
   en: { title: "Skills covered", selected: "Included", omitted: "Not included", speaking: ["Speaking", "oral production"], listening: ["Listening", "oral comprehension"], reading: ["Reading", "written comprehension"], writing: ["Writing", "written production"] },
@@ -79,17 +74,11 @@ export function OfferDescription({ descriptions, subtitle, minimumPeople }: {
   if (!showSubtitle && !showDescription && !minimumPeople) return null;
 
   return (
-    <details className="group mt-5 border-y border-[#D7D4CC]">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
-        {courseContentLabels[language]}
-        <span aria-hidden="true" className="text-2xl font-light transition-transform group-open:rotate-45">+</span>
-      </summary>
-      <div className="max-w-3xl space-y-4 pb-5 text-base leading-7 text-[#555A6B]">
-        {showSubtitle && <p className="text-lg leading-7 text-[#16203F]">{subtitleText}</p>}
-        {showDescription && <MarkdownContent content={content} className="text-base leading-7 text-[#555A6B]" />}
-        {minimumPeople && <p>{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
-      </div>
-    </details>
+    <section className="mt-5 max-w-3xl space-y-4 text-base leading-7 text-[#555A6B]">
+      {showSubtitle && <p className="text-lg leading-7 text-[#16203F]">{subtitleText}</p>}
+      {showDescription && <MarkdownContent content={content} className="text-base leading-7 text-[#555A6B]" />}
+      {minimumPeople && <p>{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
+    </section>
   );
 }
 

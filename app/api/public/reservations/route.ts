@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../../lib/auth";
 import { ReservationInputError, ReservationRateLimitError, submitReservation } from "../../../../lib/local-data";
 import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
+import { buildReservationConfirmationEmail } from "../../../../lib/reservation-confirmation-email";
+import { sendTransactionalEmail } from "../../../../lib/transactional-email";
 
 export async function POST(request: Request) {
   try {
@@ -15,12 +17,25 @@ export async function POST(request: Request) {
     const firstName = nameParts.length > 1 ? nameParts[0] : session.user.name.trim();
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
     const payload = await readJsonBody(request, 8_192);
-    const reservationId = await submitReservation({
+    const reservation = {
       ...payload,
       first_name: firstName,
       last_name: lastName,
       email: session.user.email,
+    };
+    const reservationId = await submitReservation(reservation);
+    const confirmation = buildReservationConfirmationEmail({
+      firstName,
+      offer: String(payload.offer ?? ""),
+      frenchLevel: String(payload.french_level ?? ""),
+      offerDetails: String(payload.offer_details ?? ""),
+      registrationType: Number(payload.registration_type),
     });
+    try {
+      await sendTransactionalEmail({ to: session.user.email, ...confirmation });
+    } catch (error) {
+      console.error("Reservation confirmation email delivery failed:", error instanceof Error ? error.message : "unknown error");
+    }
     return NextResponse.json({ id: reservationId }, { status: 201 });
   } catch (error) {
     if (error instanceof ApiRequestError) {

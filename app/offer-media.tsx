@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
 type OfferMediaProps = {
@@ -9,35 +10,27 @@ type OfferMediaProps = {
   imageType: string | null;
   className: string;
   sizes: string;
+  href?: string;
 };
 
-export default function OfferMedia({ src, alt, imageType, className, sizes }: OfferMediaProps) {
+export default function OfferMedia({ src, alt, imageType, className, sizes, href }: OfferMediaProps) {
   const [hovering, setHovering] = useState(false);
-  const [manualState, setManualState] = useState<boolean | null>(null);
   const isGif = imageType === "image/gif";
-  const isPlaying = manualState ?? hovering;
   const posterSrc = `${src}${src.includes("?") ? "&" : "?"}still=1`;
 
-  if (!isGif) {
-    return (
-      <div role="img" aria-label={alt} className={`relative overflow-hidden ${className}`}>
-        <Image src={src} alt={alt} fill unoptimized sizes={sizes} className="object-cover" />
-      </div>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      aria-label={`${isPlaying ? "Mettre en pause" : "Lire"} l’animation : ${alt}`}
-      aria-pressed={isPlaying}
-      title={isPlaying ? "Mettre en pause l’animation" : "Lire l’animation"}
-      onMouseEnter={() => { setHovering(true); setManualState(null); }}
+  const media = (
+    <div
+      role="img"
+      aria-label={alt}
+      onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      onClick={() => setManualState(!isPlaying)}
-      className={`group relative block w-full overflow-hidden p-0 text-left ${className}`}
+      className={`relative overflow-hidden ${className}`}
     >
-      <Image src={isPlaying ? src : posterSrc} alt={alt} fill unoptimized sizes={sizes} className="object-cover" />
-    </button>
+      <Image src={isGif && !hovering ? posterSrc : src} alt="" fill unoptimized sizes={sizes} className="object-cover" />
+    </div>
   );
+
+  return href
+    ? <Link href={href} aria-label={alt} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">{media}</Link>
+    : media;
 }

@@ -193,6 +193,7 @@ export default function OffersPage() {
                               alt={`${photoLabel} · ${offer.name}`}
                               imageType={publishedOffer.image_mime_type}
                               sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                              href={`/offres/${offer.slug}`}
                               className={`aspect-[4/3] w-full ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}
                             />
                           ) : (
