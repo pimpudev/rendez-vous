@@ -126,6 +126,10 @@ export default function GroupsDashboard() {
     { key: 2, title: "Demande pour rejoindre un groupe", requests: requests.filter((request) => request.registration_type === 2) },
     { key: 3, title: "Demande de création de groupes", requests: requests.filter((request) => request.registration_type === 3) },
   ];
+  const groupSections = [
+    { key: "pending", title: "Groupes en attente", groups: groups.filter((group) => group.is_open) },
+    { key: "finalized", title: "Groupes finalisés", groups: groups.filter((group) => !group.is_open) },
+  ];
 
   async function refreshData() {
     const response = await fetch("/api/admin/groups", { cache: "no-store" });
@@ -390,16 +394,20 @@ export default function GroupsDashboard() {
       <section>
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Groupes créés</h2>
+            <h2 className="text-xl font-bold text-slate-900">Groupes</h2>
             <p className="mt-1 text-sm text-slate-600">{groups.length} groupe{groups.length === 1 ? "" : "s"}</p>
           </div>
           <button type="button" onClick={() => void refreshData()} disabled={isSaving} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Actualiser</button>
         </div>
-        {groups.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">Aucun groupe créé.</p>
-        ) : (
-          <div className="space-y-4">
-            {groups.map((group) => {
+        <div className="space-y-6">
+          {groupSections.map((groupSection) => (
+            <div key={groupSection.key}>
+              <h3 className="mb-3 text-lg font-bold text-slate-900">{groupSection.title} <span className="font-normal text-slate-500">({groupSection.groups.length})</span></h3>
+              {groupSection.groups.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">Aucun groupe dans cette catégorie.</p>
+              ) : (
+                <div className="space-y-4">
+                  {groupSection.groups.map((group) => {
               const availableStudents = students.filter((student) => !group.members.some((member) => member.student_email.toLowerCase() === student.email.toLowerCase()));
               const selectedStudent = selectedStudents[group.id] ?? "";
               const studentToAdd = availableStudents.find((student) => student.email === selectedStudent);
@@ -462,9 +470,12 @@ export default function GroupsDashboard() {
                   </div>
                 </article>
               );
-            })}
-          </div>
-        )}
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
