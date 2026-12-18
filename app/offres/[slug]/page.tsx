@@ -123,6 +123,7 @@ export default async function OfferPage({
   if (!offer) {
     notFound();
   }
+  const minimumPeople = offer.category === "GROUPE" ? publishedOffer?.min_people ?? 4 : undefined;
   const reservationUrl = `/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`;
 
   let isAuthenticated = false;
@@ -181,7 +182,7 @@ export default async function OfferPage({
         </section>
 
         <div className="grid gap-8 py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)] md:gap-16">
-          <div><OfferDescription descriptions={descriptions} subtitle={subtitle} /></div>
+          <div><OfferDescription descriptions={descriptions} subtitle={subtitle} minimumPeople={minimumPeople} /></div>
           <OfferSkills skills={publishedOffer?.skills ?? []} />
         </div>
 

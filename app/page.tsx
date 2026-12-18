@@ -349,6 +349,8 @@ type HomeOffer = {
   highlights: string[];
   price_inr: number;
   price_eur: number;
+  image_mime_type: string | null;
+  updated_at: string;
 };
 
 function formatOfferPrice(offer: HomeOffer, currency: Currency, language: SiteLanguage) {
@@ -412,6 +414,8 @@ export default function Home() {
         highlights: [...copy.highlights],
         price_inr: price.inr,
         price_eur: price.eur,
+        image_mime_type: null,
+        updated_at: "",
       };
     }))
     : publishedOffers.map((offer) => ({
@@ -423,6 +427,8 @@ export default function Home() {
         : offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
       price_inr: offer.price_inr,
       price_eur: offer.price_eur,
+      image_mime_type: offer.image_mime_type,
+      updated_at: offer.updated_at,
     }));
   const orderedOfferBlocks = (["group", "individual"] as const).map((category) => ({
     category,
@@ -519,8 +525,17 @@ export default function Home() {
                 <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
                   {block.items.map((offer, index) => (
                     <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
-                      <div role="img" aria-label={`${home.photoPlaceholder} · ${offer.name}`} className={`home-photo-placeholder flex aspect-[4/3] items-center justify-center text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
-                        {home.photoPlaceholder}
+                      <div role="img" aria-label={`${home.photoPlaceholder} · ${offer.name}`} className={`home-photo-placeholder relative flex aspect-[4/3] items-center justify-center overflow-hidden text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                        {offer.image_mime_type ? (
+                          <Image
+                            src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(offer.updated_at)}`}
+                            alt=""
+                            fill
+                            unoptimized
+                            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                            className="object-cover"
+                          />
+                        ) : home.photoPlaceholder}
                       </div>
                       <h4 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h4>
                       <p className="mt-1 min-h-10 text-sm leading-5 text-[#6A6F80]">{offer.highlights[0]}</p>

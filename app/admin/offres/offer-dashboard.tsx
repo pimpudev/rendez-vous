@@ -24,6 +24,7 @@ type OfferForm = {
   description_es: string;
   price_inr: string;
   price_eur: string;
+  min_people: string;
   requirements_fr: string;
   requirements_en: string;
   requirements_es: string;
@@ -55,6 +56,7 @@ const emptyForm: OfferForm = {
   description_es: "",
   price_inr: "",
   price_eur: "",
+  min_people: "4",
   requirements_fr: "",
   requirements_en: "",
   requirements_es: "",
@@ -118,6 +120,7 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     description_es: offer.description_es,
     price_inr: String(offer.price_inr),
     price_eur: String(offer.price_eur),
+    min_people: String(offer.min_people ?? 4),
     requirements_fr: offer.requirements_fr.join("\n"),
     requirements_en: offer.requirements_en.join("\n"),
     requirements_es: offer.requirements_es.join("\n"),
@@ -269,6 +272,7 @@ export default function OfferDashboard() {
       description_es: form.description_es.trim(),
       price_inr: Number(form.price_inr),
       price_eur: Number(form.price_eur),
+      min_people: form.category === "group" ? Number(form.min_people) : 4,
       requirements_fr: form.requirements_fr.split("\n").map((point) => point.trim()).filter(Boolean),
       requirements_en: form.requirements_en.split("\n").map((point) => point.trim()).filter(Boolean),
       requirements_es: form.requirements_es.split("\n").map((point) => point.trim()).filter(Boolean),
@@ -477,6 +481,13 @@ export default function OfferDashboard() {
                 <input required type="number" min="0" step="0.01" value={form.price_eur} onChange={(event) => setForm((current) => ({ ...current, price_eur: event.target.value }))} className={fieldClassName} />
               </label>
             </div>
+            {form.category === "group" && (
+              <label className="block max-w-sm text-sm font-semibold text-slate-800">
+                Minimum de personnes pour ouvrir le groupe
+                <input required type="number" min="1" step="1" inputMode="numeric" value={form.min_people} onChange={(event) => setForm((current) => ({ ...current, min_people: event.target.value }))} className={fieldClassName} />
+                <span className="mt-1 block text-xs font-normal text-slate-500">Le groupe pourra être créé lorsque ce nombre de demandes de son niveau sera atteint.</span>
+              </label>
+            )}
           </fieldset>
 
           <fieldset className="space-y-4 border-t-2 border-red-300 pt-6">
@@ -493,7 +504,7 @@ export default function OfferDashboard() {
             <div className="grid gap-4 border-b border-slate-200 pb-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
               <label className="block text-sm font-semibold text-slate-800">
                 Image du cours
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   if (file && file.size > 5 * 1024 * 1024) {
                     setErrorMessage("L’image ne doit pas dépasser 5 Mo.");
@@ -506,7 +517,7 @@ export default function OfferDashboard() {
                   setImageFile(file);
                   setImagePreview(file ? URL.createObjectURL(file) : null);
                 }} className={fieldClassName} />
-                <span className="mt-1 block text-xs font-normal text-slate-500">JPEG, PNG ou WebP, 5 Mo maximum.</span>
+                <span className="mt-1 block text-xs font-normal text-slate-500">GIF animé, JPEG, PNG ou WebP, 5 Mo maximum.</span>
               </label>
               <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
                 {imagePreview ? (

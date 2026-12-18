@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import ReservationForm from "./reservation-flow";
 import { auth } from "../../lib/auth";
+import { listCourseOffers } from "../../lib/course-offers-server";
 
 export default async function ReservationPage({
   searchParams,
@@ -12,6 +13,10 @@ export default async function ReservationPage({
   const selectedOffer = Array.isArray(offre) ? (offre[0] ?? "") : (offre ?? "");
   const offerTypeValue = Array.isArray(type) ? type[0] : type;
   const offerType = offerTypeValue === "group" ? "group" : "individual";
+  const offers = offerType === "group" ? await listCourseOffers() : null;
+  const minimumPeople = offerType === "group"
+    ? offers?.find((offer) => offer.category === "group" && offer.name_fr === selectedOffer)?.min_people ?? 4
+    : 4;
 
   let userName = "";
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
@@ -63,7 +68,7 @@ export default async function ReservationPage({
         </section>
 
         <div className="mt-8 border-t border-[#1C2C6B] pt-1">
-          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} />
+          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} minimumPeople={minimumPeople} />
         </div>
       </div>
     </main>

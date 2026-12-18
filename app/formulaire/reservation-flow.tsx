@@ -95,9 +95,11 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText,
 export default function ReservationFlow({
   selectedOffer,
   offerType,
+  minimumPeople = 4,
 }: {
   selectedOffer: string;
   offerType: OfferType;
+  minimumPeople?: number;
 }) {
   const [groups, setGroups] = useState<OpenGroup[]>([]);
   const [groupsStatus, setGroupsStatus] = useState<GroupLoadStatus>(() =>
@@ -326,7 +328,7 @@ export default function ReservationFlow({
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
             <p className="mt-2 text-sm leading-6">{matchingOpenGroup.schedule_description}</p>
-            <p className="mt-3 text-sm leading-6">Proposez vos disponibilités : nous ouvrons un autre groupe {matchingOpenGroup.group_name} à l’horaire qui vous convient, dès 4 inscrits.</p>
+            <p className="mt-3 text-sm leading-6">Proposez vos disponibilités : nous ouvrons un autre groupe {matchingOpenGroup.group_name} à l’horaire qui vous convient, dès {minimumPeople} personnes.</p>
             <button type="button" onClick={() => { setSelectedGroupId(""); setDeclinedGroupIds((current) => current.filter((id) => id !== matchingOpenGroup.id)); setErrorMessage(""); }} className="mt-3 text-sm text-[#747C90] underline underline-offset-4">
               Finalement, rejoindre le groupe existant
             </button>
@@ -338,7 +340,7 @@ export default function ReservationFlow({
         <section className="border-t border-[#1C2C6B] py-6">
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Pas encore de groupe {selectedFrenchLevel} : créons-le ensemble.</h2>
-            <p className="mt-2 text-sm leading-6">Le groupe ouvre dès 4 inscrits. Indiquez vos disponibilités : nous vous ferons rejoindre dès qu’un horaire conviendra à tous.</p>
+            <p className="mt-2 text-sm leading-6">Le groupe ouvre dès {minimumPeople} personnes. Indiquez vos disponibilités : nous vous ferons rejoindre dès qu’un horaire conviendra à tous.</p>
           </div>
         </section>
       )}

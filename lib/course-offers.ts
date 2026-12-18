@@ -20,6 +20,7 @@ export type CourseOffer = {
   description_es: string;
   price_inr: number;
   price_eur: number;
+  min_people: number;
   requirements_fr: string[];
   requirements_en: string[];
   requirements_es: string[];

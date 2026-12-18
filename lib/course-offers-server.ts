@@ -17,7 +17,7 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
       db.query<CourseOffer>(
         `SELECT id, slug, category, name_fr, name_en, name_es,
           subtitle_fr, subtitle_en, subtitle_es,
-          description_fr, description_en, description_es, price_inr, price_eur,
+          description_fr, description_en, description_es, price_inr, price_eur, min_people,
           requirements_fr, requirements_en, requirements_es,
           detail_points_fr, detail_points_en, detail_points_es, thoughts_fr, thoughts_en, skills,
           final_question_fr, final_question_en, final_question_es, image_mime_type,

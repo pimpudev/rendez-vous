@@ -24,7 +24,7 @@ const schedules = weekdays.flatMap((day) =>
 const inputClassName = "mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
 
 type PageStatus = "checking" | "ready" | "signed-out" | "denied" | "error";
-type GroupOffer = { id: string; slug: string; name_fr: string };
+type GroupOffer = { id: string; slug: string; name_fr: string; min_people: number };
 type GroupMember = { group_id: string; student_email: string; first_name: string; last_name: string };
 type CourseGroup = {
   id: string;
@@ -76,6 +76,15 @@ export default function GroupsDashboard() {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  const selectedOfferDetails = offers.find((offer) => offer.name_fr === selectedOffer);
+  const minLevelIndex = levels.findIndex((level) => level.value === levelMin);
+  const maxLevelIndex = levels.findIndex((level) => level.value === levelMax);
+  const selectedLevelRange = levels.slice(Math.min(minLevelIndex, maxLevelIndex), Math.max(minLevelIndex, maxLevelIndex) + 1).map((level) => level.value);
+  const requestCount = new Set(requests
+    .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
+    .map((request) => request.email.toLowerCase())).size;
+  const groupMinimumReached = Boolean(selectedOfferDetails && requestCount >= selectedOfferDetails.min_people);
 
   async function refreshData() {
     const response = await fetch("/api/admin/groups", { cache: "no-store" });
@@ -226,7 +235,7 @@ export default function GroupsDashboard() {
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="mb-5 border-b border-slate-200 pb-4">
           <h2 className="text-xl font-bold text-slate-900">Créer un groupe</h2>
-          <p className="mt-1 text-sm text-slate-600">L’horaire choisi doit être libre, mais n’a pas besoin d’être ouvert aux réservations.</p>
+          <p className="mt-1 text-sm text-slate-600">L’horaire choisi doit être libre. Le groupe ne peut être créé qu’une fois le minimum de demandes atteint.</p>
         </div>
         <form onSubmit={(event) => void createGroup(event)} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-sm font-semibold text-slate-700">Cours de groupe
@@ -260,8 +269,14 @@ export default function GroupsDashboard() {
           <label className="text-sm font-semibold text-slate-700">Nom du groupe (facultatif)
             <input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="Généré à partir du cours et du niveau" className={inputClassName} />
           </label>
+          {selectedOfferDetails && (
+            <p className="self-center text-sm text-slate-700" role="status">
+              Demandes de création pour ces niveaux : <strong>{requestCount} / {selectedOfferDetails.min_people}</strong>
+              {!groupMinimumReached && <span className="block text-xs text-slate-500">Le minimum de personnes n’est pas encore atteint.</span>}
+            </p>
+          )}
           <div className="flex items-end">
-            <button type="submit" disabled={isSaving || offers.length === 0} className="min-h-11 w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-50">
+            <button type="submit" disabled={isSaving || offers.length === 0 || !groupMinimumReached} className="min-h-11 w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-50">
               {isSaving ? "Enregistrement…" : "Créer le groupe"}
             </button>
           </div>

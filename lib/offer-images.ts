@@ -1,6 +1,6 @@
 export const maxOfferImageBytes = 5 * 1024 * 1024;
 
-export function detectOfferImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+export function detectOfferImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | "image/gif" | null {
   if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
     return "image/png";
   }
@@ -9,6 +9,10 @@ export function detectOfferImageType(bytes: Uint8Array): "image/jpeg" | "image/p
   }
   if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP") {
     return "image/webp";
+  }
+  if (bytes.length >= 6) {
+    const signature = String.fromCharCode(...bytes.subarray(0, 6));
+    if (signature === "GIF87a" || signature === "GIF89a") return "image/gif";
   }
   return null;
 }

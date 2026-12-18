@@ -19,7 +19,7 @@ export async function listCourseCommonContent(): Promise<CommonCourseContent> {
     assertDatabaseConfigured();
   } catch {
     return {
-      group: { fr: ["Un petit groupe : de 4 à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"], en: [], es: [] },
+      group: { fr: ["Un petit groupe : jusqu’à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"], en: [], es: [] },
       individual: emptyPoints,
     };
   }
@@ -33,12 +33,12 @@ export async function listCourseCommonContent(): Promise<CommonCourseContent> {
       content[row.category] = { fr: row.points_fr ?? [], en: row.points_en ?? [], es: row.points_es ?? [] };
     }
     if (content.group.fr.length === 0) {
-      content.group.fr = ["Un petit groupe : de 4 à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"];
+      content.group.fr = ["Un petit groupe : jusqu’à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"];
     }
     return content;
   } catch {
     return {
-      group: { fr: ["Un petit groupe : de 4 à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"], en: [], es: [] },
+      group: { fr: ["Un petit groupe : jusqu’à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"], en: [], es: [] },
       individual: emptyPoints,
     };
   }

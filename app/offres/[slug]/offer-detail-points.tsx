@@ -69,18 +69,25 @@ export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, str
   );
 }
 
-export function OfferDescription({ descriptions, subtitle }: {
+export function OfferDescription({ descriptions, subtitle, minimumPeople }: {
   descriptions: Record<SiteLanguage, string>;
   subtitle: Record<SiteLanguage, string>;
+  minimumPeople?: number;
 }) {
   const language = useSiteLanguage();
   const content = descriptions[language].trim();
-  if (!shouldShowOfferDescription(content, subtitle[language])) return null;
+  const showDescription = shouldShowOfferDescription(content, subtitle[language]);
+  if (!showDescription && !minimumPeople) return null;
 
   return (
     <section className="max-w-3xl">
-      <h2 className="text-3xl font-light text-[#16203F] sm:text-4xl">{detailTitles[language].description}</h2>
-      <MarkdownContent content={content} className="mt-6 text-base leading-7 text-[#555A6B]" />
+      {showDescription && (
+        <>
+          <h2 className="text-3xl font-light text-[#16203F] sm:text-4xl">{detailTitles[language].description}</h2>
+          <MarkdownContent content={content} className="mt-6 text-base leading-7 text-[#555A6B]" />
+        </>
+      )}
+      {minimumPeople && <p className="mt-4 text-sm leading-6 text-[#555A6B]">{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
     </section>
   );
 }
@@ -97,8 +104,8 @@ export function OfferBottomDetails({ name, points, commonPoints }: {
   };
 
   return (
-    <section className="grid gap-px overflow-hidden border-y border-[#D7D4CC] bg-[#D7D4CC] md:grid-cols-2">
-      <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
+    <section className="grid overflow-hidden border-y border-[#D7D4CC] md:grid-cols-2">
+      <div className="bg-[#F1EEE7] px-6 py-9 sm:px-10 md:border-r md:border-[#D7D4CC]">
         <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{titles[language].included}</h2>
         {points[language].length > 0 && (
           <ul className="mt-6 text-base leading-7 text-[#16203F]">

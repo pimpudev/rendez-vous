@@ -45,7 +45,7 @@ async function readOfferRequest(request: Request): Promise<{ body: Record<string
   const data = Buffer.from(await file.arrayBuffer());
   const mimeType = detectOfferImageType(data);
   if (!mimeType || (file.type && file.type !== mimeType)) {
-    throw new ApiRequestError("Upload a valid JPEG, PNG, or WebP image.", 400);
+    throw new ApiRequestError("Upload a valid GIF, JPEG, PNG, or WebP image.", 400);
   }
   return { body: body as Record<string, unknown>, image: { data, mimeType } };
 }
@@ -73,7 +73,7 @@ export async function GET() {
       for (const row of result.rows) commonContent[row.category] = { fr: row.points_fr ?? [], en: row.points_en ?? [], es: row.points_es ?? [] };
     } catch {}
     if (commonContent.group.fr.length === 0) {
-      commonContent.group.fr = ["Un petit groupe : de 4 à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"];
+      commonContent.group.fr = ["Un petit groupe : jusqu’à 10 étudiants maximum", "Un groupe = un niveau : jamais de groupe mélangé", "Corrections et conseils personnalisés pendant la séance", "Historique du chat Zoom après chaque cours", "Ressources partagées sur Drive"];
     }
     return NextResponse.json({ offers, commonContent });
   } catch (error) {
@@ -95,6 +95,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
     }
     const skills = Array.isArray(payload.skills) ? [...new Set(payload.skills)] : [];
+    const minPeople = payload.min_people === undefined ? 4 : payload.min_people;
+    if (typeof minPeople !== "number" || !Number.isInteger(minPeople) || minPeople < 1) {
+      return NextResponse.json({ error: "Minimum group size must be a positive whole number." }, { status: 400 });
+    }
     const arrays = ["requirements_fr", "requirements_en", "requirements_es", "detail_points_fr", "detail_points_en", "detail_points_es"] as const;
     const values = arrays.map((key) => Array.isArray(payload[key]) ? payload[key] : []);
     const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
@@ -106,11 +110,11 @@ export async function POST(request: Request) {
         description_fr, description_en, description_es,
         price_inr, price_eur, requirements_fr, requirements_en, requirements_es,
         detail_points_fr, detail_points_en, detail_points_es,
-        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27) RETURNING id`,
+        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28) RETURNING id`,
       [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills],
+        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople],
     );
     const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
     const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -127,6 +131,15 @@ export async function PATCH(request: Request) {
     assertTrustedOrigin(request);
     assertDatabaseConfigured();
     const { body, image } = await readOfferRequest(request);
+    if (body.action === "save-common") {
+      const arrayValue = (value: unknown) => Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+        : [];
+      const commonGroups = [arrayValue(body.common_group_fr), arrayValue(body.common_group_en)];
+      const commonIndividuals = [arrayValue(body.common_individual_fr), arrayValue(body.common_individual_en)];
+      await db.query("INSERT INTO course_offer_common_points (category, points_fr, points_en) VALUES ('group',$1,$2), ('individual',$3,$4) ON CONFLICT (category) DO UPDATE SET points_fr=EXCLUDED.points_fr, points_en=EXCLUDED.points_en, updated_at=now()", [...commonGroups, ...commonIndividuals]);
+      return NextResponse.json({ ok: true });
+    }
     if (typeof body.id !== "string") return NextResponse.json({ error: "Offer not found." }, { status: 404 });
     if (body.action === "archive" || body.action === "restore") {
       const isActive = body.action === "restore";
@@ -152,6 +165,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
     }
     const skills = Array.isArray(payload.skills) ? [...new Set(payload.skills)] : null;
+    const minPeople = payload.min_people === undefined ? (payload.category === "group" ? 4 : null) : payload.min_people;
+    if (minPeople !== null && (typeof minPeople !== "number" || !Number.isInteger(minPeople) || minPeople < 1)) {
+      return NextResponse.json({ error: "Minimum group size must be a positive whole number." }, { status: 400 });
+    }
     const subtitles = [payload.subtitle_fr, payload.subtitle_en, payload.subtitle_es].map((value) => typeof value === "string" ? value : "");
     const finalQuestions = [payload.final_question_fr, payload.final_question_en, payload.final_question_es].map((value) => typeof value === "string" ? value : "");
     const thoughts = [payload.thoughts_fr, payload.thoughts_en].map((value) => Array.isArray(value) ? value.filter((thought): thought is string => typeof thought === "string").map((thought) => thought.trim()).filter(Boolean) : null);
@@ -171,12 +188,12 @@ export async function PATCH(request: Request) {
           final_question_fr=$19, final_question_en=$20, final_question_es=$21,
           image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type),
           thoughts_fr=COALESCE($25::text[], thoughts_fr), thoughts_en=COALESCE($26::text[], thoughts_en),
-          skills=COALESCE($27::text[], skills), updated_at=now()
+          skills=COALESCE($27::text[], skills), min_people=COALESCE($28::integer, min_people), updated_at=now()
          WHERE id=$24`,
         [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
           Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions,
-          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills],
+          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);

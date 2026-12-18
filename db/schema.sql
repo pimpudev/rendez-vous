@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS course_offers (
   description_es text NOT NULL DEFAULT '',
   price_inr numeric(10, 2) NOT NULL CHECK (price_inr >= 0),
   price_eur numeric(10, 2) NOT NULL CHECK (price_eur >= 0),
+  min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0),
   requirements_fr text[] NOT NULL DEFAULT '{}',
   requirements_en text[] NOT NULL DEFAULT '{}',
   requirements_es text[] NOT NULL DEFAULT '{}',
@@ -108,6 +109,7 @@ CREATE TABLE IF NOT EXISTS course_offers (
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_fr text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_en text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_es text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0);
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_fr text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_en text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';
@@ -126,11 +128,19 @@ CREATE TABLE IF NOT EXISTS course_offer_common_points (
 );
 
 INSERT INTO course_offer_common_points (category, points_fr)
-VALUES ('group', ARRAY['Un petit groupe : de 4 à 10 étudiants maximum', 'Un groupe = un niveau : jamais de groupe mélangé', 'Corrections et conseils personnalisés pendant la séance', 'Historique du chat Zoom après chaque cours', 'Ressources partagées sur Drive'])
+VALUES ('group', ARRAY['Un petit groupe : jusqu’à 10 étudiants maximum', 'Un groupe = un niveau : jamais de groupe mélangé', 'Corrections et conseils personnalisés pendant la séance', 'Historique du chat Zoom après chaque cours', 'Ressources partagées sur Drive'])
 ON CONFLICT (category) DO NOTHING;
 INSERT INTO course_offer_common_points (category, points_fr)
 VALUES ('individual', ARRAY[]::text[])
 ON CONFLICT (category) DO NOTHING;
+UPDATE course_offer_common_points
+SET points_fr = array_replace(
+  points_fr,
+  'Un petit groupe : de 4 à 10 étudiants maximum',
+  'Un petit groupe : jusqu’à 10 étudiants maximum'
+), updated_at = now()
+WHERE category = 'group'
+  AND 'Un petit groupe : de 4 à 10 étudiants maximum' = ANY(points_fr);
 
 CREATE TABLE IF NOT EXISTS course_groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
