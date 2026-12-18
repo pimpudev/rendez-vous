@@ -200,14 +200,20 @@ export default function OffersPage() {
                               {photoLabel}
                             </div>
                           )}
-                          <Link href={`/offres/${offer.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
-                            <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h3>
-                            <ul className="mt-1 min-h-10 space-y-1 text-sm leading-5 text-[#6A6F80]">
+                          <Link href={`/offres/${offer.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#16203F] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">
+                            <h3>{offer.name}</h3>
+                          </Link>
+                          <details className="group mt-2 border-y border-[#D6CFC2]">
+                            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
+                              {lang === "fr" ? "Contenu du cours" : lang === "en" ? "Course content" : "Contenido del curso"}
+                              <span aria-hidden="true" className="text-xl font-light transition-transform group-open:rotate-45">+</span>
+                            </summary>
+                            <ul className="space-y-1 pb-3 text-sm leading-5 text-[#6A6F80]">
                               {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
                             </ul>
-                            <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
-                            <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
-                          </Link>
+                          </details>
+                          <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
+                          <Link href={`/offres/${offer.slug}`} className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">{t.offerLinkLabel}</Link>
                         </article>
                       );
                     })}

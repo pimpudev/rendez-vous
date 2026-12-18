@@ -5,7 +5,7 @@ import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { auth } from "../../../lib/auth";
-import { OfferBottomDetails, OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
+import { OfferBottomDetails, OfferDescription, OfferSkills, OfferThoughts } from "./offer-detail-points";
 import { listCourseCommonContent } from "../../../lib/course-common-content-server";
 import OfferPriceSelector from "../offer-price-selector";
 import OfferMedia from "../../offer-media";
@@ -175,14 +175,15 @@ export default async function OfferPage({
               {offer.category === "INDIVIDUEL" ? "En individuel" : "En groupe"}
             </p>
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
-            <OfferSubtitle subtitle={subtitle} />
+            <OfferDescription descriptions={descriptions} subtitle={subtitle} minimumPeople={minimumPeople} />
             <OfferThoughts thoughts={thoughts} />
           </div>
         </section>
 
-        <div className="grid gap-8 py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)] md:gap-16">
-          <div><OfferDescription descriptions={descriptions} subtitle={subtitle} minimumPeople={minimumPeople} /></div>
-          <OfferSkills skills={publishedOffer?.skills ?? []} />
+        <div className="flex justify-end py-10">
+          <div className="w-full md:w-1/2">
+            <OfferSkills skills={publishedOffer?.skills ?? []} />
+          </div>
         </div>
 
         <OfferBottomDetails

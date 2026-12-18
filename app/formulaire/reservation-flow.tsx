@@ -273,8 +273,8 @@ export default function ReservationFlow({
   return (
     <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
       <fieldset className="border-t border-[#1C2C6B] py-7">
-        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">1 · Votre groupe de niveau</legend>
-        <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>
+        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">{offerType === "individual" ? "1 · Mon niveau" : "1 · Votre groupe de niveau"}</legend>
+        {offerType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
         <div className="mt-4 flex flex-wrap gap-2">
           {levels.map((level) => (
             <label key={level.value} className="cursor-pointer">

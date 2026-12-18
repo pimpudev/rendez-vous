@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { LanguageSelector } from "../site-language";
 import ReservationForm from "./reservation-flow";
 import { auth } from "../../lib/auth";
 import { listCourseOffers } from "../../lib/course-offers-server";
@@ -47,7 +48,10 @@ export default async function ReservationPage({
           <Link href="/" aria-label="Rendez-Vous, accueil" className="brand-wordmark text-2xl text-[#1C2C6B] sm:text-3xl">
             Rendez-Vous
           </Link>
-          <span className="hidden text-xs text-[#747C90] sm:inline">Réservation sécurisée</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-[#747C90] sm:inline">Réservation sécurisée</span>
+            <LanguageSelector appearance="inline" />
+          </div>
         </div>
       </header>
 

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 import { useState } from "react";
 
 type OfferMediaProps = {
@@ -39,9 +38,6 @@ export default function OfferMedia({ src, alt, imageType, className, sizes }: Of
       className={`group relative block w-full overflow-hidden p-0 text-left ${className}`}
     >
       <Image src={isPlaying ? src : posterSrc} alt={alt} fill unoptimized sizes={sizes} className="object-cover" />
-      <span className="pointer-events-none absolute bottom-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1C2C6B]/90 text-white shadow-sm">
-        {isPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-      </span>
     </button>
   );
 }

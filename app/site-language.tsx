@@ -98,21 +98,21 @@ export function SignupLink() {
 
 export function LanguageSelector({ appearance = "pill" }: { appearance?: "pill" | "inline" }) {
   const language = useSiteLanguage();
+  const isLight = appearance === "inline";
 
   return (
-    <div role="group" aria-label={language === "fr" ? "Choisir la langue" : "Choose language"} className={appearance === "pill" ? "inline-flex min-w-0 justify-self-end rounded-full border border-[#49618C] bg-[#2C4777] p-1 shadow-inner" : "inline-flex items-center gap-1 text-xs sm:text-sm"}>
+    <div role="group" aria-label={language === "fr" ? "Choisir la langue" : "Choose language"} className={`inline-flex min-w-0 justify-self-end border p-0.5 ${isLight ? "border-[#D6CFC2] bg-white" : "border-[#49618C] bg-[#2C4777]"}`}>
       {(Object.keys(languageOptions) as SiteLanguage[]).map((option) => (
-        <span key={option} className="inline-flex items-center gap-1">
-          {option === "en" && appearance === "inline" && <span aria-hidden="true" className="text-[#6A6F80]">/</span>}
+        <span key={option} className="inline-flex items-center">
           <button
             type="button"
             onClick={() => setSiteLanguage(option)}
             aria-pressed={language === option}
             aria-label={languageOptions[option].label}
             title={languageOptions[option].label}
-            className={appearance === "pill"
-              ? `inline-flex h-7 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold transition sm:h-8 sm:px-2.5 sm:text-xs ${language === option ? "bg-[#536E9C] text-white shadow-sm" : "text-[#E9C77A] hover:text-white"}`
-              : `font-semibold transition-colors ${language === option ? "text-[#16203F]" : "text-[#6A6F80] hover:text-[#16203F]"}`}
+            className={`inline-flex min-h-8 items-center justify-center px-2.5 text-xs font-semibold transition-colors ${isLight
+              ? language === option ? "bg-[#1C2C6B] text-white" : "text-[#6A6F80] hover:bg-[#F3F1EC] hover:text-[#16203F]"
+              : language === option ? "bg-[#536E9C] text-white" : "text-[#E9C77A] hover:bg-[#385583] hover:text-white"}`}
           >
             {option.toUpperCase()}
           </button>

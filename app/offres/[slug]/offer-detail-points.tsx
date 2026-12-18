@@ -11,6 +11,11 @@ const detailTitles: Record<SiteLanguage, { description: string; included: string
   en: { description: "About this course", included: "In this course" },
 };
 
+const courseContentLabels: Record<SiteLanguage, string> = {
+  fr: "Contenu du cours",
+  en: "Course content",
+};
+
 const skillLabels = {
   fr: { title: "Compétences travaillées", selected: "Inclus", omitted: "Non inclus", speaking: ["Parler", "production orale"], listening: ["Écouter", "compréhension orale"], reading: ["Lire", "compréhension écrite"], writing: ["Écrire", "production écrite"] },
   en: { title: "Skills covered", selected: "Included", omitted: "Not included", speaking: ["Speaking", "oral production"], listening: ["Listening", "oral comprehension"], reading: ["Reading", "written comprehension"], writing: ["Writing", "written production"] },
@@ -45,14 +50,6 @@ export function OfferSkills({ skills }: { skills: OfferSkill[] }) {
   );
 }
 
-export function OfferSubtitle({ subtitle }: { subtitle: Record<SiteLanguage, string> }) {
-  const language = useSiteLanguage();
-  const text = subtitle[language].trim();
-  if (!shouldShowOfferSubtitle(text)) return null;
-
-  return <p className="mt-4 text-lg leading-7 text-[#555A6B] sm:text-xl">{text}</p>;
-}
-
 export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, string[]> }) {
   const language = useSiteLanguage();
   const localizedThoughts = thoughts[language];
@@ -76,19 +73,23 @@ export function OfferDescription({ descriptions, subtitle, minimumPeople }: {
 }) {
   const language = useSiteLanguage();
   const content = descriptions[language].trim();
+  const subtitleText = subtitle[language].trim();
+  const showSubtitle = shouldShowOfferSubtitle(subtitleText);
   const showDescription = shouldShowOfferDescription(content, subtitle[language]);
-  if (!showDescription && !minimumPeople) return null;
+  if (!showSubtitle && !showDescription && !minimumPeople) return null;
 
   return (
-    <section className="max-w-3xl">
-      {showDescription && (
-        <>
-          <h2 className="text-3xl font-light text-[#16203F] sm:text-4xl">{detailTitles[language].description}</h2>
-          <MarkdownContent content={content} className="mt-6 text-base leading-7 text-[#555A6B]" />
-        </>
-      )}
-      {minimumPeople && <p className="mt-4 text-sm leading-6 text-[#555A6B]">{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
-    </section>
+    <details className="group mt-5 border-y border-[#D7D4CC]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
+        {courseContentLabels[language]}
+        <span aria-hidden="true" className="text-2xl font-light transition-transform group-open:rotate-45">+</span>
+      </summary>
+      <div className="max-w-3xl space-y-4 pb-5 text-base leading-7 text-[#555A6B]">
+        {showSubtitle && <p className="text-lg leading-7 text-[#16203F]">{subtitleText}</p>}
+        {showDescription && <MarkdownContent content={content} className="text-base leading-7 text-[#555A6B]" />}
+        {minimumPeople && <p>{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
+      </div>
+    </details>
   );
 }
 

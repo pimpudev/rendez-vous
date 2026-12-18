@@ -6,7 +6,6 @@ import Link from "next/link";
 import SiteHeader from "./site-header";
 import OfferMedia from "./offer-media";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
-import { setSiteCurrency, useSiteCurrency } from "./site-currency";
 import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
@@ -342,7 +341,6 @@ const offerCopy = {
   },
 } as const;
 
-type Currency = "INR" | "EUR";
 type HomeOffer = {
   slug: string;
   category: "individual" | "group";
@@ -353,19 +351,6 @@ type HomeOffer = {
   image_mime_type: string | null;
   updated_at: string;
 };
-
-function formatOfferPrice(offer: HomeOffer, currency: Currency, language: SiteLanguage) {
-  const amount = currency === "INR" ? offer.price_inr : offer.price_eur;
-  const locale = language === "fr" ? "fr-FR" : "en-IN";
-  const formattedAmount = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
-  const unit = language === "fr" ? " / heure" : " / hour";
-
-  return `${formattedAmount}${unit}`;
-}
 
 function emphasizeProjectName(text: string) {
   return text.split(/(rendez-vous)/gi).map((part, index) =>
@@ -401,7 +386,6 @@ export default function Home() {
   const home = homepageDetails[lang];
   const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
-  const currency = useSiteCurrency();
   const [publishedOffers, setPublishedOffers] = useState<CourseOffer[] | null>(null);
   const t = content[lang];
   const homeOffers: HomeOffer[] = publishedOffers === null
@@ -539,12 +523,19 @@ export default function Home() {
                           {home.photoPlaceholder}
                         </div>
                       )}
-                      <Link href={`/offres/${offer.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
-                        <h4 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h4>
-                        <p className="mt-1 min-h-10 text-sm leading-5 text-[#6A6F80]">{offer.highlights[0]}</p>
-                        <p className="mt-1 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer, currency, lang)}</p>
-                        <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
+                      <Link href={`/offres/${offer.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#16203F] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">
+                        <h4>{offer.name}</h4>
                       </Link>
+                      <details className="group mt-2 border-y border-[#D6CFC2]">
+                        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
+                          {lang === "fr" ? "Contenu du cours" : "Course content"}
+                          <span aria-hidden="true" className="text-xl font-light transition-transform group-open:rotate-45">+</span>
+                        </summary>
+                        <ul className="space-y-1 pb-3 text-sm leading-5 text-[#6A6F80]">
+                          {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                        </ul>
+                      </details>
+                      <Link href={`/offres/${offer.slug}`} className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">{t.offerLinkLabel}</Link>
                     </article>
                   ))}
                 </div>
