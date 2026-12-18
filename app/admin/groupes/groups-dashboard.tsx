@@ -478,14 +478,13 @@ export default function GroupsDashboard() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-4 border-b border-slate-200 pb-4">
-          <h2 className="text-xl font-bold text-slate-900">Demandes</h2>
-          <p className="mt-1 text-sm text-slate-600">Demandes reçues via le formulaire, y compris les demandes pour rejoindre un groupe existant.</p>
-        </div>
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold text-slate-900">Demandes</h2>
         {requestSections.map((section) => (
-          <div key={section.key} className="mb-6 last:mb-0">
-            <h3 className="mb-2 text-base font-bold text-slate-900">{section.title} <span className="font-normal text-slate-500">({section.requests.length})</span></h3>
+          <section key={section.key} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-4 border-b border-slate-200 pb-4">
+              <h3 className="text-lg font-bold text-slate-900">{section.title} <span className="font-normal text-slate-500">({section.requests.length})</span></h3>
+            </div>
             {section.requests.length === 0 ? (
               <p className="py-2 text-sm text-slate-500">Aucune demande dans cette catégorie.</p>
             ) : (
@@ -536,7 +535,7 @@ export default function GroupsDashboard() {
                 ))}
               </ul>
             )}
-          </div>
+          </section>
         ))}
       </section>
 
