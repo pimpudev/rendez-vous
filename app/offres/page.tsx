@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import SiteHeader from "../site-header";
+import OfferMedia from "../offer-media";
 import { useSiteLanguage } from "../site-language";
 import { setSiteCurrency, useSiteCurrency } from "../site-currency";
 import type { CourseOffer } from "../../lib/course-offers";
@@ -182,30 +182,35 @@ export default function OffersPage() {
                   <h2 className="text-lg font-semibold text-[#16203F]">{block.title}</h2>
                 </div>
                 <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
-                    {block.items.map((offer, offerIndex) => (
-                      <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
-                        <div role="img" aria-label={`${lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso"} · ${offer.name}`} className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#ECE7DD] px-4 text-center text-sm text-[#6A6F80] ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
-                          {publishedOffers?.find((item) => item.slug === offer.slug)?.image_mime_type ? (
-                            <Image
-                              src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(publishedOffers.find((item) => item.slug === offer.slug)?.updated_at ?? "")}`}
-                              alt=""
-                              fill
-                              unoptimized
+                    {block.items.map((offer, offerIndex) => {
+                      const publishedOffer = publishedOffers?.find((item) => item.slug === offer.slug);
+                      const photoLabel = lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso";
+                      return (
+                        <article key={offer.slug} className="group min-w-0">
+                          {publishedOffer?.image_mime_type ? (
+                            <OfferMedia
+                              src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
+                              alt={`${photoLabel} · ${offer.name}`}
+                              imageType={publishedOffer.image_mime_type}
                               sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                              className="object-cover"
+                              className={`aspect-[4/3] w-full ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}
                             />
-                          ) : lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso"}
-                        </div>
-                        <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h3>
-                        <ul className="mt-1 min-h-10 space-y-1 text-sm leading-5 text-[#6A6F80]">
-                          {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
-                        </ul>
-                        <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
-                        <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">
-                          {t.offerLinkLabel}
-                        </span>
-                      </Link>
-                    ))}
+                          ) : (
+                            <div role="img" aria-label={`${photoLabel} · ${offer.name}`} className={`flex aspect-[4/3] items-center justify-center bg-[#ECE7DD] px-4 text-center text-sm text-[#6A6F80] ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                              {photoLabel}
+                            </div>
+                          )}
+                          <Link href={`/offres/${offer.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
+                            <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h3>
+                            <ul className="mt-1 min-h-10 space-y-1 text-sm leading-5 text-[#6A6F80]">
+                              {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                            </ul>
+                            <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
+                            <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
+                          </Link>
+                        </article>
+                      );
+                    })}
                 </div>
               </section>
             ))}

@@ -6,6 +6,7 @@ import { Image as ImageIcon, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-r
 import Link from "next/link";
 import { offerSkillKeys, type CourseOffer, type OfferSkill } from "../../../lib/course-offers";
 import MarkdownContent from "../../markdown-content";
+import OfferMedia from "../../offer-media";
 
 type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type OfferEditorLanguage = "fr" | "en";
@@ -520,8 +521,18 @@ export default function OfferDashboard() {
                 <span className="mt-1 block text-xs font-normal text-slate-500">GIF animé, JPEG, PNG ou WebP, 5 Mo maximum.</span>
               </label>
               <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
-                {imagePreview ? (
+                {imageFile?.type === "image/gif" ? (
+                  <div className="px-4 text-center text-sm text-slate-600">GIF animé sélectionné. Sa première image fixe sera créée à l’enregistrement.</div>
+                ) : imagePreview ? (
                   <Image src={imagePreview} alt="Aperçu de la nouvelle image" fill unoptimized className="object-cover" />
+                ) : editingOffer?.image_mime_type === "image/gif" ? (
+                  <OfferMedia
+                    src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`}
+                    alt={`GIF animé de ${editingOffer.name_fr}`}
+                    imageType={editingOffer.image_mime_type}
+                    sizes="192px"
+                    className="h-full w-full"
+                  />
                 ) : editingOffer?.image_mime_type ? (
                   <Image src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`} alt={`Image actuelle de ${editingOffer.name_fr}`} fill unoptimized className="object-cover" />
                 ) : (

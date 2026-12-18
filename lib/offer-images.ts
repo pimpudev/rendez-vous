@@ -1,3 +1,5 @@
+import sharp from "sharp";
+
 export const maxOfferImageBytes = 5 * 1024 * 1024;
 
 export function detectOfferImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | "image/gif" | null {
@@ -15,4 +17,13 @@ export function detectOfferImageType(bytes: Uint8Array): "image/jpeg" | "image/p
     if (signature === "GIF87a" || signature === "GIF89a") return "image/gif";
   }
   return null;
+}
+
+export async function createOfferImagePreview(bytes: Uint8Array, mimeType: string): Promise<Buffer | null> {
+  if (mimeType !== "image/gif") return null;
+
+  return sharp(Buffer.from(bytes), { page: 0, limitInputPixels: 40_000_000 })
+    .resize({ width: 1600, height: 1200, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 84 })
+    .toBuffer();
 }

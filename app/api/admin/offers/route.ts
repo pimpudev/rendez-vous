@@ -3,10 +3,10 @@ import { requireAdmin } from "../../../../lib/auth-guard";
 import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { listCourseOffers } from "../../../../lib/course-offers-server";
 import { isOfferSkill } from "../../../../lib/course-offers";
-import { detectOfferImageType, maxOfferImageBytes } from "../../../../lib/offer-images";
+import { createOfferImagePreview, detectOfferImageType, maxOfferImageBytes } from "../../../../lib/offer-images";
 import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
 
-type OfferImageUpload = { data: Buffer; mimeType: string } | null;
+type OfferImageUpload = { data: Buffer; mimeType: string; previewData: Buffer | null } | null;
 
 async function readOfferRequest(request: Request): Promise<{ body: Record<string, unknown>; image: OfferImageUpload }> {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
@@ -47,7 +47,8 @@ async function readOfferRequest(request: Request): Promise<{ body: Record<string
   if (!mimeType || (file.type && file.type !== mimeType)) {
     throw new ApiRequestError("Upload a valid GIF, JPEG, PNG, or WebP image.", 400);
   }
-  return { body: body as Record<string, unknown>, image: { data, mimeType } };
+  const previewData = await createOfferImagePreview(data, mimeType);
+  return { body: body as Record<string, unknown>, image: { data, mimeType, previewData } };
 }
 
 function failed(error: unknown) {
@@ -110,11 +111,11 @@ export async function POST(request: Request) {
         description_fr, description_en, description_es,
         price_inr, price_eur, requirements_fr, requirements_en, requirements_es,
         detail_points_fr, detail_points_en, detail_points_es,
-        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28) RETURNING id`,
+        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people, image_preview_data
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29) RETURNING id`,
       [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople],
+        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople, image?.previewData ?? null],
     );
     const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
     const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -188,12 +189,13 @@ export async function PATCH(request: Request) {
           final_question_fr=$19, final_question_en=$20, final_question_es=$21,
           image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type),
           thoughts_fr=COALESCE($25::text[], thoughts_fr), thoughts_en=COALESCE($26::text[], thoughts_en),
-          skills=COALESCE($27::text[], skills), min_people=COALESCE($28::integer, min_people), updated_at=now()
+          skills=COALESCE($27::text[], skills), min_people=COALESCE($28::integer, min_people),
+          image_preview_data=COALESCE($29::bytea, image_preview_data), updated_at=now()
          WHERE id=$24`,
         [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
           Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions,
-          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople],
+          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople, image?.previewData ?? null],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);

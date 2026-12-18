@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
+import OfferMedia from "./offer-media";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
 import { setSiteCurrency, useSiteCurrency } from "./site-currency";
 import type { CourseOffer } from "../lib/course-offers";
@@ -524,24 +525,27 @@ export default function Home() {
                 </div>
                 <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
                   {block.items.map((offer, index) => (
-                    <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
-                      <div role="img" aria-label={`${home.photoPlaceholder} · ${offer.name}`} className={`home-photo-placeholder relative flex aspect-[4/3] items-center justify-center overflow-hidden text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
-                        {offer.image_mime_type ? (
-                          <Image
-                            src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(offer.updated_at)}`}
-                            alt=""
-                            fill
-                            unoptimized
-                            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                            className="object-cover"
-                          />
-                        ) : home.photoPlaceholder}
-                      </div>
-                      <h4 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h4>
-                      <p className="mt-1 min-h-10 text-sm leading-5 text-[#6A6F80]">{offer.highlights[0]}</p>
-                      <p className="mt-1 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer, currency, lang)}</p>
-                      <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
-                    </Link>
+                    <article key={offer.slug} className="group min-w-0">
+                      {offer.image_mime_type ? (
+                        <OfferMedia
+                          src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(offer.updated_at)}`}
+                          alt={`${home.photoPlaceholder} · ${offer.name}`}
+                          imageType={offer.image_mime_type}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                          className={`aspect-[4/3] w-full ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}
+                        />
+                      ) : (
+                        <div role="img" aria-label={`${home.photoPlaceholder} · ${offer.name}`} className={`home-photo-placeholder flex aspect-[4/3] items-center justify-center text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                          {home.photoPlaceholder}
+                        </div>
+                      )}
+                      <Link href={`/offres/${offer.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
+                        <h4 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h4>
+                        <p className="mt-1 min-h-10 text-sm leading-5 text-[#6A6F80]">{offer.highlights[0]}</p>
+                        <p className="mt-1 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer, currency, lang)}</p>
+                        <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">{t.offerLinkLabel}</span>
+                      </Link>
+                    </article>
                   ))}
                 </div>
                 {block.category === "group" && <p className="mt-5 border-t border-[#D6CFC2] pt-4 text-sm leading-6 text-[#555A6B]">{home.groupNote}</p>}

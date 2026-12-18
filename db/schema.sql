@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS course_offers (
   final_question_es text NOT NULL DEFAULT '',
   image_data bytea,
   image_mime_type text,
+  image_preview_data bytea,
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -118,6 +119,7 @@ ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_en text NOT NU
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_es text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_data bytea;
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_mime_type text;
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_preview_data bytea;
 
 CREATE TABLE IF NOT EXISTS course_offer_common_points (
   category text PRIMARY KEY CHECK (category IN ('individual', 'group')),

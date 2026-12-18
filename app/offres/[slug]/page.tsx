@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -9,6 +8,7 @@ import { auth } from "../../../lib/auth";
 import { OfferBottomDetails, OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
 import { listCourseCommonContent } from "../../../lib/course-common-content-server";
 import OfferPriceSelector from "../offer-price-selector";
+import OfferMedia from "../../offer-media";
 
 const legacyOffers = {
   "individuel-professionnel": {
@@ -151,13 +151,12 @@ export default async function OfferPage({
         <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#DCDFE8]">
             {publishedOffer?.image_mime_type ? (
-              <Image
+              <OfferMedia
                 src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
                 alt={offer.name}
-                fill
-                unoptimized
+                imageType={publishedOffer.image_mime_type}
                 sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
+                className="h-full w-full"
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-[#747C90]" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
