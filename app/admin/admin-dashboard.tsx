@@ -89,6 +89,12 @@ function getRequestLabel(registration: Reservation) {
   return "Demande de création d’un groupe";
 }
 
+function getGroupRequestStatusLabel(registration: Reservation) {
+  if (registration.student_status === "enrolled") return "Paiement effectué";
+  if (registration.student_status === "payment_pending") return "En attente de paiement";
+  return "En attente de groupe";
+}
+
 function getFrenchLevelLabel(registration: Reservation) {
   const levels = registration.french_level
     ? [registration.french_level]
@@ -511,29 +517,38 @@ export default function AdminDashboard() {
                               </label>
                             </div>
                           )}
-                          <label className="block text-xs font-semibold text-slate-600">
-                            Statut de la demande
-                            <select
-                              aria-label={`Statut de la demande ${registration.offer} de ${student.first_name} ${student.last_name}`}
-                              value={registration.student_status}
-                              disabled={isSaving}
-                              onChange={(event) => void updateReservation(registration.id, { student_status: event.target.value as StudentStatus })}
-                              className={`${selectClassName} mt-1`}
-                            >
-                              {getRequestStatusOptions(registration).map((option) => (
-                                <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
-                              ))}
-                            </select>
-                          </label>
+                          {registration.registration_type === 1 ? (
+                            <label className="block text-xs font-semibold text-slate-600">
+                              Statut de la demande
+                              <select
+                                aria-label={`Statut de la demande ${registration.offer} de ${student.first_name} ${student.last_name}`}
+                                value={registration.student_status}
+                                disabled={isSaving}
+                                onChange={(event) => void updateReservation(registration.id, { student_status: event.target.value as StudentStatus })}
+                                className={`${selectClassName} mt-1`}
+                              >
+                                {getRequestStatusOptions(registration).map((option) => (
+                                  <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
+                                ))}
+                              </select>
+                            </label>
+                          ) : (
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#F1EEE7] px-3 py-2">
+                              <span className="text-xs font-semibold text-[#72520F]">Statut : {getGroupRequestStatusLabel(registration)}</span>
+                              <Link href="/admin/groupes" className="text-xs font-semibold text-[#16203F] underline underline-offset-2 hover:text-[#2C3E86]">Gérer dans Groupes</Link>
+                            </div>
+                          )}
                           <div className="mt-3 grid gap-2">
-                            <button
-                              type="button"
-                              disabled={isSaving || (registration.registration_type === 1 && (!(selectedFinalSlots[registration.id] ?? (registration.availability_slots.length === 1 ? registration.availability_slots[0] : "")) || !selectedFinalPeriods[registration.id]?.startsOn || !selectedFinalPeriods[registration.id]?.endsOn || selectedFinalPeriods[registration.id].endsOn < selectedFinalPeriods[registration.id].startsOn))}
-                              onClick={() => void finalizeRegistration(student, registration)}
-                              className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-50"
-                            >
-                              Finaliser l’inscription
-                            </button>
+                            {registration.registration_type === 1 && (
+                              <button
+                                type="button"
+                                disabled={isSaving || (!(selectedFinalSlots[registration.id] ?? (registration.availability_slots.length === 1 ? registration.availability_slots[0] : "")) || !selectedFinalPeriods[registration.id]?.startsOn || !selectedFinalPeriods[registration.id]?.endsOn || selectedFinalPeriods[registration.id].endsOn < selectedFinalPeriods[registration.id].startsOn)}
+                                onClick={() => void finalizeRegistration(student, registration)}
+                                className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-50"
+                              >
+                                Finaliser l’inscription
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={isSaving}

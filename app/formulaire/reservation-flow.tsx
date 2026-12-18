@@ -35,6 +35,18 @@ const hourlySlots = Array.from({ length: 10 }, (_, index) => {
 const inputClassName =
   "mt-2 min-h-12 w-full border border-[#D8D9DE] bg-white px-4 py-3 text-[#16203F] placeholder:text-[#747C90] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/40";
 
+function formatFrenchDate(value: string) {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function isBeforeToday(value: string) {
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return value.slice(0, 10) < todayKey;
+}
+
 function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText, legendText, showLegend }: {
   availableSlots: string[];
   selectedSlots: string[];
@@ -315,7 +327,12 @@ export default function ReservationFlow({
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
             <p className="mt-2 text-sm leading-6">{matchingOpenGroup.schedule_description}</p>
-            {matchingOpenGroup.starts_on && matchingOpenGroup.ends_on && <p className="mt-1 text-xs">Du {matchingOpenGroup.starts_on} au {matchingOpenGroup.ends_on}</p>}
+            {matchingOpenGroup.ends_on && (
+              <div className="mt-2 text-xs leading-5 text-[#555A6B]">
+                {matchingOpenGroup.starts_on && !isBeforeToday(matchingOpenGroup.starts_on) && <p>Début: {formatFrenchDate(matchingOpenGroup.starts_on)}</p>}
+                <p>Fin: le {formatFrenchDate(matchingOpenGroup.ends_on)}</p>
+              </div>
+            )}
             <button type="button" onClick={() => { setSelectedGroupId(""); setDeclinedGroupIds((current) => current.includes(matchingOpenGroup.id) ? current : [...current, matchingOpenGroup.id]); setErrorMessage(""); }} className="mt-3 text-sm text-[#747C90] underline underline-offset-4">
               Cet horaire ne vous convient pas ?
             </button>

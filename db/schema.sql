@@ -244,9 +244,13 @@ CREATE TABLE IF NOT EXISTS course_group_members (
   student_email text NOT NULL CHECK (student_email = lower(btrim(student_email)) AND student_email <> ''),
   first_name text NOT NULL,
   last_name text NOT NULL,
+  status text NOT NULL DEFAULT 'enrolled' CHECK (status IN ('payment_pending', 'enrolled')),
+  source_registration_id uuid UNIQUE REFERENCES reservations (id) ON DELETE SET NULL,
   added_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (group_id, student_email)
 );
+ALTER TABLE course_group_members ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'enrolled' CHECK (status IN ('payment_pending', 'enrolled'));
+ALTER TABLE course_group_members ADD COLUMN IF NOT EXISTS source_registration_id uuid UNIQUE REFERENCES reservations (id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS admin_student_notes (
   student_email text PRIMARY KEY CHECK (student_email = lower(btrim(student_email)) AND student_email <> ''),

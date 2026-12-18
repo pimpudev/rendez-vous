@@ -119,7 +119,7 @@ export async function submitReservation(input: unknown) {
     }
 
     const courseType = registrationType === 1 ? "individual" : "group";
-    const studentStatus = registrationType === 3 ? "waitlist" : "to_validate";
+    const studentStatus = registrationType === 1 ? "to_validate" : "waitlist";
     const { rows } = await client.query(
       `INSERT INTO reservations (
         first_name, last_name, email, french_level, french_levels, offer, interests,

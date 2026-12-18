@@ -25,7 +25,7 @@ const inputClassName = "mt-2 min-h-11 w-full rounded-md border border-[#D6CFC2] 
 
 type PageStatus = "checking" | "ready" | "signed-out" | "denied" | "error";
 type GroupOffer = { id: string; slug: string; name_fr: string; min_people: number };
-type GroupMember = { group_id: string; student_email: string; first_name: string; last_name: string };
+type GroupMember = { group_id: string; student_email: string; first_name: string; last_name: string; status: "payment_pending" | "enrolled"; source_registration_id: string | null };
 type CourseGroup = {
   id: string;
   offer: string;
@@ -52,6 +52,8 @@ type GroupRequest = {
   offer_details: string;
   availability_slots: string[];
   student_status: string;
+  payment_status: "pending" | "paid";
+  selected_group_id: string | null;
   created_at: string;
 };
 type GroupLoadResult =
@@ -72,10 +74,27 @@ export default function GroupsDashboard() {
   const [endsOn, setEndsOn] = useState("");
   const [groupName, setGroupName] = useState("");
   const [selectedStudents, setSelectedStudents] = useState<Record<string, string>>({});
+  const [selectedRequestGroups, setSelectedRequestGroups] = useState<Record<string, string>>({});
   const [groupPeriods, setGroupPeriods] = useState<Record<string, { startsOn: string; endsOn: string }>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  function getRequestGroups(request: GroupRequest) {
+    const requestLevelIndex = levels.findIndex((level) => level.value === request.french_level);
+    return groups.filter((group) => {
+      if (!group.is_open || group.offer !== request.offer || requestLevelIndex < 0) return false;
+      const startIndex = levels.findIndex((level) => level.value === group.level_min);
+      const endIndex = levels.findIndex((level) => level.value === group.level_max);
+      return startIndex >= 0 && endIndex >= 0 && requestLevelIndex >= startIndex && requestLevelIndex <= endIndex;
+    });
+  }
+
+  function getRequestStatus(request: GroupRequest) {
+    if (request.payment_status === "paid" || request.student_status === "enrolled") return "Paiement effectué";
+    if (request.student_status === "payment_pending") return "En attente de paiement";
+    return "En attente de groupe";
+  }
 
   const selectedOfferDetails = offers.find((offer) => offer.name_fr === selectedOffer);
   const minLevelIndex = levels.findIndex((level) => level.value === levelMin);
@@ -186,6 +205,66 @@ export default function GroupsDashboard() {
       setErrorMessage(`Impossible de modifier les membres du groupe : ${result.error ?? "erreur inconnue"}`);
     } else {
       setSuccessMessage(action === "add" ? `${student.first_name} a été ajouté(e) au groupe.` : `${student.first_name} a été retiré(e) du groupe.`);
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function assignRequestToGroup(request: GroupRequest, groupId: string) {
+    if (isSaving || !groupId) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "assign-request", reservationId: request.id, groupId }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible d’ajouter la demande au groupe : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage(`${request.first_name} a été ajouté(e) au groupe. Paiement en attente.`);
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function setRequestPaid(request: GroupRequest, paid: boolean) {
+    if (isSaving || !request.selected_group_id) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "member-payment", groupId: request.selected_group_id, email: request.email, paid }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de modifier le paiement : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage(paid ? "Paiement confirmé. L’étudiant est inscrit au groupe." : "Statut remis en attente de paiement.");
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function setGroupOpen(group: CourseGroup, isOpen: boolean) {
+    if (isSaving) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "group-status", groupId: group.id, isOpen }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de modifier le statut du groupe : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage(isOpen ? "Le groupe est en attente." : "Le groupe est finalisé.");
       await refreshData();
     }
     setIsSaving(false);
@@ -311,7 +390,13 @@ export default function GroupsDashboard() {
                       <h3 className="text-lg font-bold text-slate-900">{group.group_name}</h3>
                       <p className="mt-1 text-sm text-slate-600">{group.offer}</p>
                     </div>
-                    <span className="rounded-md bg-sky-100 px-3 py-1 text-sm font-semibold text-sky-900">{minLabel && maxLabel ? `${minLabel} – ${maxLabel}` : "Niveau non renseigné"}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[#E4EAF4] px-3 py-1 text-sm font-semibold text-[#1C2C6B]">{minLabel && maxLabel ? `${minLabel} – ${maxLabel}` : "Niveau non renseigné"}</span>
+                      <span className={`px-3 py-1 text-xs font-semibold ${group.is_open ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#E4EAF4] text-[#1C2C6B]"}`}>{group.is_open ? "Groupe en attente" : "Groupe finalisé"}</span>
+                      <button type="button" disabled={isSaving} onClick={() => void setGroupOpen(group, !group.is_open)} className="min-h-9 border border-[#D6CFC2] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#F1EEE7] disabled:opacity-50">
+                        {group.is_open ? "Finaliser le groupe" : "Remettre en attente"}
+                      </button>
+                    </div>
                   </div>
                   <p className="mt-3 text-sm font-semibold text-emerald-800">{remainingCourses === null ? "Période à définir" : `${remainingCourses} cours restants`}</p>
                   <p className="mt-4 text-sm font-semibold text-slate-800">{group.scheduled_slot ?? group.schedule_description}</p>
@@ -334,7 +419,12 @@ export default function GroupsDashboard() {
                         {group.members.map((member) => (
                           <li key={member.student_email} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                             <span className="text-slate-800">{member.first_name} {member.last_name} <span className="text-slate-500">· {member.student_email}</span></span>
-                            <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="font-semibold text-red-700 underline decoration-red-200 underline-offset-2 disabled:opacity-50">Retirer</button>
+                            <div className="flex items-center gap-3">
+                              <span className={`px-2 py-1 text-xs font-semibold ${member.status === "enrolled" ? "bg-[#E4EAF4] text-[#1C2C6B]" : "bg-[#F1EEE7] text-[#72520F]"}`}>
+                                {member.status === "enrolled" ? "Inscrit" : "En attente de paiement"}
+                              </span>
+                              <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="font-semibold text-red-700 underline decoration-red-200 underline-offset-2 disabled:opacity-50">Retirer</button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -344,7 +434,7 @@ export default function GroupsDashboard() {
                         <option value="">Choisir un étudiant de la base</option>
                         {availableStudents.map((student) => <option key={student.email} value={student.email}>{student.first_name} {student.last_name} · {student.email}</option>)}
                       </select>
-                      <button type="button" disabled={isSaving || !studentToAdd} onClick={() => studentToAdd && void changeMember(group, studentToAdd, "add")} className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Ajouter</button>
+                      <button type="button" disabled={isSaving || !group.is_open || !studentToAdd} onClick={() => studentToAdd && void changeMember(group, studentToAdd, "add")} className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Ajouter</button>
                     </div>
                   </div>
                 </article>
@@ -356,11 +446,11 @@ export default function GroupsDashboard() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-4 border-b border-slate-200 pb-4">
-          <h2 className="text-xl font-bold text-slate-900">Demandes de groupes</h2>
+          <h2 className="text-xl font-bold text-slate-900">Demandes</h2>
           <p className="mt-1 text-sm text-slate-600">Demandes reçues via le formulaire, y compris les demandes pour rejoindre un groupe existant.</p>
         </div>
         {requests.length === 0 ? (
-          <p className="text-sm text-slate-500">Aucune demande de groupe en attente.</p>
+          <p className="text-sm text-slate-500">Aucune demande.</p>
         ) : (
           <ul className="divide-y divide-slate-200">
             {requests.map((request) => (
@@ -371,7 +461,37 @@ export default function GroupsDashboard() {
                   <p className="mt-1 text-sm text-slate-600">Niveau : {request.french_level || "Non précisé"}</p>
                   <p className="mt-1 text-sm text-slate-600">{request.availability_slots.length > 0 ? request.availability_slots.join(" · ") : request.offer_details || "Aucune disponibilité précisée"}</p>
                 </div>
-                <span className="mt-2 inline-flex shrink-0 rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 sm:mt-0">{request.student_status === "waitlist" ? "En attente" : "À traiter"}</span>
+                <div className="mt-3 flex flex-wrap items-center gap-3 sm:mt-0 sm:justify-end">
+                  <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.payment_status === "paid" || request.student_status === "enrolled" ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
+                    {getRequestStatus(request)}
+                  </span>
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-label={`Paiement effectué pour ${request.first_name} ${request.last_name}`}
+                      checked={request.payment_status === "paid" || request.student_status === "enrolled"}
+                      disabled={isSaving || !request.selected_group_id}
+                      onChange={(event) => void setRequestPaid(request, event.target.checked)}
+                      className="h-4 w-4 accent-[#1C2C6B] disabled:opacity-50"
+                    />
+                    Paiement effectué
+                  </label>
+                  {request.student_status !== "payment_pending" && request.student_status !== "enrolled" && request.payment_status !== "paid" && (() => {
+                    const candidateGroups = getRequestGroups(request);
+                    const selectedGroup = selectedRequestGroups[request.id] ?? request.selected_group_id ?? candidateGroups[0]?.id ?? "";
+                    return candidateGroups.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select aria-label={`Groupe pour ${request.first_name} ${request.last_name}`} value={selectedGroup} onChange={(event) => setSelectedRequestGroups((current) => ({ ...current, [request.id]: event.target.value }))} className="min-h-9 border border-[#D6CFC2] bg-white px-2 text-xs text-[#16203F]">
+                          {candidateGroups.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.group_name}</option>)}
+                        </select>
+                        <button type="button" disabled={isSaving || !selectedGroup} onClick={() => void assignRequestToGroup(request, selectedGroup)} className="min-h-9 bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">
+                          Ajouter l’utilisateur au groupe
+                        </button>
+                      </div>
+                    ) : <span className="text-xs text-slate-500">Aucun groupe ouvert correspondant</span>;
+                  })()}
+                </div>
               </li>
             ))}
           </ul>

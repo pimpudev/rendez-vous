@@ -55,6 +55,11 @@ export async function POST(request: Request) {
       if (typeof body.id !== "string" || typeof body.studentStatus !== "string" || !studentStatuses.has(body.studentStatus)) {
         return NextResponse.json({ error: "Invalid status update." }, { status: 400 });
       }
+      const existing = await db.query("SELECT registration_type FROM reservations WHERE id = $1 AND is_demo = false", [body.id]);
+      if (!existing.rows[0]) return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
+      if (existing.rows[0].registration_type !== 1) {
+        return NextResponse.json({ error: "Manage group request statuses in Admin > Groups." }, { status: 400 });
+      }
       const { rows } = await db.query(
         "UPDATE reservations SET student_status = $1 WHERE id = $2 AND is_demo = false RETURNING *",
         [body.studentStatus, body.id],
@@ -93,6 +98,10 @@ export async function POST(request: Request) {
         if (!reservation) {
           await client.query("ROLLBACK");
           return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
+        }
+        if (reservation.registration_type !== 1) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({ error: "Manage group requests in Admin > Groups." }, { status: 400 });
         }
 
         let courseSlot = scheduledSlot;
