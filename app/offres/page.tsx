@@ -8,7 +8,8 @@ import type { CourseOffer } from "../../lib/course-offers";
 
 const content = {
   fr: {
-    pageTitle: "COURS",
+    pageTitle: "Nos cours",
+    headerTopline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h",
     currencyLabel: "Choisir la devise",
     inrLabel: "Afficher les prix en roupies indiennes",
     eurLabel: "Afficher les prix en euros",
@@ -39,7 +40,8 @@ const content = {
     ],
   },
   en: {
-    pageTitle: "OFFERS",
+    pageTitle: "Our courses",
+    headerTopline: "Online, or in person on request · groups of 4 to 10 or individual · 1 h 15 or 1 h sessions",
     currencyLabel: "Choose currency",
     inrLabel: "Show prices in Indian rupees",
     eurLabel: "Show prices in euros",
@@ -70,7 +72,8 @@ const content = {
     ],
   },
   es: {
-    pageTitle: "OFERTAS",
+    pageTitle: "Nuestros cursos",
+    headerTopline: "En línea o presencial bajo petición · grupos de 4 a 10 o clases individuales · sesiones de 1 h 15 o 1 h",
     currencyLabel: "Elegir moneda",
     inrLabel: "Mostrar precios en rupias indias",
     eurLabel: "Mostrar precios en euros",
@@ -117,22 +120,31 @@ export default function OffersPage() {
   };
 
   const orderedOfferBlocks = lang === "en" ? [...t.offerBlocks].reverse() : t.offerBlocks;
+  const headerText = {
+    topline: t.headerTopline,
+    courses: lang === "fr" ? "Les cours" : lang === "en" ? "Courses" : "Cursos",
+    approach: lang === "fr" ? "L’approche" : lang === "en" ? "Our approach" : "El método",
+    team: lang === "fr" ? "L’équipe" : lang === "en" ? "Our team" : "El equipo",
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-blue-100 text-slate-800">
-      <SiteHeader />
-      <main className="pt-12 pb-20">
-        <section className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="flex flex-col items-center gap-8">
-            <h1 className="text-center text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">{t.pageTitle}</h1>
+    <div className="min-h-screen bg-[#FAF8F4] text-[#16203F]">
+      <SiteHeader homepage homepageText={headerText} homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }} />
+      <main>
+        <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#D6CFC2] pb-5">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{lang === "fr" ? "COURS DE FRANÇAIS" : lang === "en" ? "FRENCH COURSES" : "CURSOS DE FRANCÉS"}</p>
+              <h1 className="mt-2 text-4xl font-light tracking-tight text-[#16203F] sm:text-5xl">{t.pageTitle}</h1>
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-3" role="group" aria-label={t.currencyLabel}>
-              <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1">
+              <div className="inline-flex rounded-full border border-[#D6CFC2] bg-white p-1">
                 <button
                   type="button"
                   aria-pressed={currency === "INR"}
                   aria-label={t.inrLabel}
                   onClick={() => setSiteCurrency("INR")}
-                  className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "INR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                  className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${currency === "INR" ? "bg-[#1C2C6B] text-white" : "text-[#555A6B] hover:text-[#16203F]"}`}
                 >
                   ₹ INR
                 </button>
@@ -141,7 +153,7 @@ export default function OffersPage() {
                   aria-pressed={currency === "EUR"}
                   aria-label={t.eurLabel}
                   onClick={() => setSiteCurrency("EUR")}
-                  className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition ${currency === "EUR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                  className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${currency === "EUR" ? "bg-[#1C2C6B] text-white" : "text-[#555A6B] hover:text-[#16203F]"}`}
                 >
                   € EUR
                 </button>
@@ -149,42 +161,43 @@ export default function OffersPage() {
             </div>
           </div>
 
-          <div className="mt-10 space-y-14">
+          <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">
             {orderedOfferBlocks.map((block) => (
               <section key={block.title} aria-label={block.title}>
-                <div className="border-b border-slate-200 pb-4">
-                  <h2 className="text-2xl font-black tracking-tight text-slate-900">{block.title}</h2>
+                <div className="border-b border-[#D6CFC2] pb-3">
+                  <h2 className="text-lg font-semibold text-[#16203F]">{block.title}</h2>
                 </div>
-                <div className="mt-5">
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                    {block.items.map((offer) => (
-                      <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group flex min-h-[420px] flex-col rounded-lg border border-slate-200 bg-white px-6 py-7 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-red-600">
-                        <h3 className="min-h-[4.5rem] text-center text-lg font-bold leading-6 text-slate-900">{offer.name}</h3>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600 marker:text-slate-500">
+                <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
+                    {block.items.map((offer, offerIndex) => (
+                      <Link key={offer.slug} href={`/offres/${offer.slug}`} className="group min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8892A]">
+                        <div role="img" aria-label={`${lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso"} · ${offer.name}`} className={`flex aspect-[4/3] items-center justify-center bg-[#ECE7DD] px-4 text-center text-sm text-[#6A6F80] ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
+                          {lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso"}
+                        </div>
+                        <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{offer.name}</h3>
+                        <ul className="mt-1 min-h-10 space-y-1 text-sm leading-5 text-[#6A6F80]">
                           {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
-                          <li className="pt-3 font-normal">{formatOfferPrice(offer.price)}</li>
                         </ul>
-                        <span className="mt-auto inline-flex min-h-10 items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors group-hover:bg-red-600">
+                        <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
+                        <span className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86]">
                           {t.offerLinkLabel}
                         </span>
                       </Link>
                     ))}
-                  </div>
                 </div>
               </section>
             ))}
           </div>
 
-          <div className="mt-10 space-y-3 border-t border-slate-200 pt-6 text-center text-base leading-7 text-slate-700">
+          <div className="mt-12 space-y-3 border-t border-[#D6CFC2] pt-6 text-sm leading-6 text-[#555A6B] sm:mt-16">
             <p>
               {t.levelFaqText}{" "}
-              <Link href="/#faq-niveau-francais" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">
+              <Link href="/#faq-niveau-francais" className="font-semibold text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">
                 {t.levelFaqLink}
               </Link>
             </p>
             <p>
               {t.specialRequestText}{" "}
-              <Link href="/#contact" className="font-bold text-red-600 underline decoration-red-300 underline-offset-4 hover:text-red-700">
+              <Link href="/#contact" className="font-semibold text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">
                 {t.specialRequestLink}
               </Link>
               !
