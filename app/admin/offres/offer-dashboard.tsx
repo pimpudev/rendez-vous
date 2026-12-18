@@ -76,7 +76,7 @@ const emptyForm: OfferForm = {
   final_question_es: "",
 };
 
-const fieldClassName = "mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
+const fieldClassName = "mt-2 min-h-11 w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#16203F] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30";
 const textareaClassName = `${fieldClassName} min-h-24`;
 
 function MarkdownDescriptionField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
@@ -419,7 +419,7 @@ export default function OfferDashboard() {
             <textarea value={editorLanguage === "fr" ? form.common_individual_fr : form.common_individual_en} onChange={(event) => setForm((current) => ({ ...current, [editorLanguage === "fr" ? "common_individual_fr" : "common_individual_en"]: event.target.value }))} className={textareaClassName} />
           </label>
         </div>
-        <button type="button" onClick={saveCommonContent} disabled={isSavingCommon} className="mt-5 min-h-11 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60">
+        <button type="button" onClick={saveCommonContent} disabled={isSavingCommon} className="mt-5 min-h-11 rounded-md bg-[#D9A93A] px-5 py-2 text-sm font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-60">
           {isSavingCommon ? "Enregistrement…" : "Enregistrer les textes communs"}
         </button>
       </section>
@@ -590,7 +590,7 @@ export default function OfferDashboard() {
           {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
           {successMessage && <p role="status" className="text-sm text-emerald-700">{successMessage}</p>}
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={isSaving} className="min-h-11 rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60">
+            <button type="submit" disabled={isSaving} className="min-h-11 rounded-md bg-[#D9A93A] px-5 py-2 text-sm font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-60">
               {isSaving ? "Enregistrement…" : editingOffer ? "Enregistrer les modifications" : "Créer le cours"}
             </button>
             {editingOffer && <button type="button" onClick={cancelEditing} className="min-h-11 rounded-lg border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>}

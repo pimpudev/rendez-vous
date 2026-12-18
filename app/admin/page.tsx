@@ -10,16 +10,16 @@ const adminSections = [
 
 export default function AdminPage() {
   return (
-    <main className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_45%,_#C9DDEA_100%)] px-6 py-8 text-slate-800 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <main className="admin-shell site-shell min-h-screen bg-[#FAF8F4] px-4 py-6 text-[#16203F] sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-[1440px]">
         <AdminHeader />
         <section className="mx-auto max-w-5xl pb-20 pt-16 sm:pt-20">
-          <h1 className="text-center text-3xl font-black tracking-tight text-red-600 sm:text-4xl">ADMIN</h1>
+          <h1 className="text-center text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">Administration</h1>
           <nav aria-label="Sections admin" className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {adminSections.map((section) => (
-              <Link key={section.href} href={section.href} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-md">
-                <span className="text-xl font-bold text-slate-900">{section.name}</span>
-                <span className="mt-2 block text-sm leading-6 text-slate-600">{section.detail}</span>
+              <Link key={section.href} href={section.href} className="border border-[#E4E0D8] bg-white p-6 transition-colors hover:border-[#B8892A] hover:bg-[#FAF8F4]">
+                <span className="text-lg font-semibold text-[#16203F]">{section.name}</span>
+                <span className="mt-2 block text-sm leading-6 text-[#6A6F80]">{section.detail}</span>
               </Link>
             ))}
           </nav>

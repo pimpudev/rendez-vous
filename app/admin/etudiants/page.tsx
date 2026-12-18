@@ -3,9 +3,9 @@ import AdminHeader from "../admin-header";
 
 export default function StudentsAdminPage() {
   return (
-    <main className="site-shell min-h-screen bg-[linear-gradient(180deg,_#EAF3F8_0%,_#DDECF5_45%,_#C9DDEA_100%)] px-6 py-8 text-slate-800 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <AdminHeader />
+    <main className="admin-shell site-shell min-h-screen bg-[#FAF8F4] px-4 py-6 text-[#16203F] sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-[1440px]">
+        <AdminHeader showSignOut={false} />
         <AdminDashboard />
       </div>
     </main>

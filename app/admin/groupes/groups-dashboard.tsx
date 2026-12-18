@@ -21,7 +21,7 @@ const schedules = weekdays.flatMap((day) =>
     return `${day} ${String(start).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`;
   }),
 );
-const inputClassName = "mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
+const inputClassName = "mt-2 min-h-11 w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#16203F] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30";
 
 type PageStatus = "checking" | "ready" | "signed-out" | "denied" | "error";
 type GroupOffer = { id: string; slug: string; name_fr: string; min_people: number };
@@ -84,7 +84,6 @@ export default function GroupsDashboard() {
   const requestCount = new Set(requests
     .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
     .map((request) => request.email.toLowerCase())).size;
-  const groupMinimumReached = Boolean(selectedOfferDetails && requestCount >= selectedOfferDetails.min_people);
 
   async function refreshData() {
     const response = await fetch("/api/admin/groups", { cache: "no-store" });
@@ -271,12 +270,12 @@ export default function GroupsDashboard() {
           </label>
           {selectedOfferDetails && (
             <p className="self-center text-sm text-slate-700" role="status">
-              Demandes de création pour ces niveaux : <strong>{requestCount} / {selectedOfferDetails.min_people}</strong>
-              {!groupMinimumReached && <span className="block text-xs text-slate-500">Le minimum de personnes n’est pas encore atteint.</span>}
+              Demandes de création pour ces niveaux : <strong>{requestCount}</strong>
+              <span className="block text-xs text-slate-500">Minimum indicatif : {selectedOfferDetails.min_people} · création manuelle possible à tout moment.</span>
             </p>
           )}
           <div className="flex items-end">
-            <button type="submit" disabled={isSaving || offers.length === 0 || !groupMinimumReached} className="min-h-11 w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-50">
+            <button type="submit" disabled={isSaving || offers.length === 0} className="min-h-11 w-full rounded-md bg-[#D9A93A] px-4 py-2 text-sm font-semibold text-[#16203F] transition hover:bg-[#B8892A] disabled:cursor-wait disabled:opacity-50">
               {isSaving ? "Enregistrement…" : "Créer le groupe"}
             </button>
           </div>

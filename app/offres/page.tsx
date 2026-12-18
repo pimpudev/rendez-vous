@@ -148,7 +148,6 @@ export default function OffersPage() {
         <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
           <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#D6CFC2] pb-5">
             <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{lang === "fr" ? "COURS DE FRANÇAIS" : lang === "en" ? "FRENCH COURSES" : "CURSOS DE FRANCÉS"}</p>
               <h1 className="mt-2 text-4xl font-light tracking-tight text-[#16203F] sm:text-5xl">{t.pageTitle}</h1>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3" role="group" aria-label={t.currencyLabel}>

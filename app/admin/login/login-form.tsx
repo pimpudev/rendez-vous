@@ -49,14 +49,14 @@ export default function AdminLoginForm({ returnTo, adminUsername, adminEmail }: 
     <form onSubmit={handleSubmit} className="space-y-5">
       <label className="block text-sm font-semibold text-slate-800">
         Identifiant
-        <input required name="login" autoComplete="username" placeholder="admin" className="mt-2 min-h-12 w-full rounded-lg border border-slate-300 px-4 py-3 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200" />
+        <input required name="login" autoComplete="username" placeholder="admin" className="mt-2 min-h-12 w-full rounded-md border border-[#D6CFC2] px-4 py-3 focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30" />
       </label>
       <label className="block text-sm font-semibold text-slate-800">
         Mot de passe
-        <input required name="password" type="password" autoComplete="current-password" className="mt-2 min-h-12 w-full rounded-lg border border-slate-300 px-4 py-3 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200" />
+        <input required name="password" type="password" autoComplete="current-password" className="mt-2 min-h-12 w-full rounded-md border border-[#D6CFC2] px-4 py-3 focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30" />
       </label>
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-      <button type="submit" disabled={isPending} className="min-h-12 w-full rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-wait disabled:opacity-60">
+      <button type="submit" disabled={isPending} className="min-h-12 w-full rounded-md bg-[#D9A93A] px-5 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#B8892A] disabled:cursor-wait disabled:opacity-60">
         {isPending ? "Connexion…" : "Se connecter"}
       </button>
     </form>

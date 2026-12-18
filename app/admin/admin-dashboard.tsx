@@ -82,7 +82,7 @@ async function loadAdminReservations(): Promise<AdminLoadResult> {
 }
 
 const selectClassName =
-  "min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200";
+  "min-h-10 w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#16203F] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30";
 function getRequestLabel(registration: Reservation) {
   if (registration.registration_type === 1) return "Réservation de créneaux individuels";
   if (registration.registration_type === 2) return "Demande pour rejoindre un groupe existant";
@@ -384,10 +384,10 @@ export default function AdminDashboard() {
       <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
         <div aria-hidden="true" />
         <div className="text-center">
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl"><span className="text-red-600">ADMIN</span><span className="text-red-600"> - Étudiants</span></h1>
+          <h1 className="text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">Étudiants · Administration</h1>
         </div>
         {accessStatus === "ready" && (
-          <button type="button" onClick={handleLogout} className="justify-self-end text-sm font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-red-600">
+          <button type="button" onClick={handleLogout} className="justify-self-end text-sm font-semibold text-[#16203F] underline decoration-[#D6CFC2] underline-offset-4 hover:text-[#2C3E86]">
             Se déconnecter
           </button>
         )}
@@ -441,7 +441,7 @@ export default function AdminDashboard() {
                   </td>
                   <td className="px-4 py-4 text-slate-700">
                     <p className="font-semibold text-slate-900">{student.first_name}</p>
-                    <a href={`mailto:${student.email}`} className="mt-1 inline-block text-xs text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-red-600">{student.email}</a>
+                    <a href={`mailto:${student.email}`} className="mt-1 inline-block text-xs text-slate-500 underline decoration-[#D6CFC2] underline-offset-2 hover:text-[#2C3E86]">{student.email}</a>
                   </td>
                   <td className="min-w-64 px-4 py-4">
                     <div className="space-y-4">

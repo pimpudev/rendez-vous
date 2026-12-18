@@ -71,7 +71,7 @@ export default async function ReservationPage({
           <p className="mt-3 text-sm text-[#747C90]">{greeting}</p>
         </section>
 
-        <div className="mt-8 border-t border-[#1C2C6B] pt-1">
+        <div className="mt-8">
           <ReservationForm selectedOffer={selectedOffer} offerType={offerType} minimumPeople={minimumPeople} />
         </div>
       </div>

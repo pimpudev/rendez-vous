@@ -69,21 +69,8 @@ export async function POST(request: Request) {
       const client = await db.connect();
       try {
         await client.query("BEGIN");
-        const offerResult = await client.query<{ min_people: number }>("SELECT min_people FROM course_offers WHERE category = 'group' AND name_fr = $1 AND is_active = true FOR UPDATE", [offer]);
+        const offerResult = await client.query("SELECT id FROM course_offers WHERE category = 'group' AND name_fr = $1 AND is_active = true", [offer]);
         if (!offerResult.rowCount) throw new ApiRequestError("Choose an active group offer.", 400);
-        const matchingLevels = levels.slice(levels.indexOf(levelMin), levels.indexOf(levelMax) + 1);
-        const requestsResult = await client.query<{ request_count: number }>(
-          `SELECT count(DISTINCT lower(email))::int AS request_count
-           FROM reservations
-           WHERE offer = $1 AND registration_type = 3 AND is_demo = false AND student_status <> 'enrolled'
-             AND french_level = ANY($2::text[])`,
-          [offer, matchingLevels],
-        );
-        const minimumPeople = Number(offerResult.rows[0].min_people);
-        const requestCount = Number(requestsResult.rows[0].request_count);
-        if (requestCount < minimumPeople) {
-          throw new ApiRequestError(`Le minimum de ${minimumPeople} personnes n’est pas atteint (${requestCount}/${minimumPeople}).`, 400);
-        }
         await assertScheduleAvailable(client, slot, startsOn, endsOn);
         const result = await client.query(
           `INSERT INTO course_groups (offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on, level_min, level_max)

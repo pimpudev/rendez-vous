@@ -210,7 +210,6 @@ const homepageDetails = {
       topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h",
       courses: "Les cours", approach: "L’approche", team: "L’équipe",
     },
-    heroEyebrow: "COURS DE FRANÇAIS",
     heroTitle: "Un rendez-vous à la fois.",
     heroQuestion: "Et si je fais une faute ?",
     heroPhoto: "Photo pleine largeur · une étudiante en cours, lumière naturelle",
@@ -250,7 +249,6 @@ const homepageDetails = {
       topline: "Online or in person on request · groups of 4 to 10 or individual · 1-hour or 1-hour-15 sessions",
       courses: "Courses", approach: "Our approach", team: "The team",
     },
-    heroEyebrow: "FRENCH COURSES",
     heroTitle: "One rendez-vous at a time.",
     heroQuestion: "What if I make a mistake?",
     heroPhoto: "Full-width photo · a student in class, natural light",
@@ -489,7 +487,6 @@ export default function Home() {
           </p>
           <div className="relative mx-auto flex min-h-[22rem] max-w-[1440px] items-center px-4 pb-10 pt-24 sm:px-8 sm:pt-28">
               <div className="max-w-3xl pr-0 sm:pr-36">
-                <p className="text-xs font-semibold tracking-[0.16em] text-white/75">{home.heroEyebrow}</p>
                 <h1 className="mt-4 max-w-xl whitespace-pre-line text-4xl font-light leading-[0.98] text-white sm:text-6xl">{t.heroTitle}</h1>
                 <p className="mt-5 max-w-lg text-base leading-7 text-white/85">{t.subtitle}</p>
                 <Link href="#programs" className="mt-7 inline-flex min-h-11 items-center justify-center bg-[#D9A93A] px-6 py-3 text-sm font-semibold text-[#16204A] transition-colors hover:bg-[#B8892A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]">

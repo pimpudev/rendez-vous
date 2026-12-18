@@ -21,8 +21,9 @@ export default function SiteHeader({ homepage = false, homepageText, homepageLin
               <Link href={links.approach} className="hover:text-[#2C3E86]">{text.approach}</Link>
               <Link href={links.team} className="hover:text-[#2C3E86]">{text.team}</Link>
             </nav>
-            <Link href="/" aria-label="Rendez-Vous, accueil" className="brand-wordmark order-1 col-span-2 justify-self-center text-3xl text-[#1C2C6B] lg:order-2 lg:col-span-1">
-              Rendez-Vous
+            <Link href="/" aria-label="Rendez-Vous, accueil" className="order-1 col-span-2 justify-self-center text-center lg:order-2 lg:col-span-1">
+              <span className="brand-wordmark block text-3xl text-[#1C2C6B]">Rendez-Vous</span>
+              <span className="block text-[10px] font-medium leading-3 text-[#16203F]">Cours de Français</span>
             </Link>
             <div className="order-3 col-span-2 flex items-center justify-center gap-3 lg:order-3 lg:col-span-1 lg:justify-self-end">
               <AccountLink tone="light" />
@@ -36,18 +37,19 @@ export default function SiteHeader({ homepage = false, homepageText, homepageLin
   }
 
   return (
-    <header className="mx-auto max-w-6xl px-3 py-6 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 rounded-full bg-[#1D325A] px-2 py-3 shadow-sm sm:px-4">
+    <header className="border-b border-[#E4E0D8] bg-[#FAF8F4]">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-4 py-4 sm:px-8">
         <Link
           href="/"
           aria-label="Rendez-Vous, accueil"
-          className="col-start-2 row-start-1 justify-self-center"
+          className="col-start-2 row-start-1 justify-self-center text-center"
         >
-          <span className="brand-wordmark text-2xl text-[#E9C77A] sm:text-3xl">Rendez-Vous</span>
+          <span className="brand-wordmark block text-2xl text-[#1C2C6B] sm:text-3xl">Rendez-Vous</span>
+          <span className="block text-[10px] font-medium leading-3 text-[#16203F]">Cours de Français</span>
         </Link>
         <div className="col-start-3 row-start-1 flex items-center justify-end gap-2 justify-self-end">
-          <AccountLink />
-          <LanguageSelector />
+          <AccountLink tone="light" />
+          <LanguageSelector appearance="inline" />
         </div>
       </div>
     </header>

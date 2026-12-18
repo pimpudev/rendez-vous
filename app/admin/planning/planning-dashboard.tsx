@@ -237,7 +237,7 @@ export default function PlanningDashboard() {
           type="button"
           disabled={isSaving || pendingCount === 0}
           onClick={() => void savePendingChanges()}
-          className="min-h-11 rounded-lg bg-red-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-md bg-[#D9A93A] px-5 py-2 text-sm font-semibold text-[#16203F] transition hover:bg-[#B8892A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? "Enregistrement…" : "Enregistrer les modifications"}
         </button>

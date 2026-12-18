@@ -216,3 +216,20 @@ button {
   font-weight: 700;
 }
 
+.admin-shell .rounded-xl,
+.admin-shell .rounded-2xl {
+  border-radius: 0.25rem;
+}
+
+.admin-shell .border-slate-200 {
+  border-color: #e4e0d8;
+}
+
+.admin-shell .bg-slate-50 {
+  background-color: #faf8f4;
+}
+
+.admin-shell .shadow-sm {
+  box-shadow: none;
+}
+
