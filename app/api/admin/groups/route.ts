@@ -19,7 +19,7 @@ export async function GET() {
     const [groups, offers, reservations, courses, members] = await Promise.all([
       db.query("SELECT * FROM course_groups ORDER BY created_at DESC"),
       db.query("SELECT id, slug, name_fr, min_people FROM course_offers WHERE category = 'group' AND is_active = true ORDER BY name_fr"),
-      db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level,
+      db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, comment,
           offer_details, availability_slots, student_status, payment_status, selected_group_id, created_at
         FROM reservations WHERE is_demo = false AND (student_status <> 'enrolled' OR registration_type IN (2, 3)) ORDER BY created_at DESC`),
       db.query("SELECT student_email, first_name, last_name FROM student_courses"),
@@ -40,7 +40,7 @@ export async function GET() {
       groups: groups.rows.map((group) => ({ ...group, members: membersByGroup.get(group.id) ?? [] })),
       offers: offers.rows,
       students: [...students.values()].sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "fr")),
-      requests: reservations.rows.filter((row) => row.registration_type === 2 || row.registration_type === 3),
+      requests: reservations.rows,
     });
   } catch (error) {
     return failed(error);

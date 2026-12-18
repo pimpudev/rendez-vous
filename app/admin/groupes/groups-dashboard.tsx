@@ -49,6 +49,7 @@ type GroupRequest = {
   registration_type: number;
   offer: string;
   french_level: string | null;
+  comment: string;
   offer_details: string;
   availability_slots: string[];
   student_status: string;
@@ -91,9 +92,26 @@ export default function GroupsDashboard() {
   }
 
   function getRequestStatus(request: GroupRequest) {
+    if (request.student_status !== "payment_pending" && request.student_status !== "enrolled") return "En attente de groupe";
     if (request.payment_status === "paid" || request.student_status === "enrolled") return "Paiement effectué";
     if (request.student_status === "payment_pending") return "En attente de paiement";
     return "En attente de groupe";
+  }
+
+  function getIndividualRequestStatus(request: GroupRequest) {
+    const labels: Record<string, string> = {
+      waitlist: "En attente",
+      to_validate: "En attente de validation",
+      payment_pending: "En attente de paiement",
+      enrolled: "Inscrit",
+      paused: "En pause",
+      finished: "Terminé",
+    };
+    return labels[request.student_status] ?? "Statut inconnu";
+  }
+
+  function isRequestWaitingForGroup(request: GroupRequest) {
+    return request.student_status !== "payment_pending" && request.student_status !== "enrolled";
   }
 
   const selectedOfferDetails = offers.find((offer) => offer.name_fr === selectedOffer);
@@ -103,6 +121,11 @@ export default function GroupsDashboard() {
   const requestCount = new Set(requests
     .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
     .map((request) => request.email.toLowerCase())).size;
+  const requestSections = [
+    { key: 1, title: "Demande de cours individuel", requests: requests.filter((request) => request.registration_type === 1) },
+    { key: 2, title: "Demande pour rejoindre un groupe", requests: requests.filter((request) => request.registration_type === 2) },
+    { key: 3, title: "Demande de création de groupes", requests: requests.filter((request) => request.registration_type === 3) },
+  ];
 
   async function refreshData() {
     const response = await fetch("/api/admin/groups", { cache: "no-store" });
@@ -449,35 +472,41 @@ export default function GroupsDashboard() {
           <h2 className="text-xl font-bold text-slate-900">Demandes</h2>
           <p className="mt-1 text-sm text-slate-600">Demandes reçues via le formulaire, y compris les demandes pour rejoindre un groupe existant.</p>
         </div>
-        {requests.length === 0 ? (
-          <p className="text-sm text-slate-500">Aucune demande.</p>
-        ) : (
-          <ul className="divide-y divide-slate-200">
-            {requests.map((request) => (
+        {requestSections.map((section) => (
+          <div key={section.key} className="mb-6 last:mb-0">
+            <h3 className="mb-2 text-base font-bold text-slate-900">{section.title} <span className="font-normal text-slate-500">({section.requests.length})</span></h3>
+            {section.requests.length === 0 ? (
+              <p className="py-2 text-sm text-slate-500">Aucune demande dans cette catégorie.</p>
+            ) : (
+              <ul className="divide-y divide-slate-200">
+                {section.requests.map((request) => (
               <li key={request.id} className="py-4 sm:flex sm:items-start sm:justify-between sm:gap-6">
                 <div>
                   <p className="font-semibold text-slate-900">{request.first_name} {request.last_name} <span className="font-normal text-slate-500">· {request.email}</span></p>
-                  <p className="mt-1 text-sm text-slate-700">{request.offer} · {request.registration_type === 3 ? "Demande de création" : "Demande pour rejoindre un groupe"}</p>
+                  <p className="mt-1 text-sm text-slate-700">{request.offer}</p>
                   <p className="mt-1 text-sm text-slate-600">Niveau : {request.french_level || "Non précisé"}</p>
                   <p className="mt-1 text-sm text-slate-600">{request.availability_slots.length > 0 ? request.availability_slots.join(" · ") : request.offer_details || "Aucune disponibilité précisée"}</p>
+                  {request.comment?.trim() && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700"><span className="font-semibold">Commentaire :</span> {request.comment}</p>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 sm:mt-0 sm:justify-end">
-                  <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.payment_status === "paid" || request.student_status === "enrolled" ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
-                    {getRequestStatus(request)}
+                  <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.registration_type === 1 ? "bg-[#ECE7DD] text-[#555A6B]" : !isRequestWaitingForGroup(request) && (request.payment_status === "paid" || request.student_status === "enrolled") ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
+                    {request.registration_type === 1 ? getIndividualRequestStatus(request) : getRequestStatus(request)}
                   </span>
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-label={`Paiement effectué pour ${request.first_name} ${request.last_name}`}
-                      checked={request.payment_status === "paid" || request.student_status === "enrolled"}
-                      disabled={isSaving || !request.selected_group_id}
-                      onChange={(event) => void setRequestPaid(request, event.target.checked)}
-                      className="h-4 w-4 accent-[#1C2C6B] disabled:opacity-50"
-                    />
-                    Paiement effectué
-                  </label>
-                  {request.student_status !== "payment_pending" && request.student_status !== "enrolled" && request.payment_status !== "paid" && (() => {
+                  {request.registration_type !== 1 && !isRequestWaitingForGroup(request) && (
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        aria-label={`Paiement effectué pour ${request.first_name} ${request.last_name}`}
+                        checked={request.payment_status === "paid" || request.student_status === "enrolled"}
+                        disabled={isSaving || !request.selected_group_id}
+                        onChange={(event) => void setRequestPaid(request, event.target.checked)}
+                        className="h-4 w-4 accent-[#1C2C6B] disabled:opacity-50"
+                      />
+                      Paiement effectué
+                    </label>
+                  )}
+                  {request.registration_type !== 1 && request.student_status !== "payment_pending" && request.student_status !== "enrolled" && request.payment_status !== "paid" && (() => {
                     const candidateGroups = getRequestGroups(request);
                     const selectedGroup = selectedRequestGroups[request.id] ?? request.selected_group_id ?? candidateGroups[0]?.id ?? "";
                     return candidateGroups.length > 0 ? (
@@ -493,9 +522,11 @@ export default function GroupsDashboard() {
                   })()}
                 </div>
               </li>
-            ))}
-          </ul>
-        )}
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
       </section>
 
       <p role="status" className="sr-only">{successMessage}</p>

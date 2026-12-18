@@ -109,30 +109,16 @@ function getRequestSchedule(registration: Reservation) {
   return registration.offer_details.replace(/^Disponibilités\s*:\s*/i, "").trim();
 }
 
-function getRequestStatusOptions(registration: Reservation) {
-  const options: { value: StudentStatus; label: string; disabled?: boolean }[] = [
-    { value: "to_validate", label: "En attente de validation" },
-    { value: "payment_pending", label: "En attente de règlement" },
-    { value: "paused", label: "En pause" },
-  ];
-
-  if (registration.registration_type === 3) {
-    options.splice(1, 0, { value: "waitlist", label: "En attente de création de groupe" });
-  }
-
-  if (!options.some((option) => option.value === registration.student_status)) {
-    const legacyStatusLabels: Record<StudentStatus, string> = {
-      waitlist: "En attente de création de groupe (ancien statut)",
-      to_validate: "En attente de validation",
-      payment_pending: "En attente de règlement",
-      enrolled: "Inscrit (ancien statut)",
-      paused: "En pause",
-      finished: "Terminé (ancien statut)",
-    };
-    options.unshift({ value: registration.student_status, label: legacyStatusLabels[registration.student_status], disabled: true });
-  }
-
-  return options;
+function getIndividualRequestStatusLabel(status: StudentStatus) {
+  const labels: Record<StudentStatus, string> = {
+    waitlist: "En attente de création de groupe",
+    to_validate: "En attente de validation",
+    payment_pending: "En attente de règlement",
+    enrolled: "Inscrit",
+    paused: "En pause",
+    finished: "Terminé",
+  };
+  return labels[status];
 }
 
 function groupStudentReservations(reservations: Reservation[], followedCourses: FollowedCourse[]): StudentRow[] {
@@ -209,24 +195,6 @@ export default function AdminDashboard() {
     setSaveError("");
 
     setAccessStatus("ready");
-  }
-
-  async function updateReservation(
-    reservationId: string,
-    updates: Partial<Pick<Reservation, "student_status">>,
-  ) {
-    setSavingId(reservationId);
-    setSaveError("");
-    const result = await postAdminAction({ action: "update-status", id: reservationId, studentStatus: updates.student_status });
-    setSavingId(null);
-    if (!result.ok || !result.reservation) {
-      setSaveError(result.error ?? "Modification non enregistrée. Vérifiez votre connexion puis réessayez.");
-      return;
-    }
-
-    setReservations((current) => current.map((reservation) =>
-      reservation.id === reservationId ? result.reservation as Reservation : reservation,
-    ));
   }
 
   async function saveStudentNote(email: string, note: string) {
@@ -467,12 +435,6 @@ export default function AdminDashboard() {
                             <p className="text-xs font-semibold text-slate-500">Niveau de français sélectionné</p>
                             <p className="mt-1 text-sm font-medium text-slate-800">{getFrenchLevelLabel(registration)}</p>
                           </div>
-                          {registration.comment.trim() && (
-                            <div className="mb-3 rounded-md bg-white px-3 py-2">
-                              <p className="text-xs font-semibold text-slate-500">Commentaire de l’étudiant</p>
-                              <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-slate-800">{registration.comment}</p>
-                            </div>
-                          )}
                           {registration.registration_type === 1 && (
                             <label className="mb-3 block text-xs font-semibold text-slate-600">
                               Créneau individuel à réserver
@@ -518,20 +480,9 @@ export default function AdminDashboard() {
                             </div>
                           )}
                           {registration.registration_type === 1 ? (
-                            <label className="block text-xs font-semibold text-slate-600">
-                              Statut de la demande
-                              <select
-                                aria-label={`Statut de la demande ${registration.offer} de ${student.first_name} ${student.last_name}`}
-                                value={registration.student_status}
-                                disabled={isSaving}
-                                onChange={(event) => void updateReservation(registration.id, { student_status: event.target.value as StudentStatus })}
-                                className={`${selectClassName} mt-1`}
-                              >
-                                {getRequestStatusOptions(registration).map((option) => (
-                                  <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
-                                ))}
-                              </select>
-                            </label>
+                            <p className="mb-3 rounded-md bg-[#F1EEE7] px-3 py-2 text-xs font-semibold text-[#72520F]">
+                              Statut : {getIndividualRequestStatusLabel(registration.student_status)}
+                            </p>
                           ) : (
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#F1EEE7] px-3 py-2">
                               <span className="text-xs font-semibold text-[#72520F]">Statut : {getGroupRequestStatusLabel(registration)}</span>
