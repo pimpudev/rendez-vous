@@ -11,9 +11,10 @@ type OfferMediaProps = {
   className: string;
   sizes: string;
   href?: string;
+  fit?: "cover" | "contain";
 };
 
-export default function OfferMedia({ src, alt, imageType, className, sizes, href }: OfferMediaProps) {
+export default function OfferMedia({ src, alt, imageType, className, sizes, href, fit = "cover" }: OfferMediaProps) {
   const [hovering, setHovering] = useState(false);
   const isGif = imageType === "image/gif";
   const posterSrc = `${src}${src.includes("?") ? "&" : "?"}still=1`;
@@ -26,7 +27,7 @@ export default function OfferMedia({ src, alt, imageType, className, sizes, href
       onMouseLeave={() => setHovering(false)}
       className={`relative overflow-hidden ${className}`}
     >
-      <Image src={isGif && !hovering ? posterSrc : src} alt="" fill unoptimized sizes={sizes} className="object-cover" />
+      <Image src={isGif && !hovering ? posterSrc : src} alt="" fill unoptimized sizes={sizes} className={fit === "contain" ? "object-contain" : "object-cover"} />
     </div>
   );
 

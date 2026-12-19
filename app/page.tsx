@@ -494,6 +494,7 @@ export default function Home() {
                           src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(offer.updated_at)}`}
                           alt={`${home.photoPlaceholder} · ${offer.name}`}
                           imageType={offer.image_mime_type}
+                          fit="contain"
                           sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
                           href={`/offres/${offer.slug}`}
                           className={`aspect-[4/3] w-full ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}
