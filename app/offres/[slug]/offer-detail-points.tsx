@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { useSiteCurrency, setSiteCurrency } from "../../site-currency";
 import { useSiteLanguage, type SiteLanguage } from "../../site-language";
 import { BookOpen, Check, Headphones, MessageCircle, Minus, Pencil } from "lucide-react";
 import MarkdownContent from "../../markdown-content";
 import { offerSkillKeys, type OfferSkill } from "../../../lib/course-offers";
 import { shouldShowOfferDescription, shouldShowOfferSubtitle } from "../../../lib/offer-copy";
+import type { CourseOffer, OfferPriceMatrix } from "../../../lib/course-offers";
 
 const detailTitles: Record<SiteLanguage, { description: string; included: string }> = {
   fr: { description: "À propos de ce cours", included: "Dans ce cours" },
@@ -89,35 +92,106 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   );
 }
 
-export function OfferBottomDetails({ name, points, commonPoints }: {
+export function OfferBottomDetails({ name, points, category, prices, isAuthenticated }: {
   name: string;
   points: Record<SiteLanguage, string[]>;
-  commonPoints: Record<SiteLanguage, string[]>;
+  category: CourseOffer["category"];
+  prices: OfferPriceMatrix;
+  isAuthenticated: boolean;
 }) {
   const language = useSiteLanguage();
-  const titles = {
-    fr: { included: `Inclus dans ${name}`, common: "Et comme toujours..." },
-    en: { included: `Included in ${name}`, common: "As always..." },
-  };
+  const currency = useSiteCurrency();
+  const [courseType, setCourseType] = useState<"individual" | "group" | null>(category === "individual_group" ? null : category);
+  const [difficulty, setDifficulty] = useState<"beginner" | "advanced" | null>(null);
+  const [choiceError, setChoiceError] = useState("");
+  const includedTitle = language === "fr" ? `Inclus dans ${name}` : `Included in ${name}`;
+  const priceKeys = {
+    individual: {
+      beginner: { INR: "price_individual_beginner_inr", EUR: "price_individual_beginner_eur" },
+      advanced: { INR: "price_individual_advanced_inr", EUR: "price_individual_advanced_eur" },
+    },
+    group: {
+      beginner: { INR: "price_group_beginner_inr", EUR: "price_group_beginner_eur" },
+      advanced: { INR: "price_group_advanced_inr", EUR: "price_group_advanced_eur" },
+    },
+  } as const;
+  const selectedPrice = courseType && difficulty ? prices[priceKeys[courseType][difficulty][currency]] : null;
+  const formatPrice = (price: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(price);
+
+  function reserveCourse() {
+    if (!courseType) {
+      setChoiceError("Choisissez un type de cours avant de réserver.");
+      return;
+    }
+    if (!difficulty) {
+      setChoiceError("Choisissez un niveau de cours avant de réserver.");
+      return;
+    }
+    const reservationUrl = `/formulaire?offre=${encodeURIComponent(name)}&type=${courseType}&difficulty=${difficulty}`;
+    window.location.assign(isAuthenticated
+      ? reservationUrl
+      : `/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}&notice=reservation`);
+  }
 
   return (
     <section className="grid overflow-hidden border-y border-[#D7D4CC] md:grid-cols-2">
       <div className="bg-[#F1EEE7] px-6 py-9 sm:px-10 md:border-r md:border-[#D7D4CC]">
-        <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{titles[language].included}</h2>
+        <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{includedTitle}</h2>
         {points[language].length > 0 && (
           <ul className="mt-6 text-base leading-7 text-[#16203F]">
             {points[language].map((point, index) => <li key={index} className="border-t border-[#D7D4CC] py-3">{point}</li>)}
           </ul>
         )}
       </div>
-      {commonPoints[language].length > 0 && (
-        <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
-          <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">{titles[language].common}</h2>
-          <ul className="mt-6 text-base leading-7 text-[#16203F]">
-            {commonPoints[language].map((point, index) => <li key={index} className="border-t border-[#D7D4CC] py-3">{point}</li>)}
-          </ul>
+      <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
+        <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">Choisissez votre cours</h2>
+        <div className="mt-6 space-y-6">
+          {category === "individual_group" ? (
+            <fieldset>
+              <legend className="text-sm font-semibold text-slate-800">Type de cours</legend>
+              <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Type de cours">
+                {(["individual", "group"] as const).map((type) => (
+                  <button key={type} type="button" aria-pressed={courseType === type} onClick={() => { setCourseType(type); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${courseType === type ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
+                    {type === "individual" ? "Cours individuel" : "Cours en groupe"}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <p className="text-sm font-semibold text-slate-700">Type de cours : {category === "individual" ? "Cours individuel" : "Cours en groupe"}</p>
+          )}
+          <fieldset>
+            <legend className="text-sm font-semibold text-slate-800">Niveau du cours</legend>
+            <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Niveau du cours">
+              {(["beginner", "advanced"] as const).map((level) => (
+                <button key={level} type="button" aria-pressed={difficulty === level} onClick={() => { setDifficulty(level); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${difficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
+                  {level === "beginner" ? "Débutant" : "Avancé"}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs leading-5 text-[#555A6B]">Débutant : débutant complet, A1, A2 et B1. Avancé : B2, C1 et C2.</p>
+          </fieldset>
+          <fieldset>
+            <legend className="text-sm font-semibold text-slate-800">Devise</legend>
+            <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Devise">
+              <button type="button" aria-pressed={currency === "INR"} onClick={() => setSiteCurrency("INR")} className={`min-h-9 px-3 text-xs font-semibold ${currency === "INR" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>₹ INR</button>
+              <button type="button" aria-pressed={currency === "EUR"} onClick={() => setSiteCurrency("EUR")} className={`min-h-9 px-3 text-xs font-semibold ${currency === "EUR" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>€ EUR</button>
+            </div>
+          </fieldset>
+          {selectedPrice !== null && <p className="text-lg font-semibold text-[#1C2C6B]">Tarif : {formatPrice(selectedPrice)} / heure</p>}
         </div>
-      )}
+      </div>
+      <div className="flex flex-col items-center bg-[#1C2C6B] px-6 py-8 text-center text-white md:col-span-2 sm:px-10">
+        <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>
+        {choiceError && <p role="alert" className="mt-3 max-w-lg text-sm font-semibold text-white">{choiceError}</p>}
+        <button type="button" onClick={reserveCourse} className="mt-5 inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55]">
+          Réserver
+        </button>
+      </div>
     </section>
   );
 }

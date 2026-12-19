@@ -27,6 +27,7 @@ const accountText = {
     missingToken: "Le lien de réinitialisation est invalide ou incomplet.",
     resetError: "Ce lien est invalide ou expiré. Faites une nouvelle demande.",
     resetSuccess: "Votre mot de passe a été réinitialisé. Vous pouvez maintenant vous connecter.",
+    reservationNotice: "Pour réserver ce cours, connectez-vous ou créez un compte. Vous serez ensuite redirigé vers votre réservation.",
     genericError: "Une erreur est survenue. Réessayez plus tard.",
   },
   en: {
@@ -44,6 +45,7 @@ const accountText = {
     missingToken: "The password reset link is invalid or incomplete.",
     resetError: "This link is invalid or has expired. Please request a new one.",
     resetSuccess: "Your password has been reset. You can now sign in.",
+    reservationNotice: "To book this course, sign in or create an account. You will then return to your reservation.",
     genericError: "Something went wrong. Please try again later.",
   },
   es: {
@@ -61,6 +63,7 @@ const accountText = {
     missingToken: "El enlace para restablecer la contraseña no es válido o está incompleto.",
     resetError: "Este enlace no es válido o ha caducado. Solicita uno nuevo.",
     resetSuccess: "Tu contraseña se ha restablecido. Ya puedes iniciar sesión.",
+    reservationNotice: "Para reservar este curso, inicia sesión o crea una cuenta. Después volverás a tu reserva.",
     genericError: "Se ha producido un error. Inténtalo más tarde.",
   },
 } as const;
@@ -78,11 +81,14 @@ function safeReturnPath(value: string) {
   }
 }
 
-export default function AccountPanel({ mode, resetToken = "", returnTo = "" }: { mode: "login" | "signup" | "forgot" | "reset"; resetToken?: string; returnTo?: string }) {
+export default function AccountPanel({ mode, resetToken = "", returnTo = "", reservationNotice = false }: { mode: "login" | "signup" | "forgot" | "reset"; resetToken?: string; returnTo?: string; reservationNotice?: boolean }) {
   const router = useRouter();
   const text = accountText[useSiteLanguage()];
   const redirectPath = safeReturnPath(returnTo);
-  const callbackQuery = redirectPath !== "/compte" ? `?callbackURL=${encodeURIComponent(redirectPath)}` : "";
+  const callbackParams = new URLSearchParams();
+  if (redirectPath !== "/compte") callbackParams.set("callbackURL", redirectPath);
+  if (reservationNotice) callbackParams.set("notice", "reservation");
+  const callbackQuery = callbackParams.size > 0 ? `?${callbackParams.toString()}` : "";
   const [error, setError] = useState<MessageKey | null>(null);
   const [success, setSuccess] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
@@ -172,6 +178,7 @@ export default function AccountPanel({ mode, resetToken = "", returnTo = "" }: {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <h1 className="text-2xl font-black text-slate-900">{title}</h1>
+      {reservationNotice && mode !== "forgot" && mode !== "reset" && <p role="status" className="mt-3 border-l-4 border-[#D9A93A] bg-[#FAF8F4] px-4 py-3 text-sm leading-6 text-[#16203F]">{text.reservationNotice}</p>}
       {mode === "reset" && !resetToken ? (
         <p role="alert" className="mt-6 text-sm font-semibold text-red-700">{text.missingToken}</p>
       ) : <form onSubmit={handleSubmit} className="mt-6 space-y-5">
