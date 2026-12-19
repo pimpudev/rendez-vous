@@ -181,7 +181,7 @@ export async function POST(request: Request) {
             [body.reservationId],
           );
         }
-        if (reservation.registration_type !== 1 && reservation.selected_group_id) {
+        if (reservation.registration_type !== 1 && reservation.selected_group_id && status !== "canceled") {
           await client.query(
             "UPDATE course_group_members SET status = 'enrolled' WHERE group_id = $1 AND source_registration_id = $2",
             [reservation.selected_group_id, body.reservationId],

@@ -339,6 +339,14 @@ export default function GroupsDashboard() {
     } else {
       const message = status === "canceled" ? "La demande a été annulée." : status === "finished" ? "La demande est finalisée." : "Le paiement a été confirmé.";
       setSuccessMessage(message);
+      setRequests((current) => current.map((item) => item.id === request.id
+        ? {
+            ...item,
+            student_status: status,
+            payment_status: status === "finished" || status === "enrolled" ? "paid" : "pending",
+            selected_group_id: status === "canceled" ? null : item.selected_group_id,
+          }
+        : item));
       await refreshData();
     }
     setIsSaving(false);
@@ -576,7 +584,7 @@ export default function GroupsDashboard() {
                               <span className={`px-2 py-1 text-xs font-semibold ${member.status === "enrolled" ? "bg-[#E4EAF4] text-[#1C2C6B]" : "bg-[#F1EEE7] text-[#72520F]"}`}>
                                 {member.status === "enrolled" ? "Inscrit" : "En attente de paiement"}
                               </span>
-                              <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="text-xs font-bold text-red-600 underline decoration-red-600 underline-offset-2 disabled:opacity-50">Retirer</button>
+                              <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="text-xs font-bold underline underline-offset-2 disabled:opacity-50" style={{ color: "#dc2626", textDecorationColor: "#dc2626" }}>Retirer</button>
                             </div>
                           </li>
                         ))}
@@ -631,13 +639,13 @@ export default function GroupsDashboard() {
                     <button type="button" disabled={isSaving || (request.registration_type !== 1 && !request.selected_group_id)} onClick={() => {
                       if (request.registration_type === 1) void setRequestStatus(request, "finished", true);
                       else void setRequestPaid(request, true);
-                    }} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:opacity-50">Valider paiement</button>
+                    }} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:cursor-wait disabled:text-emerald-800">Valider paiement</button>
                   )}
                   {request.student_status === "enrolled" && (
                     <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:opacity-50">Finaliser</button>
                   )}
                   {request.student_status !== "finished" && request.student_status !== "canceled" && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="text-xs font-bold text-red-600 underline decoration-red-600 underline-offset-2 disabled:opacity-50">Annuler</button>
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="text-xs font-bold underline underline-offset-2 disabled:opacity-50" style={{ color: "#dc2626", textDecorationColor: "#dc2626" }}>Annuler</button>
                   )}
                   {request.registration_type === 3 && request.student_status === "waitlist" && (() => {
                     const candidateGroups = getRequestGroups(request);
