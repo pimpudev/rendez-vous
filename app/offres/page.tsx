@@ -5,16 +5,12 @@ import { useEffect, useState } from "react";
 import SiteHeader from "../site-header";
 import OfferMedia from "../offer-media";
 import { useSiteLanguage } from "../site-language";
-import { setSiteCurrency, useSiteCurrency } from "../site-currency";
 import type { CourseOffer } from "../../lib/course-offers";
 
 const content = {
   fr: {
     pageTitle: "Nos cours",
     headerTopline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h",
-    currencyLabel: "Choisir la devise",
-    inrLabel: "Afficher les prix en roupies indiennes",
-    eurLabel: "Afficher les prix en euros",
     offerLinkLabel: "Plus de détails",
     levelFaqLink: "Cliquez ici",
     levelFaqText: "Vous n'êtes pas sûr de votre niveau (A1…B2 ?) ou vous hésitez entre plusieurs cours ?",
@@ -44,9 +40,6 @@ const content = {
   en: {
     pageTitle: "Our courses",
     headerTopline: "Online, or in person on request · groups of 4 to 10 or individual · 1 h 15 or 1 h sessions",
-    currencyLabel: "Choose currency",
-    inrLabel: "Show prices in Indian rupees",
-    eurLabel: "Show prices in euros",
     offerLinkLabel: "More details",
     levelFaqLink: "Click here",
     levelFaqText: "Not sure about your level (A1…B2?) or hesitating between several offers?",
@@ -76,9 +69,6 @@ const content = {
   es: {
     pageTitle: "Nuestros cursos",
     headerTopline: "En línea o presencial bajo petición · grupos de 4 a 10 o clases individuales · sesiones de 1 h 15 o 1 h",
-    currencyLabel: "Elegir moneda",
-    inrLabel: "Mostrar precios en rupias indias",
-    eurLabel: "Mostrar precios en euros",
     offerLinkLabel: "Más detalles",
     levelFaqLink: "Haz clic aquí",
     levelFaqText: "¿No estás seguro de tu nivel (A1…B2?) o dudas entre varias ofertas?",
@@ -109,9 +99,7 @@ const content = {
 
 type CatalogOffer = {
   slug: string;
-  category: CourseOffer["category"];
   name: string;
-  prices: { courseType: "individual" | "group"; difficulty: "beginner" | "advanced"; inr: number; eur: number }[];
   highlights: string[];
   image_mime_type: string | null;
   updated_at: string;
@@ -120,7 +108,6 @@ type CatalogOffer = {
 export default function OffersPage() {
   const lang = useSiteLanguage();
   const t = content[lang as keyof typeof content] || content.fr;
-  const currency = useSiteCurrency();
   const [publishedOffers, setPublishedOffers] = useState<CourseOffer[] | null>(null);
 
   useEffect(() => {
@@ -134,59 +121,22 @@ export default function OffersPage() {
     return () => { active = false; };
   }, []);
 
-  const formatOfferPrice = (priceInr: number, priceEur: number): string => {
-    const value = currency === "EUR" ? priceEur : priceInr;
-    const locale = lang === "fr" ? "fr-FR" : lang === "en" ? "en-IN" : "es-ES";
-    return `${new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(value)} / ${lang === "fr" ? "heure" : lang === "en" ? "hour" : "hora"}`;
-  };
-
   const orderedOfferBlocks = lang === "en" ? [...t.offerBlocks].reverse() : t.offerBlocks;
   const catalogOffers: CatalogOffer[] = publishedOffers === null
     ? orderedOfferBlocks.flatMap((block) => block.items.map((offer) => ({
       slug: offer.slug,
-      category: offer.slug.startsWith("groupe-") ? "group" as const : "individual" as const,
       name: offer.name,
-      prices: (() => {
-        const values = [...offer.price.matchAll(/[\d]+(?:[.,][\d]+)?/g)].map((match) => Number(match[0].replace(",", ".")));
-        return (["beginner", "advanced"] as const).map((difficulty) => ({
-          courseType: offer.slug.startsWith("groupe-") ? "group" as const : "individual" as const,
-          difficulty,
-          inr: values[0] ?? 0,
-          eur: values[1] ?? 0,
-        }));
-      })(),
       highlights: offer.highlights,
       image_mime_type: null,
       updated_at: "",
     })))
     : publishedOffers.map((offer) => ({
       slug: offer.slug,
-      category: offer.category,
       name: lang === "fr" ? offer.name_fr : lang === "en" ? offer.name_en || offer.name_fr : offer.name_es || offer.name_fr,
-      prices: (["beginner", "advanced"] as const).flatMap((difficulty) => {
-        const priceFields = difficulty === "beginner"
-          ? { individual: [offer.price_individual_beginner_inr, offer.price_individual_beginner_eur], group: [offer.price_group_beginner_inr, offer.price_group_beginner_eur] }
-          : { individual: [offer.price_individual_advanced_inr, offer.price_individual_advanced_eur], group: [offer.price_group_advanced_inr, offer.price_group_advanced_eur] };
-        return (["individual", "group"] as const).flatMap((courseType) => {
-          if (offer.category !== "individual_group" && offer.category !== courseType) return [];
-          const [inr, eur] = priceFields[courseType];
-          return inr === null || eur === null ? [] : [{ courseType, difficulty, inr, eur }];
-        });
-      }),
       highlights: lang === "fr" ? offer.requirements_fr : lang === "en" && offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
       image_mime_type: offer.image_mime_type,
       updated_at: offer.updated_at,
     }));
-  const categoryOrder: CourseOffer["category"][] = lang === "en" ? ["group", "individual"] : ["individual", "group"];
-  const visibleOfferBlocks = categoryOrder.map((category) => {
-    const categoryPrefix = category === "group" ? "groupe-" : "individuel-";
-    const fallbackBlock = orderedOfferBlocks.find((block) => block.items.some((offer) => offer.slug.startsWith(categoryPrefix)));
-    return {
-      category,
-      title: fallbackBlock?.title ?? category.toUpperCase(),
-      items: catalogOffers.filter((offer) => offer.category === category || offer.category === "individual_group"),
-    };
-  }).filter((block) => block.items.length > 0);
   const headerText = {
     topline: t.headerTopline,
     courses: lang === "fr" ? "Les cours" : lang === "en" ? "Courses" : "Cursos",
@@ -199,42 +149,14 @@ export default function OffersPage() {
       <SiteHeader homepage homepageText={headerText} homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }} />
       <main>
         <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#D6CFC2] pb-5">
+            <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#D6CFC2] pb-5">
             <div>
               <h1 className="mt-2 text-4xl font-light tracking-tight text-[#16203F] sm:text-5xl">{t.pageTitle}</h1>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3" role="group" aria-label={t.currencyLabel}>
-              <div className="inline-flex rounded-full border border-[#D6CFC2] bg-white p-1">
-                <button
-                  type="button"
-                  aria-pressed={currency === "INR"}
-                  aria-label={t.inrLabel}
-                  onClick={() => setSiteCurrency("INR")}
-                  className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${currency === "INR" ? "bg-[#1C2C6B] text-white" : "text-[#555A6B] hover:text-[#16203F]"}`}
-                >
-                  ₹ INR
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={currency === "EUR"}
-                  aria-label={t.eurLabel}
-                  onClick={() => setSiteCurrency("EUR")}
-                  className={`min-h-9 rounded-full px-3 text-xs font-semibold transition ${currency === "EUR" ? "bg-[#1C2C6B] text-white" : "text-[#555A6B] hover:text-[#16203F]"}`}
-                >
-                  € EUR
-                </button>
-              </div>
-            </div>
           </div>
 
-          <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">
-            {visibleOfferBlocks.map((block) => (
-              <section key={block.title} aria-label={block.title}>
-                <div className="border-b border-[#D6CFC2] pb-3">
-                  <h2 className="text-lg font-semibold text-[#16203F]">{block.title}</h2>
-                </div>
-                <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
-                    {block.items.map((offer, offerIndex) => {
+          <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4 sm:mt-14">
+                    {catalogOffers.map((offer, offerIndex) => {
                       const photoLabel = lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso";
                       return (
                         <article key={offer.slug} className="group min-w-0">
@@ -252,9 +174,6 @@ export default function OffersPage() {
                               {photoLabel}
                             </div>
                           )}
-                          <Link href={`/offres/${offer.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#16203F] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">
-                            <h3>{offer.name}</h3>
-                          </Link>
                           <details className="group mt-2 border-y border-[#D6CFC2]">
                             <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
                               {lang === "fr" ? "Contenu du cours" : lang === "en" ? "Course content" : "Contenido del curso"}
@@ -264,18 +183,9 @@ export default function OffersPage() {
                               {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
                             </ul>
                           </details>
-                          <div className="mt-3 space-y-1 text-sm font-medium text-[#16203F]">
-                            {offer.prices.filter((price) => price.courseType === block.category).map((price) => (
-                              <p key={price.difficulty}>{price.difficulty === "beginner" ? "Beginner" : "Advanced"} · {formatOfferPrice(price.inr, price.eur)}</p>
-                            ))}
-                          </div>
-                          <Link href={`/offres/${offer.slug}`} className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">{t.offerLinkLabel}</Link>
                         </article>
                       );
                     })}
-                </div>
-              </section>
-            ))}
           </div>
 
           <div className="mt-12 space-y-3 border-t border-[#D6CFC2] pt-6 text-sm leading-6 text-[#555A6B] sm:mt-16">

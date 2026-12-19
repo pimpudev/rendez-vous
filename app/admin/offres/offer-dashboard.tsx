@@ -490,15 +490,14 @@ export default function OfferDashboard() {
           <fieldset className="space-y-5 border-t border-slate-200 pt-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-800">
-                {editorLanguage === "fr" ? "Nom en français" : "Name in English"}
+                {editorLanguage === "fr" ? "Nom" : "Name"}
                 <input required value={localizedValue("name")} onChange={(event) => updateLocalizedValue("name", event.target.value)} className={fieldClassName} />
               </label>
               {editorLanguage === "en" && <p className="self-end pb-3 text-xs text-slate-500">Le nom français sera conservé. Si vous créez un cours, son nom anglais servira de nom français tant que celui-ci n’est pas saisi.</p>}
             </div>
             <div className="space-y-3 border-t border-slate-200 pt-4">
-              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Sous-titre affiché sous le titre du cours</h3>
               <label className="block text-sm font-semibold text-slate-800">
-                {editorLanguage === "fr" ? "Français" : "English"}
+                Sous-titre
                 <input value={localizedValue("subtitle")} onChange={(event) => updateLocalizedValue("subtitle", event.target.value)} className={fieldClassName} />
               </label>
             </div>

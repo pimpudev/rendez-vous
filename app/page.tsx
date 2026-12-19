@@ -413,19 +413,7 @@ export default function Home() {
       image_mime_type: offer.image_mime_type,
       updated_at: offer.updated_at,
     }));
-  const orderedOfferBlocks = (["group", "individual"] as const).map((category) => ({
-    category,
-    title: t.offerBlocks.find((block) => block.items.some((offer) => offer.slug.startsWith(category === "group" ? "groupe-" : "individuel-")))?.title ?? category.toUpperCase(),
-    items: homeOffers.filter((offer) => offer.category === category || offer.category === "individual_group"),
-  })).filter((block) => block.items.length > 0)
-    .map((block) => ({
-      ...block,
-      items: [...block.items].sort((first, second) => first.price_inr - second.price_inr),
-    }))
-    .sort((first, second) =>
-      Math.min(...first.items.map((offer) => offer.price_inr))
-      - Math.min(...second.items.map((offer) => offer.price_inr)),
-    );
+  const orderedOffers = homeOffers;
   const teamCards = [
     { name: t.teacherName, role: t.teacherRole, description: t.teacherBio[0] },
     { name: home.pendingTeacher, role: home.pendingRole, description: "" },
@@ -498,14 +486,8 @@ export default function Home() {
 
         <section id="programs" className="mx-auto max-w-6xl px-6 py-20 lg:px-8">
           <h2 className="text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">{t.programsTitle}</h2>
-          <div className="mt-10 space-y-12">
-            {orderedOfferBlocks.map((block) => (
-              <section key={block.category} aria-label={block.title}>
-                <div className="border-b border-[#D6CFC2] pb-3">
-                  <h3 className="text-lg font-semibold text-[#16203F]">{block.category === "group" ? home.groupMeta : home.individualMeta}</h3>
-                </div>
-                <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
-                  {block.items.map((offer, index) => (
+          <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+                  {orderedOffers.map((offer, index) => (
                     <article key={offer.slug} className="group min-w-0">
                       {offer.image_mime_type ? (
                         <OfferMedia
@@ -521,9 +503,6 @@ export default function Home() {
                           {home.photoPlaceholder}
                         </div>
                       )}
-                      <Link href={`/offres/${offer.slug}`} className="mt-3 inline-block text-sm font-semibold text-[#16203F] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">
-                        <h4>{offer.name}</h4>
-                      </Link>
                       <details className="group mt-2 border-y border-[#D6CFC2]">
                         <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#16203F] marker:hidden [&::-webkit-details-marker]:hidden">
                           {lang === "fr" ? "Contenu du cours" : "Course content"}
@@ -533,13 +512,8 @@ export default function Home() {
                           {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
                         </ul>
                       </details>
-                      <Link href={`/offres/${offer.slug}`} className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">{t.offerLinkLabel}</Link>
                     </article>
                   ))}
-                </div>
-                {block.category === "group" && <p className="mt-5 border-t border-[#D6CFC2] pt-4 text-sm leading-6 text-[#555A6B]">{home.groupNote}</p>}
-              </section>
-            ))}
           </div>
         </section>
 
