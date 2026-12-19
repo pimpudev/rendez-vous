@@ -91,7 +91,6 @@ export default function PlanningDashboard() {
   const [successMessage, setSuccessMessage] = useState("");
   const [pendingChanges, setPendingChanges] = useState<Record<string, PendingAvailabilityChange>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [calendarDate] = useState(() => new Date());
 
 
   useEffect(() => {
@@ -128,8 +127,6 @@ export default function PlanningDashboard() {
       ...current,
       [slot]: {
         action: currentlyOpen ? "close" : "open",
-        startsOn: "1900-01-01",
-        endsOn: "2100-12-31",
       },
     }));
   }
@@ -148,9 +145,7 @@ export default function PlanningDashboard() {
     const result = await response.json().catch(() => ({})) as { error?: string };
 
     if (!response.ok) {
-      setErrorMessage(result.error?.toLowerCase().includes("overlap")
-        ? "Cette période chevauche un cours déjà réservé. Choisissez d’autres dates."
-        : `Impossible d’enregistrer les modifications : ${result.error ?? "erreur inconnue"}`);
+      setErrorMessage(`Impossible d’enregistrer les modifications : ${result.error ?? "erreur inconnue"}`);
       const planningData = await loadPlanningData();
       if (planningData.error === null) {
         setAvailableSlots(planningData.availableSlots);
@@ -184,7 +179,7 @@ export default function PlanningDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h2 className="text-xl font-bold text-slate-900">Planning hebdomadaire</h2>
-          <p className="mt-2 text-sm text-slate-600">Cette vue affiche uniquement la semaine en cours.</p>
+          <p className="mt-2 text-sm text-slate-600">Chaque créneau ouvert ou fermé est permanent.</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-600" aria-label="Légende du planning">
@@ -197,7 +192,6 @@ export default function PlanningDashboard() {
       <p className="mt-4 text-sm text-slate-600">Clique sur un créneau pour l’ouvrir ou le fermer aux nouvelles demandes.</p>
       <div className="mt-4 overflow-x-auto">
         <AnnualCalendar
-          date={calendarDate}
           availabilityPeriods={availableSlots}
           closures={closures}
           pendingChanges={pendingChanges}

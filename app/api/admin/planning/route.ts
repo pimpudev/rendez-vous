@@ -13,8 +13,8 @@ function failed(error: unknown) {
 
 async function loadPlanning() {
   const [slots, closures, individualCourses, groupCourses, groups] = await Promise.all([
-    db.query("SELECT slot, starts_on, ends_on FROM teacher_availability_slots ORDER BY slot"),
-    db.query("SELECT id, slot, starts_on, ends_on FROM teacher_availability_closures ORDER BY starts_on"),
+    db.query("SELECT slot, NULL::text AS starts_on, NULL::text AS ends_on FROM teacher_availability_slots ORDER BY slot"),
+    db.query("SELECT id, slot, NULL::text AS starts_on, NULL::text AS ends_on FROM teacher_availability_closures WHERE false ORDER BY slot"),
     db.query(`SELECT id, student_email, first_name, last_name, offer, scheduled_slot,
         scheduled_start_date, scheduled_end_date, availability_slots
       FROM student_courses WHERE course_type = 'individual' ORDER BY created_at DESC`),
@@ -58,52 +58,23 @@ export async function POST(request: Request) {
         const change = value as Record<string, unknown>;
         const slot = typeof change.slot === "string" ? change.slot.trim() : "";
         const action = change.action;
-        const startsOn = typeof change.startsOn === "string" ? change.startsOn : "";
-        const endsOn = typeof change.endsOn === "string" ? change.endsOn : "";
-        if (!slot || slot.length > 80 || !startsOn || !endsOn || endsOn < startsOn || (action !== "open" && action !== "close")) {
-          throw new ApiRequestError("Choose a valid slot and date period.", 400);
+        if (!slot || slot.length > 80 || (action !== "open" && action !== "close")) {
+          throw new ApiRequestError("Choose a valid recurring slot.", 400);
         }
 
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [slot]);
-        const availability = await client.query("SELECT starts_on, ends_on FROM teacher_availability_slots WHERE slot = $1 FOR UPDATE", [slot]);
+        const availability = await client.query("SELECT slot FROM teacher_availability_slots WHERE slot = $1 FOR UPDATE", [slot]);
         if (action === "close") {
-          const current = availability.rows[0];
-          if (!current) throw new Error("This slot is not open.");
-          const closeStart = current.starts_on && current.starts_on > startsOn ? current.starts_on : startsOn;
-          const closeEnd = current.ends_on && current.ends_on < endsOn ? current.ends_on : endsOn;
-          if (closeEnd < closeStart) throw new Error("The closure is outside the open period.");
-          await assertScheduleAvailable(client, slot, closeStart, closeEnd, { checkClosures: false });
-          await client.query(
-            "INSERT INTO teacher_availability_closures (slot, starts_on, ends_on) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
-            [slot, closeStart, closeEnd],
-          );
+          if (!availability.rows[0]) throw new Error("This slot is not open.");
+          await client.query("DELETE FROM teacher_availability_slots WHERE slot = $1", [slot]);
         } else {
-          await assertScheduleAvailable(client, slot, startsOn, endsOn, { checkClosures: false });
-          const current = availability.rows[0];
-          if (!current) {
-            await client.query("INSERT INTO teacher_availability_slots (slot, starts_on, ends_on) VALUES ($1,$2,$3)", [slot, startsOn, endsOn]);
-          } else {
-            const openStart = current.starts_on && current.starts_on < startsOn ? current.starts_on : startsOn;
-            const openEnd = current.ends_on && current.ends_on > endsOn ? current.ends_on : endsOn;
-            await client.query("UPDATE teacher_availability_slots SET starts_on = $1, ends_on = $2 WHERE slot = $3", [openStart, openEnd, slot]);
+          if (!availability.rows[0]) {
+            await client.query(
+              "INSERT INTO teacher_availability_slots (slot, starts_on, ends_on) VALUES ($1, NULL, NULL)",
+              [slot],
+            );
           }
-          const overlappingClosures = await client.query(
-            `SELECT id, starts_on, ends_on FROM teacher_availability_closures
-             WHERE slot = $1 AND daterange(starts_on, ends_on, '[]') && daterange($2::date,$3::date,'[]') FOR UPDATE`,
-            [slot, startsOn, endsOn],
-          );
-          for (const closure of overlappingClosures.rows) {
-            if (closure.starts_on < startsOn && closure.ends_on > endsOn) {
-              await client.query("UPDATE teacher_availability_closures SET ends_on = $1::date - 1 WHERE id = $2", [startsOn, closure.id]);
-              await client.query("INSERT INTO teacher_availability_closures (slot, starts_on, ends_on) VALUES ($1,$2::date + 1,$3)", [slot, endsOn, closure.ends_on]);
-            } else if (closure.starts_on < startsOn) {
-              await client.query("UPDATE teacher_availability_closures SET ends_on = $1::date - 1 WHERE id = $2", [startsOn, closure.id]);
-            } else if (closure.ends_on > endsOn) {
-              await client.query("UPDATE teacher_availability_closures SET starts_on = $1::date + 1 WHERE id = $2", [endsOn, closure.id]);
-            } else {
-              await client.query("DELETE FROM teacher_availability_closures WHERE id = $1", [closure.id]);
-            }
-          }
+          await client.query("DELETE FROM teacher_availability_closures WHERE slot = $1", [slot]);
         }
       }
       await client.query("COMMIT");

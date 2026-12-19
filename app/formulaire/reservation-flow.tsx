@@ -347,7 +347,6 @@ export default function ReservationFlow({
       </fieldset>
       <fieldset className="py-7">
         <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">1 - Précisez votre niveau</legend>
-        {activeCourseType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
         <div className="mt-4 flex flex-wrap gap-2">
           {visibleLevels.map((level) => (
             <label key={level.value} className="cursor-pointer">

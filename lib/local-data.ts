@@ -22,8 +22,8 @@ export async function getOpenGroups(offer: string) {
 export async function getOpenAvailability() {
   assertDatabaseConfigured();
   const [slots, closures, individualCourses, scheduledGroups] = await Promise.all([
-    db.query("SELECT slot, starts_on, ends_on FROM teacher_availability_slots ORDER BY slot"),
-    db.query("SELECT slot, starts_on, ends_on FROM teacher_availability_closures"),
+    db.query("SELECT slot, NULL::text AS starts_on, NULL::text AS ends_on FROM teacher_availability_slots ORDER BY slot"),
+    db.query("SELECT slot, NULL::text AS starts_on, NULL::text AS ends_on FROM teacher_availability_closures WHERE false"),
     db.query(`SELECT scheduled_slot, scheduled_start_date, scheduled_end_date
       FROM student_courses WHERE course_type = 'individual' AND scheduled_slot IS NOT NULL`),
     db.query(`SELECT scheduled_slot, schedule_description, starts_on, ends_on
@@ -41,9 +41,7 @@ export async function getOpenAvailability() {
 
   const blockedSlots = new Set<string>();
   for (const closure of closures.rows) {
-    const closureStart = String(closure.starts_on).slice(0, 10);
-    const closureEnd = String(closure.ends_on).slice(0, 10);
-    if (closureStart <= weekEndKey && closureEnd >= weekStartKey) blockedSlots.add(String(closure.slot));
+    blockedSlots.add(String(closure.slot));
   }
   for (const course of individualCourses.rows) {
     const start = course.scheduled_start_date ? String(course.scheduled_start_date).slice(0, 10) : null;

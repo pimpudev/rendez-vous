@@ -1,6 +1,5 @@
 "use client";
 
-import { format, startOfWeek } from "date-fns";
 
 const allWeekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const hourlySlots = Array.from({ length: 10 }, (_, index) => {
@@ -8,9 +7,9 @@ const hourlySlots = Array.from({ length: 10 }, (_, index) => {
   return `${String(start).padStart(2, "0")}:00–${String(start + 1).padStart(2, "0")}:00`;
 });
 
-export type AvailabilityPeriod = { slot: string; starts_on: string | null; ends_on: string | null };
-export type AvailabilityClosure = { id: string; slot: string; starts_on: string; ends_on: string };
-export type PendingAvailabilityChange = { action: "open" | "close"; startsOn: string; endsOn: string };
+export type AvailabilityPeriod = { slot: string };
+export type AvailabilityClosure = { id: string; slot: string };
+export type PendingAvailabilityChange = { action: "open" | "close" };
 export type PlannerIndividualCourse = {
   id: string;
   first_name: string;
@@ -30,28 +29,17 @@ export type PlannerGroup = {
   ends_on: string | null;
 };
 type CalendarProps = {
-  date: Date;
   availabilityPeriods: AvailabilityPeriod[];
   closures: AvailabilityClosure[];
   pendingChanges: Record<string, PendingAvailabilityChange>;
   individualCourses: PlannerIndividualCourse[];
   groups: PlannerGroup[];
   isSaving: boolean;
-  onToggle: (slot: string, currentlyOpen: boolean, date: Date) => void;
+  onToggle: (slot: string, currentlyOpen: boolean) => void;
 };
 
 type ScheduleInfo = { day: string; start: number; end: number };
 type CellState = "individual" | "group" | "open" | "closed";
-
-function weekdayForDate(date: Date) {
-  return allWeekdays[(date.getDay() + 6) % 7];
-}
-
-function dateIsActive(date: Date, startsOn: string | null, endsOn: string | null, allowUnbounded = false) {
-  if (!startsOn || !endsOn) return allowUnbounded && startsOn === null && endsOn === null;
-  const dateValue = format(date, "yyyy-MM-dd");
-  return dateValue >= startsOn && dateValue <= endsOn;
-}
 
 function parseSchedule(schedule: string | null): ScheduleInfo | null {
   if (!schedule) return null;
@@ -75,8 +63,8 @@ function parseSchedule(schedule: string | null): ScheduleInfo | null {
   return { day, start: toMinutes(times[0]), end: toMinutes(times[1]) };
 }
 
-function overlapsSlot(schedule: ScheduleInfo | null, date: Date, time: string) {
-  if (!schedule || schedule.day !== weekdayForDate(date)) return false;
+function overlapsSlot(schedule: ScheduleInfo | null, day: string, time: string) {
+  if (!schedule || schedule.day !== day) return false;
   const [slotStart, slotEnd] = time.split("–").map((value) => {
     const [hour, minute] = value.split(":").map(Number);
     return hour * 60 + minute;
@@ -84,31 +72,25 @@ function overlapsSlot(schedule: ScheduleInfo | null, date: Date, time: string) {
   return slotStart < schedule.end && slotEnd > schedule.start;
 }
 
-function groupUsesSlot(group: PlannerGroup, day: string, time: string, date: Date) {
-  if (!dateIsActive(date, group.starts_on, group.ends_on)) return false;
+function groupUsesSlot(group: PlannerGroup, day: string, time: string) {
   const slot = `${day} ${time}`;
   if (group.scheduled_slot === slot || group.schedule_description === slot) return true;
-  return overlapsSlot(parseSchedule(group.scheduled_slot || group.schedule_description), date, time);
+  return overlapsSlot(parseSchedule(group.scheduled_slot || group.schedule_description), day, time);
 }
 
-function getCellState(date: Date, time: string, props: CalendarProps): CellState {
-  const day = weekdayForDate(date);
+function getCellState(day: string, time: string, props: CalendarProps): CellState {
   const slot = `${day} ${time}`;
-  if (props.individualCourses.some((course) => course.scheduled_slot === slot && dateIsActive(date, course.scheduled_start_date, course.scheduled_end_date))) return "individual";
-  if (props.groups.some((group) => groupUsesSlot(group, day, time, date))) return "group";
+  if (props.individualCourses.some((course) => course.scheduled_slot === slot)) return "individual";
+  if (props.groups.some((group) => groupUsesSlot(group, day, time))) return "group";
   const availability = props.availabilityPeriods.find((item) => item.slot === slot);
-  const dateValue = format(date, "yyyy-MM-dd");
   const pendingChange = props.pendingChanges[slot];
-  if (pendingChange && dateValue >= pendingChange.startsOn && dateValue <= pendingChange.endsOn) {
-    return pendingChange.action === "open" ? "open" : "closed";
-  }
-  if (props.closures.some((closure) => closure.slot === slot && dateValue >= closure.starts_on && dateValue <= closure.ends_on)) return "closed";
-  return availability && dateIsActive(date, availability.starts_on, availability.ends_on, true) ? "open" : "closed";
+  if (pendingChange) return pendingChange.action === "open" ? "open" : "closed";
+  if (props.closures.some((closure) => closure.slot === slot)) return "closed";
+  return availability ? "open" : "closed";
 }
 
 export default function AnnualCalendar(props: CalendarProps) {
   const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
-  const weekStart = startOfWeek(props.date, { weekStartsOn: 1 });
 
   return (
     <div>
@@ -124,12 +106,11 @@ export default function AnnualCalendar(props: CalendarProps) {
               {hourlySlots.map((time, index) => (
                 <tr key={time}>
                   <th scope="row" className="whitespace-nowrap px-2 py-1 text-left font-medium text-slate-600">{index + 10} h</th>
-                  {weekdays.map((weekday, dayIndex) => {
-                    const day = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + dayIndex);
+                  {weekdays.map((weekday) => {
                     const slot = `${weekday} ${time}`;
-                    const state = getCellState(day, time, props);
-                    const individual = props.individualCourses.find((course) => course.scheduled_slot === slot && dateIsActive(day, course.scheduled_start_date, course.scheduled_end_date));
-                    const group = props.groups.find((item) => groupUsesSlot(item, weekday, time, day));
+                    const state = getCellState(weekday, time, props);
+                    const individual = props.individualCourses.find((course) => course.scheduled_slot === slot);
+                    const group = props.groups.find((item) => groupUsesSlot(item, weekday, time));
                     return (
                       <td key={slot} className="p-0">
                         {state === "individual" && individual ? (
@@ -142,7 +123,7 @@ export default function AnnualCalendar(props: CalendarProps) {
                             aria-label={`${state === "open" ? "Fermer" : "Ouvrir"} ${slot}`}
                             aria-pressed={state === "open"}
                             disabled={props.isSaving}
-                            onClick={() => props.onToggle(slot, state === "open", day)}
+                            onClick={() => props.onToggle(slot, state === "open")}
                             className={`h-10 w-full rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${slot in props.pendingChanges ? "ring-2 ring-red-400 ring-offset-1 " : ""}${state === "open" ? "border-emerald-700 bg-emerald-600 text-white" : "border-slate-400 bg-slate-300 text-slate-700 hover:border-slate-500 hover:bg-slate-400"}`}
                           >
                             {state === "open" ? "Ouvert" : "Fermé"}
