@@ -316,34 +316,37 @@ export default function ReservationFlow({
 
   return (
     <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
-      {offerType === "both" && (
-        <fieldset className="border-b border-slate-200 py-6">
-          <legend className="text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Type de cours</legend>
-          <div className="mt-3 inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir le type de cours">
-            <button type="button" aria-pressed={selectedCourseType === "individual"} onClick={() => { setSelectedCourseType("individual"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "individual" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Individuel</button>
-            <button type="button" aria-pressed={selectedCourseType === "group"} onClick={() => { setSelectedCourseType("group"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "group" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Groupe</button>
-          </div>
-        </fieldset>
-      )}
       <fieldset className="border-b border-slate-200 py-6">
-        <legend className="text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Difficulté</legend>
-        <div className="mt-3 inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir la difficulté">
-          {(["beginner", "advanced"] as const).map((level) => (
-            <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => {
-              setSelectedDifficulty(level);
-              setSelectedFrenchLevel("");
-              setUnknownLevel(false);
-              setSelectedGroupId("");
-              setDeclinedGroupIds([]);
-            }} className={`min-h-10 px-4 text-sm font-semibold ${selectedDifficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>
-              {level === "beginner" ? "Beginner" : "Advanced"}
-            </button>
-          ))}
+        <legend className="sr-only">Type de cours et difficulté</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          {offerType === "both" && (
+            <div className="inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir le type de cours">
+              <button type="button" aria-pressed={selectedCourseType === "individual"} onClick={() => { setSelectedCourseType("individual"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "individual" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Individuel</button>
+              <button type="button" aria-pressed={selectedCourseType === "group"} onClick={() => { setSelectedCourseType("group"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "group" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Groupe</button>
+            </div>
+          )}
+          <div className="inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir la difficulté">
+            {(["beginner", "advanced"] as const).map((level) => (
+              <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => {
+                setSelectedDifficulty(level);
+                setSelectedFrenchLevel("");
+                setUnknownLevel(false);
+                setSelectedGroupId("");
+                setDeclinedGroupIds([]);
+              }} className={`min-h-10 px-4 text-sm font-semibold ${selectedDifficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>
+                {level === "beginner" ? "Beginner" : "Advanced"}
+              </button>
+            ))}
+          </div>
+          {currentPrice !== null && (
+            <div className="min-h-12 inline-flex items-center border border-[#D9DCE5] bg-white px-4 text-sm font-semibold text-[#1C2C6B]">
+              {new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(currentPrice)} / heure
+            </div>
+          )}
         </div>
-        {currentPrice !== null && <p className="mt-3 text-sm font-semibold text-[#16203F]">Tarif sélectionné : {new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(currentPrice)} / heure</p>}
       </fieldset>
       <fieldset className="py-7">
-        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">{activeCourseType === "individual" ? "1 · Mon niveau" : "1 · Votre groupe de niveau"}</legend>
+        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">1 - Précisez votre niveau</legend>
         {activeCourseType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
         <div className="mt-4 flex flex-wrap gap-2">
           {visibleLevels.map((level) => (
@@ -429,8 +432,8 @@ export default function ReservationFlow({
           selectedSlots={selectedAvailabilitySlots}
           helpText={activeCourseType === "group"
             ? "Pour une demande de création de groupe, choisissez uniquement parmi les créneaux ouverts dans le planning."
-            : "Vous pouvez sélectionner autant de jours / heures que vous souhaitez."}
-          legendText="2 · Vos disponibilités"
+            : "Vous pouvez sélectionner autant d’heures que vous souhaitez."}
+          legendText="2 - Indiquez vos disponibilités"
           showLegend={true}
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />

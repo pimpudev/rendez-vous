@@ -1,8 +1,6 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { LanguageSelector } from "../site-language";
 import ReservationForm, { type OfferType } from "./reservation-flow";
-import { auth } from "../../lib/auth";
 import { listCourseOffers } from "../../lib/course-offers-server";
 import type { OfferPriceMatrix } from "../../lib/course-offers";
 
@@ -26,26 +24,6 @@ export default async function ReservationPage({
     ? selectedPublishedOffer?.min_people ?? 4
     : 4;
   const offerPrices: OfferPriceMatrix | null = selectedPublishedOffer ?? null;
-
-  let userName = "";
-  if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
-    try {
-      const headersList = await headers();
-      const session = await Promise.resolve().then(() =>
-        auth.api.getSession({ headers: headersList })
-      ).catch(() => null);
-      
-      if (session?.user) {
-        userName = session.user.name?.trim() ?? "";
-      }
-    } catch (error) {
-      // Session retrieval failed, userName stays empty
-    }
-  }
-
-  const greeting = userName 
-    ? `${userName}, vous êtes juste à quelques clics de prendre Rendez-Vous.`
-    : "Vous êtes juste à quelques clics de prendre Rendez-Vous.";
 
   const offerCategory = offerType === "individual" ? "individuel" : offerType === "group" ? "groupe" : "individuel ou groupe";
 
@@ -74,9 +52,8 @@ export default async function ReservationPage({
 
         <section className="mt-6">
           <h1 className="text-3xl font-light text-[#16203F] sm:text-4xl">
-            Réserver {selectedOffer || "ce cours"} {offerType === "both" ? "en individuel ou en groupe" : `en ${offerCategory}`}
+            Réservation pour le cours {selectedOffer || "ce cours"}
           </h1>
-          <p className="mt-3 text-sm text-[#747C90]">{greeting}</p>
         </section>
 
         <div className="mt-8">
