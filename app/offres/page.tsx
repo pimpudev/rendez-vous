@@ -133,7 +133,7 @@ export default function OffersPage() {
     : publishedOffers.map((offer) => ({
       slug: offer.slug,
       name: lang === "fr" ? offer.name_fr : lang === "en" ? offer.name_en || offer.name_fr : offer.name_es || offer.name_fr,
-      highlights: lang === "fr" ? offer.requirements_fr : lang === "en" && offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
+      highlights: lang === "fr" ? offer.detail_points_fr : lang === "en" && offer.detail_points_en.length > 0 ? offer.detail_points_en : offer.detail_points_fr,
       image_mime_type: offer.image_mime_type,
       updated_at: offer.updated_at,
     }));

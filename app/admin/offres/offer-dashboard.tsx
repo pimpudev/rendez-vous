@@ -10,7 +10,7 @@ import OfferMedia from "../../offer-media";
 
 type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type OfferEditorLanguage = "fr" | "en";
-type LocalizedOfferField = "name" | "subtitle" | "description" | "requirements" | "detail_points" | "thoughts" | "final_question";
+type LocalizedOfferField = "name" | "subtitle" | "description" | "detail_points" | "thoughts" | "final_question";
 type LocalizedOfferFormKey = `${LocalizedOfferField}_${OfferEditorLanguage}`;
 const offerPriceRows = [
   { type: "individual", difficulty: "beginner", label: "Individuel · Beginner", inr: "price_individual_beginner_inr", eur: "price_individual_beginner_eur" },
@@ -31,9 +31,6 @@ type OfferForm = {
   description_en: string;
   description_es: string;
   min_people: string;
-  requirements_fr: string;
-  requirements_en: string;
-  requirements_es: string;
   detail_points_fr: string;
   detail_points_en: string;
   detail_points_es: string;
@@ -69,9 +66,6 @@ const emptyForm: OfferForm = {
   price_group_advanced_inr: "",
   price_group_advanced_eur: "",
   min_people: "4",
-  requirements_fr: "",
-  requirements_en: "",
-  requirements_es: "",
   detail_points_fr: "",
   detail_points_en: "",
   detail_points_es: "",
@@ -139,9 +133,6 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     price_group_advanced_inr: offer.price_group_advanced_inr === null ? "" : String(offer.price_group_advanced_inr),
     price_group_advanced_eur: offer.price_group_advanced_eur === null ? "" : String(offer.price_group_advanced_eur),
     min_people: String(offer.min_people ?? 4),
-    requirements_fr: offer.requirements_fr.join("\n"),
-    requirements_en: offer.requirements_en.join("\n"),
-    requirements_es: offer.requirements_es.join("\n"),
     detail_points_fr: offer.detail_points_fr.join("\n"),
     detail_points_en: offer.detail_points_en.join("\n"),
     detail_points_es: offer.detail_points_es.join("\n"),
@@ -303,9 +294,9 @@ export default function OfferDashboard() {
       price_inr: basePriceInr,
       price_eur: basePriceEur,
       min_people: form.category !== "individual" ? Number(form.min_people) : 4,
-      requirements_fr: form.requirements_fr.split("\n").map((point) => point.trim()).filter(Boolean),
-      requirements_en: form.requirements_en.split("\n").map((point) => point.trim()).filter(Boolean),
-      requirements_es: form.requirements_es.split("\n").map((point) => point.trim()).filter(Boolean),
+      requirements_fr: editingOffer?.requirements_fr ?? [],
+      requirements_en: editingOffer?.requirements_en ?? [],
+      requirements_es: editingOffer?.requirements_es ?? [],
       detail_points_fr: form.detail_points_fr.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_en: form.detail_points_en.split("\n").map((point) => point.trim()).filter(Boolean),
       detail_points_es: form.detail_points_es.split("\n").map((point) => point.trim()).filter(Boolean),
@@ -526,15 +517,6 @@ export default function OfferDashboard() {
                 <span className="mt-1 block text-xs font-normal text-slate-500">Le groupe pourra être créé lorsque ce nombre de demandes de son niveau sera atteint.</span>
               </label>
             )}
-          </fieldset>
-
-          <fieldset className="space-y-4 border-t-2 border-red-300 pt-6">
-            <legend className="px-1 text-xl font-black text-red-700">Page d&apos;accueil</legend>
-            <p className="border-l-4 border-slate-300 py-1 pl-3 text-sm font-bold text-slate-800">Liste à puces - un élément par ligne</p>
-            <label className="block text-sm font-semibold text-slate-800">
-              {editorLanguage === "fr" ? "Français" : "English"}
-              <textarea value={localizedValue("requirements")} onChange={(event) => updateLocalizedValue("requirements", event.target.value)} placeholder={editorLanguage === "fr" ? "Conversation détendue&#10;Focus sur la prononciation et l’aisance orale" : undefined} className={textareaClassName} />
-            </label>
           </fieldset>
 
           <fieldset className="space-y-4 border-t-2 border-slate-400 pt-6">

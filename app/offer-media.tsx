@@ -8,6 +8,16 @@ import { decompressFrames, parseGIF, type ParsedFrame } from "gifuct-js";
 type DecodedGif = { frames: ImageData[]; delays: number[]; width: number; height: number };
 const decodedGifCache = new Map<string, Promise<DecodedGif>>();
 
+function frameAtElapsedTime(gif: DecodedGif, elapsed: number) {
+  const totalDuration = gif.delays.reduce((total, delay) => total + delay, 0);
+  let remaining = totalDuration > 0 ? elapsed % totalDuration : 0;
+  for (let index = 0; index < gif.delays.length; index += 1) {
+    if (remaining < gif.delays[index]) return index;
+    remaining -= gif.delays[index];
+  }
+  return Math.max(0, gif.frames.length - 1);
+}
+
 function loadDecodedGif(src: string) {
   const cached = decodedGifCache.get(src);
   if (cached) return cached;
@@ -79,26 +89,53 @@ export default function OfferMedia({ src, alt, imageType, className, sizes, href
   const [decodeFailed, setDecodeFailed] = useState(false);
   const frameIndexRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const hoverStartedAtRef = useRef<number | null>(null);
+  const hoveringRef = useRef(false);
+  const reverseAfterCycleRef = useRef(false);
+  const playbackDirectionRef = useRef<1 | -1>(1);
   const isGif = imageType === "image/gif";
   const posterSrc = `${src}${src.includes("?") ? "&" : "?"}still=1`;
 
   useEffect(() => {
-    if (!isGif || !hovering) return;
+    frameIndexRef.current = null;
+    hoverStartedAtRef.current = null;
+    setDecodedGif(null);
+    setFrameIndex(null);
+    if (!isGif) return;
     let active = true;
-    void loadDecodedGif(src)
+    const preload = () => void loadDecodedGif(src)
       .then((result) => {
         if (!active) return;
         setDecodedGif(result);
-        if (frameIndexRef.current === null) {
-          frameIndexRef.current = 0;
-          setFrameIndex(0);
+        if (hoverStartedAtRef.current !== null && frameIndexRef.current === null) {
+          const currentFrame = frameAtElapsedTime(result, performance.now() - hoverStartedAtRef.current);
+          hoverStartedAtRef.current = null;
+          frameIndexRef.current = currentFrame;
+          setFrameIndex(currentFrame);
         }
       })
       .catch(() => {
         if (active) setDecodeFailed(true);
       });
-    return () => { active = false; };
-  }, [hovering, isGif, src]);
+
+    const container = containerRef.current;
+    if (!container || !("IntersectionObserver" in window)) {
+      preload();
+      return () => { active = false; };
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        preload();
+      }
+    }, { rootMargin: "250px" });
+    observer.observe(container);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [isGif, src]);
 
   useEffect(() => {
     if (!decodedGif || frameIndexRef.current === null) return;
@@ -106,17 +143,29 @@ export default function OfferMedia({ src, alt, imageType, className, sizes, href
     let timer: ReturnType<typeof setTimeout>;
     let currentFrame = frameIndexRef.current;
     const advance = () => {
-      const direction = hovering ? 1 : -1;
-      let nextFrame = currentFrame + direction;
-      if (hovering && nextFrame >= decodedGif.frames.length) nextFrame = 0;
-      if (!hovering && nextFrame < 0) {
-        frameIndexRef.current = null;
-        setFrameIndex(null);
-        return;
-      }
       timer = setTimeout(() => {
         if (!active) return;
-        currentFrame = nextFrame;
+        if (playbackDirectionRef.current === 1) {
+          if (currentFrame >= decodedGif.frames.length - 1) {
+            if (reverseAfterCycleRef.current || !hoveringRef.current) {
+              playbackDirectionRef.current = -1;
+              reverseAfterCycleRef.current = false;
+              currentFrame = Math.max(0, currentFrame - 1);
+            } else {
+              currentFrame = 0;
+            }
+          } else {
+            currentFrame += 1;
+          }
+        } else if (currentFrame <= 0) {
+          frameIndexRef.current = null;
+          hoverStartedAtRef.current = null;
+          playbackDirectionRef.current = 1;
+          setFrameIndex(null);
+          return;
+        } else {
+          currentFrame -= 1;
+        }
         frameIndexRef.current = currentFrame;
         setFrameIndex(currentFrame);
         advance();
@@ -128,6 +177,26 @@ export default function OfferMedia({ src, alt, imageType, className, sizes, href
       clearTimeout(timer);
     };
   }, [decodedGif, hovering]);
+
+  function handleMouseEnter() {
+    hoveringRef.current = true;
+    reverseAfterCycleRef.current = false;
+    playbackDirectionRef.current = 1;
+    hoverStartedAtRef.current = performance.now();
+    setDecodeFailed(false);
+    if (decodedGif && frameIndexRef.current === null) {
+      frameIndexRef.current = 0;
+      setFrameIndex(0);
+    }
+    setHovering(true);
+  }
+
+  function handleMouseLeave() {
+    hoveringRef.current = false;
+    if (frameIndexRef.current !== null) reverseAfterCycleRef.current = true;
+    setHovering(false);
+    if (frameIndexRef.current === null && decodedGif) hoverStartedAtRef.current = null;
+  }
 
   useEffect(() => {
     if (!canvasRef.current || !decodedGif || frameIndex === null) return;
@@ -141,10 +210,11 @@ export default function OfferMedia({ src, alt, imageType, className, sizes, href
 
   const media = (
     <div
+      ref={containerRef}
       role="img"
       aria-label={alt}
-      onMouseEnter={() => { setDecodeFailed(false); setHovering(true); }}
-      onMouseLeave={() => setHovering(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className={`relative overflow-hidden ${className}`}
     >
       {(!isGif || frameIndex === null || !decodedGif || decodeFailed) && (

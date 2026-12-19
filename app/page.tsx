@@ -406,8 +406,8 @@ export default function Home() {
       category: offer.category,
       name: lang === "fr" ? offer.name_fr : offer.name_en || offer.name_fr,
       highlights: lang === "fr"
-        ? offer.requirements_fr
-        : offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
+        ? offer.detail_points_fr
+        : offer.detail_points_en.length > 0 ? offer.detail_points_en : offer.detail_points_fr,
       price_inr: offer.price_inr,
       price_eur: offer.price_eur,
       image_mime_type: offer.image_mime_type,
