@@ -317,11 +317,31 @@ export default function GroupsDashboard() {
     setIsSaving(false);
   }
 
-  async function setRequestStatus(request: GroupRequest, status: "enrolled" | "finished" | "canceled", paid = false) {
+  async function cancelRequest(request: GroupRequest) {
     if (isSaving) return;
-    const message = status === "canceled"
-      ? `Annuler la demande de ${request.first_name} ${request.last_name} ?`
-      : status === "finished"
+    if (!confirmAdminAction(`Annuler radicalement la demande de ${request.first_name} ${request.last_name} ?`)) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "cancel-request", reservationId: request.id }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible d’annuler la demande : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage("La demande a été annulée et supprimée.");
+      setRequests((current) => current.filter((item) => item.id !== request.id));
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function setRequestStatus(request: GroupRequest, status: "enrolled" | "finished", paid = false) {
+    if (isSaving) return;
+    const message = status === "finished"
         ? `Finaliser la demande de ${request.first_name} ${request.last_name} ?`
         : `Valider le paiement de ${request.first_name} ${request.last_name} ?`;
     if (!confirmAdminAction(message)) return;
@@ -337,14 +357,14 @@ export default function GroupsDashboard() {
     if (!response.ok) {
       setErrorMessage(`Impossible de modifier la demande : ${result.error ?? "erreur inconnue"}`);
     } else {
-      const message = status === "canceled" ? "La demande a été annulée." : status === "finished" ? "La demande est finalisée." : "Le paiement a été confirmé.";
+      const message = status === "finished" ? "La demande est finalisée." : "Le paiement a été confirmé.";
       setSuccessMessage(message);
       setRequests((current) => current.map((item) => item.id === request.id
         ? {
             ...item,
             student_status: status,
             payment_status: status === "finished" || status === "enrolled" ? "paid" : "pending",
-            selected_group_id: status === "canceled" ? null : item.selected_group_id,
+            selected_group_id: item.selected_group_id,
           }
         : item));
       await refreshData();
@@ -645,7 +665,7 @@ export default function GroupsDashboard() {
                     <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:opacity-50">Finaliser</button>
                   )}
                   {request.student_status !== "finished" && request.student_status !== "canceled" && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="text-xs font-bold underline underline-offset-2 disabled:opacity-50" style={{ color: "#dc2626", textDecorationColor: "#dc2626" }}>Annuler</button>
+                    <button type="button" disabled={isSaving} onClick={() => void cancelRequest(request)} className="text-xs font-bold underline underline-offset-2 disabled:opacity-50" style={{ color: "#dc2626", textDecorationColor: "#dc2626" }}>Annuler</button>
                   )}
                   {request.registration_type === 3 && request.student_status === "waitlist" && (() => {
                     const candidateGroups = getRequestGroups(request);

@@ -138,6 +138,36 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, status: "payment_pending" });
     }
 
+    if (body.action === "cancel-request") {
+      if (typeof body.reservationId !== "string") {
+        return NextResponse.json({ error: "Invalid reservation." }, { status: 400 });
+      }
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const reservationResult = await client.query(
+          "SELECT id, email, selected_group_id FROM reservations WHERE id = $1 AND is_demo = false FOR UPDATE",
+          [body.reservationId],
+        );
+        const reservation = reservationResult.rows[0];
+        if (!reservation) throw new ApiRequestError("Request not found.", 404);
+
+        await client.query(
+          "DELETE FROM course_group_members WHERE source_registration_id = $1 OR (group_id = $2 AND lower(btrim(student_email)) = lower(btrim($3)))",
+          [body.reservationId, reservation.selected_group_id, reservation.email],
+        );
+        await client.query("DELETE FROM student_courses WHERE source_registration_id = $1", [body.reservationId]);
+        await client.query("DELETE FROM reservations WHERE id = $1", [body.reservationId]);
+        await client.query("COMMIT");
+        return NextResponse.json({ ok: true, deleted: true });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
     if (body.action === "request-status") {
       if (typeof body.reservationId !== "string" || !["enrolled", "finished", "canceled"].includes(String(body.status))) {
         return NextResponse.json({ error: "Invalid request status." }, { status: 400 });
