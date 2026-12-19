@@ -12,7 +12,7 @@ import OfferMedia from "../../offer-media";
 
 const legacyOffers = {
   "individuel-professionnel": {
-    category: "INDIVIDUEL",
+    category: "individual",
     name: "Sur Mesure",
     priceInr: 3000,
     priceEur: 30,
@@ -20,7 +20,7 @@ const legacyOffers = {
     limits: ["Parcours unique créé pour l’étudiant", "Accompagnement vers un objectif personnel ou professionnel personnalisé"],
   },
   "individuel-delf-dalf": {
-    category: "INDIVIDUEL",
+    category: "individual",
     name: "Académique",
     priceInr: 2500,
     priceEur: 25,
@@ -28,7 +28,7 @@ const legacyOffers = {
     limits: ["DELF DALF", "TCF", "TEF"],
   },
   "individuel-cours-libre": {
-    category: "INDIVIDUEL",
+    category: "individual",
     name: "C’est la vie",
     priceInr: 2500,
     priceEur: 25,
@@ -36,7 +36,7 @@ const legacyOffers = {
     limits: ["Grammaire", "Sujets d’actualité", "Débat"],
   },
   "individuel-conversation": {
-    category: "INDIVIDUEL",
+    category: "individual",
     name: "BlaBlaBla",
     priceInr: 2000,
     priceEur: 20,
@@ -44,7 +44,7 @@ const legacyOffers = {
     limits: ["Focus sur la prononciation et l’aisance orale"],
   },
   "groupe-delf-a1-a2-b1": {
-    category: "GROUPE",
+    category: "group",
     name: "Académique",
     priceInr: 1000,
     priceEur: 10,
@@ -52,7 +52,7 @@ const legacyOffers = {
     limits: ["DELF A1 – A2 - B1"],
   },
   "groupe-delf-b2-dalf-c1-c2": {
-    category: "GROUPE",
+    category: "group",
     name: "Académique Avancé",
     priceInr: 1500,
     priceEur: 15,
@@ -60,7 +60,7 @@ const legacyOffers = {
     limits: ["DELF B2", "DALF C1 – C2", "TCF", "TEF"],
   },
   "groupe-cours-libre": {
-    category: "GROUPE",
+    category: "group",
     name: "C’est la vie",
     priceInr: 1000,
     priceEur: 10,
@@ -68,7 +68,7 @@ const legacyOffers = {
     limits: ["Grammaire", "Sujets d’actualité", "Débat"],
   },
   "groupe-conversation": {
-    category: "GROUPE",
+    category: "group",
     name: "BlaBlaBla",
     priceInr: 500,
     priceEur: 5,
@@ -91,7 +91,7 @@ export default async function OfferPage({
     ? legacyOffer
     : publishedOffer
       ? {
-        category: publishedOffer.category === "individual" ? "INDIVIDUEL" : "GROUPE",
+        category: publishedOffer.category,
         name: publishedOffer.name_fr,
         description: publishedOffer.description_fr,
         priceInr: publishedOffer.price_inr,
@@ -123,8 +123,27 @@ export default async function OfferPage({
   if (!offer) {
     notFound();
   }
-  const minimumPeople = offer.category === "GROUPE" ? publishedOffer?.min_people ?? 4 : undefined;
-  const reservationUrl = `/formulaire?offre=${encodeURIComponent(offer.name)}&type=${offer.category === "INDIVIDUEL" ? "individual" : "group"}`;
+  const offerPrices = publishedOffer ?? {
+    price_individual_beginner_inr: offer.category === "group" ? null : offer.priceInr,
+    price_individual_beginner_eur: offer.category === "group" ? null : offer.priceEur,
+    price_individual_advanced_inr: offer.category === "group" ? null : offer.priceInr,
+    price_individual_advanced_eur: offer.category === "group" ? null : offer.priceEur,
+    price_group_beginner_inr: offer.category === "individual" ? null : offer.priceInr,
+    price_group_beginner_eur: offer.category === "individual" ? null : offer.priceEur,
+    price_group_advanced_inr: offer.category === "individual" ? null : offer.priceInr,
+    price_group_advanced_eur: offer.category === "individual" ? null : offer.priceEur,
+  };
+  const minimumPeople = offer.category !== "individual" ? publishedOffer?.min_people ?? 4 : undefined;
+  const courseTypeLabel = offer.category === "individual" ? "En individuel" : offer.category === "group" ? "En groupe" : "En individuel ou en groupe";
+  const commonPoints = offer.category === "individual"
+    ? commonContent.individual
+    : offer.category === "group"
+      ? commonContent.group
+      : {
+        fr: [...new Set([...commonContent.individual.fr, ...commonContent.group.fr])],
+        en: [...new Set([...commonContent.individual.en, ...commonContent.group.en])],
+        es: [...new Set([...commonContent.individual.es, ...commonContent.group.es])],
+      };
 
   let isAuthenticated = false;
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
@@ -169,10 +188,10 @@ export default async function OfferPage({
           <div className="min-w-0 md:pt-2">
             <nav aria-label="Fil d’Ariane" className="text-sm text-[#747C90]">
               <Link href="/offres" className="hover:text-[#1C2C6B]">Les cours</Link>
-              {" / "}{offer.category === "INDIVIDUEL" ? "En individuel" : "En groupe"}{" / "}{offer.name}
+              {" / "}{courseTypeLabel}{" / "}{offer.name}
             </nav>
             <p className="mt-10 text-xs font-bold uppercase tracking-[0.15em] text-[#1C2C6B]">
-              {offer.category === "INDIVIDUEL" ? "En individuel" : "En groupe"}
+              {courseTypeLabel}
             </p>
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
             <OfferDescription descriptions={descriptions} subtitle={subtitle} minimumPeople={minimumPeople} />
@@ -189,20 +208,14 @@ export default async function OfferPage({
         <OfferBottomDetails
           name={offer.name}
           points={detailPoints}
-          commonPoints={offer.category === "INDIVIDUEL" ? commonContent.individual : commonContent.group}
+          commonPoints={commonPoints}
         />
 
         <section className="mt-8 bg-[#1C2C6B] px-6 py-10 text-white sm:px-12 sm:py-12">
           <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>
           <div className="mt-6">
-            <OfferPriceSelector priceInr={offer.priceInr} priceEur={offer.priceEur} />
+            <OfferPriceSelector category={offer.category} prices={offerPrices} offerName={offer.name} isAuthenticated={isAuthenticated} />
           </div>
-          <Link
-            href={isAuthenticated ? reservationUrl : `/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}`}
-            className="mt-6 inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55]"
-          >
-            {isAuthenticated ? "Réserver ce cours" : "Se connecter"}
-          </Link>
         </section>
       </div>
     </main>

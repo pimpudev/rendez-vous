@@ -1,23 +1,31 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { LanguageSelector } from "../site-language";
-import ReservationForm from "./reservation-flow";
+import ReservationForm, { type OfferType } from "./reservation-flow";
 import { auth } from "../../lib/auth";
 import { listCourseOffers } from "../../lib/course-offers-server";
+import type { OfferPriceMatrix } from "../../lib/course-offers";
 
 export default async function ReservationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ offre?: string | string[]; type?: string | string[] }>;
+  searchParams: Promise<{ offre?: string | string[]; type?: string | string[]; difficulty?: string | string[] }>;
 }) {
-  const { offre, type } = await searchParams;
+  const { offre, type, difficulty } = await searchParams;
   const selectedOffer = Array.isArray(offre) ? (offre[0] ?? "") : (offre ?? "");
   const offerTypeValue = Array.isArray(type) ? type[0] : type;
-  const offerType = offerTypeValue === "group" ? "group" : "individual";
-  const offers = offerType === "group" ? await listCourseOffers() : null;
-  const minimumPeople = offerType === "group"
-    ? offers?.find((offer) => offer.category === "group" && offer.name_fr === selectedOffer)?.min_people ?? 4
+  const allOffers = selectedOffer ? await listCourseOffers() : null;
+  const selectedPublishedOffer = allOffers?.find((offer) => offer.name_fr === selectedOffer);
+  const offerType: OfferType = selectedPublishedOffer?.category === "individual_group"
+    ? "both"
+    : selectedPublishedOffer?.category ?? (offerTypeValue === "group" ? "group" : "individual");
+  const initialCourseType = offerType === "group" ? "group" : offerType === "individual" ? "individual" : offerTypeValue === "group" ? "group" : "individual";
+  const difficultyValue = Array.isArray(difficulty) ? difficulty[0] : difficulty;
+  const offerDifficulty = difficultyValue === "advanced" ? "advanced" : "beginner";
+  const minimumPeople = offerType !== "individual"
+    ? selectedPublishedOffer?.min_people ?? 4
     : 4;
+  const offerPrices: OfferPriceMatrix | null = selectedPublishedOffer ?? null;
 
   let userName = "";
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
@@ -39,7 +47,7 @@ export default async function ReservationPage({
     ? `${userName}, vous êtes juste à quelques clics de prendre Rendez-Vous.`
     : "Vous êtes juste à quelques clics de prendre Rendez-Vous.";
 
-  const offerCategory = offerType === "individual" ? "individuel" : "groupe";
+  const offerCategory = offerType === "individual" ? "individuel" : offerType === "group" ? "groupe" : "individuel ou groupe";
 
   return (
     <main className="min-h-screen bg-[#F3F4F6] text-[#16203F]">
@@ -59,20 +67,20 @@ export default async function ReservationPage({
         <nav aria-label="Fil d’Ariane" className="text-xs text-[#747C90]">
           <Link href="/offres" className="hover:text-[#1C2C6B]">Cours</Link>
           <span> / </span>
-          {selectedOffer || (offerType === "individual" ? "Cours individuel" : "Cours groupe")}
+          {selectedOffer || (offerType === "group" ? "Cours groupe" : "Cours individuel")}
           <span> / </span>
-          {offerCategory === "groupe" ? "500 € par heure" : "Cours individuel"}
+          {offerType === "both" ? "Choisir le type de cours" : offerCategory === "groupe" ? "500 € par heure" : "Cours individuel"}
         </nav>
 
         <section className="mt-6">
           <h1 className="text-3xl font-light text-[#16203F] sm:text-4xl">
-            Réserver {selectedOffer || (offerType === "individual" ? "ce cours" : "ce cours")} en {offerCategory}
+            Réserver {selectedOffer || "ce cours"} {offerType === "both" ? "en individuel ou en groupe" : `en ${offerCategory}`}
           </h1>
           <p className="mt-3 text-sm text-[#747C90]">{greeting}</p>
         </section>
 
         <div className="mt-8">
-          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} minimumPeople={minimumPeople} />
+          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} initialCourseType={initialCourseType} offerDifficulty={offerDifficulty} offerPrices={offerPrices} minimumPeople={minimumPeople} />
         </div>
       </div>
     </main>

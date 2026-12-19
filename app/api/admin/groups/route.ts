@@ -18,8 +18,8 @@ export async function GET() {
     assertDatabaseConfigured();
     const [groups, offers, reservations, courses, members] = await Promise.all([
       db.query("SELECT * FROM course_groups ORDER BY created_at DESC"),
-      db.query("SELECT id, slug, name_fr, min_people FROM course_offers WHERE category = 'group' AND is_active = true ORDER BY name_fr"),
-      db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, comment,
+      db.query("SELECT id, slug, name_fr, min_people FROM course_offers WHERE category IN ('group', 'individual_group') AND is_active = true ORDER BY name_fr"),
+      db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, offer_difficulty, comment,
           offer_details, availability_slots, student_status, payment_status, selected_group_id, created_at
         FROM reservations WHERE is_demo = false ORDER BY created_at DESC`),
       db.query(`SELECT id, student_email, first_name, last_name, course_type, offer, offer_details,
@@ -314,7 +314,7 @@ export async function POST(request: Request) {
       const client = await db.connect();
       try {
         await client.query("BEGIN");
-        const offerResult = await client.query("SELECT id FROM course_offers WHERE category = 'group' AND name_fr = $1 AND is_active = true", [offer]);
+        const offerResult = await client.query("SELECT id FROM course_offers WHERE category IN ('group', 'individual_group') AND name_fr = $1 AND is_active = true", [offer]);
         if (!offerResult.rowCount) throw new ApiRequestError("Choose an active group offer.", 400);
         await assertScheduleAvailable(client, slot, startsOn, endsOn);
         const result = await client.query(

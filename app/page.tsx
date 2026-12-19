@@ -341,7 +341,7 @@ const offerCopy = {
 
 type HomeOffer = {
   slug: string;
-  category: "individual" | "group";
+  category: CourseOffer["category"];
   name: string;
   highlights: string[];
   price_inr: number;
@@ -416,7 +416,7 @@ export default function Home() {
   const orderedOfferBlocks = (["group", "individual"] as const).map((category) => ({
     category,
     title: t.offerBlocks.find((block) => block.items.some((offer) => offer.slug.startsWith(category === "group" ? "groupe-" : "individuel-")))?.title ?? category.toUpperCase(),
-    items: homeOffers.filter((offer) => offer.category === category),
+    items: homeOffers.filter((offer) => offer.category === category || offer.category === "individual_group"),
   })).filter((block) => block.items.length > 0)
     .map((block) => ({
       ...block,

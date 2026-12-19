@@ -38,6 +38,7 @@ export async function submitReservation(input: unknown) {
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const level = typeof payload.french_level === "string" ? payload.french_level.trim() : "";
   const offer = typeof payload.offer === "string" ? payload.offer.trim() : "";
+  const offerDifficulty = payload.offer_difficulty === undefined ? "beginner" : payload.offer_difficulty;
   const comment = typeof payload.comment === "string" ? payload.comment.trim() : "";
   const registrationType = payload.registration_type;
   const selectedGroupId = typeof payload.selected_group_id === "string" ? payload.selected_group_id : null;
@@ -52,6 +53,9 @@ export async function submitReservation(input: unknown) {
     throw new ReservationInputError("Un ou plusieurs champs dépassent la longueur autorisée.");
   }
   if (!validLevels.has(level)) throw new ReservationInputError("Choisissez un niveau de français valide.");
+  if (offerDifficulty !== "beginner" && offerDifficulty !== "advanced") {
+    throw new ReservationInputError("Choisissez une difficulté valide.");
+  }
   if (registrationType !== 1 && registrationType !== 2 && registrationType !== 3) {
     throw new ReservationInputError("Type de réservation invalide.");
   }
@@ -89,10 +93,10 @@ export async function submitReservation(input: unknown) {
   try {
     await client.query("BEGIN");
 
-    const expectedCategory = registrationType === 1 ? "individual" : "group";
+    const expectedCategories = registrationType === 1 ? ["individual", "individual_group"] : ["group", "individual_group"];
     const offerResult = await client.query(
-      "SELECT 1 FROM course_offers WHERE name_fr = $1 AND category = $2 AND is_active = true LIMIT 1",
-      [offer, expectedCategory],
+      "SELECT 1 FROM course_offers WHERE name_fr = $1 AND category = ANY($2::text[]) AND is_active = true LIMIT 1",
+      [offer, expectedCategories],
     );
     if (offerResult.rowCount === 0) throw new ReservationInputError("Ce cours n’est plus disponible.");
 
@@ -123,11 +127,11 @@ export async function submitReservation(input: unknown) {
     const { rows } = await client.query(
       `INSERT INTO reservations (
         first_name, last_name, email, french_level, french_levels, offer, interests,
-        offer_details, availability_slots, registration_type, course_type,
+        offer_difficulty, offer_details, availability_slots, registration_type, course_type,
         student_status, selected_group_id, comment
-      ) VALUES ($1, $2, $3, $4, ARRAY[$4]::text[], $5, $5, $6, $7, $8, $9, $10, $11, $12)
+      ) VALUES ($1, $2, $3, $4, ARRAY[$4]::text[], $5, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       RETURNING id`,
-      [firstName, lastName, email, level, offer, offerDetails, availabilitySlots, registrationType, courseType, studentStatus, selectedGroupId, comment],
+      [firstName, lastName, email, level, offer, offerDifficulty, offerDetails, availabilitySlots, registrationType, courseType, studentStatus, selectedGroupId, comment],
     );
 
     await client.query("COMMIT");

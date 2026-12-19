@@ -2,8 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSiteCurrency } from "../site-currency";
+import type { OfferPriceMatrix } from "../../lib/course-offers";
 
-export type OfferType = "individual" | "group";
+export type OfferType = "individual" | "group" | "both";
 
 type OpenGroup = {
   id: string;
@@ -34,6 +36,16 @@ const hourlySlots = Array.from({ length: 10 }, (_, index) => {
 
 const inputClassName =
   "mt-2 min-h-12 w-full border border-[#D8D9DE] bg-white px-4 py-3 text-[#16203F] placeholder:text-[#747C90] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/40";
+const priceKeys = {
+  individual: {
+    beginner: { INR: "price_individual_beginner_inr", EUR: "price_individual_beginner_eur" },
+    advanced: { INR: "price_individual_advanced_inr", EUR: "price_individual_advanced_eur" },
+  },
+  group: {
+    beginner: { INR: "price_group_beginner_inr", EUR: "price_group_beginner_eur" },
+    advanced: { INR: "price_group_advanced_inr", EUR: "price_group_advanced_eur" },
+  },
+} as const;
 
 function formatFrenchDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -107,15 +119,26 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText,
 export default function ReservationFlow({
   selectedOffer,
   offerType,
+  initialCourseType,
+  offerDifficulty,
+  offerPrices,
   minimumPeople = 4,
 }: {
   selectedOffer: string;
   offerType: OfferType;
+  initialCourseType: "individual" | "group";
+  offerDifficulty: "beginner" | "advanced";
+  offerPrices: OfferPriceMatrix | null;
   minimumPeople?: number;
 }) {
+  const [selectedCourseType, setSelectedCourseType] = useState<"individual" | "group">(initialCourseType);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<"beginner" | "advanced">(offerDifficulty);
+  const activeCourseType = offerType === "both" ? selectedCourseType : offerType;
+  const currency = useSiteCurrency();
+  const currentPrice = offerPrices?.[priceKeys[activeCourseType][selectedDifficulty][currency]] ?? null;
   const [groups, setGroups] = useState<OpenGroup[]>([]);
   const [groupsStatus, setGroupsStatus] = useState<GroupLoadStatus>(() =>
-    offerType === "group" ? "loading" : "ready",
+    activeCourseType === "group" ? "loading" : "ready",
   );
   const [groupLoadError, setGroupLoadError] = useState("");
   const [groupRetry, setGroupRetry] = useState(0);
@@ -131,7 +154,12 @@ export default function ReservationFlow({
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    if (offerType !== "group") return;
+    if (activeCourseType !== "group") {
+      setGroups([]);
+      setGroupsStatus("ready");
+      return;
+    }
+    setGroupsStatus("loading");
     let isActive = true;
     const loadGroups = async () => {
       try {
@@ -158,7 +186,7 @@ export default function ReservationFlow({
     return () => {
       isActive = false;
     };
-  }, [offerType, selectedOffer, groupRetry]);
+  }, [activeCourseType, selectedOffer, groupRetry]);
 
   useEffect(() => {
     let isActive = true;
@@ -181,14 +209,14 @@ export default function ReservationFlow({
     return () => {
       isActive = false;
     };
-  }, [offerType]);
+  }, [activeCourseType]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
 
-    if (offerType === "group" && groupsStatus === "loading") {
+    if (activeCourseType === "group" && groupsStatus === "loading") {
       setErrorMessage("Attendez le chargement des groupes avant d’envoyer le formulaire.");
       return;
     }
@@ -199,7 +227,7 @@ export default function ReservationFlow({
     const matchingGroup = groups.find(levelMatchesGroup);
     const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? (!declinedGroupIds.includes(matchingGroup?.id ?? "") ? matchingGroup : undefined);
 
-    if (offerType === "group" && !unknownLevel && selectedFrenchLevel === "") {
+    if (activeCourseType === "group" && !unknownLevel && selectedFrenchLevel === "") {
       setErrorMessage("Choisissez votre niveau avant d’envoyer le formulaire.");
       return;
     }
@@ -207,7 +235,7 @@ export default function ReservationFlow({
     const formData = new FormData(form);
     const text = (name: string) => String(formData.get(name) ?? "").trim();
     const availabilitySlots = selectedAvailabilitySlots;
-    const registrationType = offerType === "individual" ? 1 : selectedGroup ? 2 : 3;
+    const registrationType = activeCourseType === "individual" ? 1 : selectedGroup ? 2 : 3;
 
     if (registrationType !== 2 && !unknownLevel && availabilitySlots.length === 0) {
       setErrorMessage("Sélectionnez au moins un créneau disponible.");
@@ -231,6 +259,7 @@ export default function ReservationFlow({
         body: JSON.stringify({
           french_level: level,
           offer: selectedOffer,
+          offer_difficulty: selectedDifficulty,
           offer_details: offerDetails,
           availability_slots: availabilitySlots,
           registration_type: registrationType,
@@ -269,9 +298,9 @@ export default function ReservationFlow({
     ? groups.find((group) => group.group_name === selectedFrenchLevel || group.group_name.toUpperCase().includes(selectedFrenchLevel))
     : undefined;
   const declinedMatchingGroup = Boolean(matchingOpenGroup && declinedGroupIds.includes(matchingOpenGroup.id));
-  const showSchedule = offerType === "individual"
+  const showSchedule = activeCourseType === "individual"
     || (!unknownLevel && groupsStatus === "ready" && (!matchingOpenGroup || declinedMatchingGroup))
-    || (offerType === "group" && groupsStatus === "error");
+    || (activeCourseType === "group" && groupsStatus === "error");
   const submitLabel = unknownLevel
     ? "Envoyer ma demande"
     : matchingOpenGroup && !declinedMatchingGroup
@@ -284,9 +313,29 @@ export default function ReservationFlow({
 
   return (
     <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
+      {offerType === "both" && (
+        <fieldset className="border-b border-slate-200 py-6">
+          <legend className="text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Type de cours</legend>
+          <div className="mt-3 inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir le type de cours">
+            <button type="button" aria-pressed={selectedCourseType === "individual"} onClick={() => { setSelectedCourseType("individual"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "individual" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Individuel</button>
+            <button type="button" aria-pressed={selectedCourseType === "group"} onClick={() => { setSelectedCourseType("group"); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className={`min-h-10 px-4 text-sm font-semibold ${selectedCourseType === "group" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>Groupe</button>
+          </div>
+        </fieldset>
+      )}
+      <fieldset className="border-b border-slate-200 py-6">
+        <legend className="text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Difficulté</legend>
+        <div className="mt-3 inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir la difficulté">
+          {(["beginner", "advanced"] as const).map((level) => (
+            <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => setSelectedDifficulty(level)} className={`min-h-10 px-4 text-sm font-semibold ${selectedDifficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>
+              {level === "beginner" ? "Beginner" : "Advanced"}
+            </button>
+          ))}
+        </div>
+        {currentPrice !== null && <p className="mt-3 text-sm font-semibold text-[#16203F]">Tarif sélectionné : {new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(currentPrice)} / heure</p>}
+      </fieldset>
       <fieldset className="py-7">
-        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">{offerType === "individual" ? "1 · Mon niveau" : "1 · Votre groupe de niveau"}</legend>
-        {offerType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
+        <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">{activeCourseType === "individual" ? "1 · Mon niveau" : "1 · Votre groupe de niveau"}</legend>
+        {activeCourseType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
         <div className="mt-4 flex flex-wrap gap-2">
           {levels.map((level) => (
             <label key={level.value} className="cursor-pointer">
@@ -300,11 +349,11 @@ export default function ReservationFlow({
         </button>
       </fieldset>
 
-      {offerType === "group" && groupsStatus === "loading" && (
+      {activeCourseType === "group" && groupsStatus === "loading" && (
         <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Recherche des groupes ouverts…</p>
       )}
 
-      {offerType === "group" && groupsStatus === "error" && (
+      {activeCourseType === "group" && groupsStatus === "error" && (
         <div role="alert" className="border-t border-slate-200 py-6 text-sm text-red-700">
           <p>{groupLoadError}</p>
           <button type="button" onClick={() => { setGroupsStatus("loading"); setGroupRetry((retry) => retry + 1); }} className="mt-2 font-semibold underline">
@@ -313,7 +362,7 @@ export default function ReservationFlow({
         </div>
       )}
 
-      {offerType === "group" && groupsStatus === "ready" && unknownLevel && (
+      {activeCourseType === "group" && groupsStatus === "ready" && unknownLevel && (
         <section className="border-t border-[#1C2C6B] py-6">
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Pas de souci : nous trouverons votre niveau ensemble.</h2>
@@ -322,7 +371,7 @@ export default function ReservationFlow({
         </section>
       )}
 
-      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && !declinedMatchingGroup && (
+      {activeCourseType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && !declinedMatchingGroup && (
         <section className="border-t border-[#1C2C6B] py-6">
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
@@ -340,7 +389,7 @@ export default function ReservationFlow({
         </section>
       )}
 
-      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && declinedMatchingGroup && (
+      {activeCourseType === "group" && groupsStatus === "ready" && selectedFrenchLevel && matchingOpenGroup && declinedMatchingGroup && (
         <section className="border-t border-[#1C2C6B] py-6">
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Un groupe {matchingOpenGroup.group_name} est ouvert.</h2>
@@ -353,7 +402,7 @@ export default function ReservationFlow({
         </section>
       )}
 
-      {offerType === "group" && groupsStatus === "ready" && selectedFrenchLevel && !matchingOpenGroup && (
+      {activeCourseType === "group" && groupsStatus === "ready" && selectedFrenchLevel && !matchingOpenGroup && (
         <section className="border-t border-[#1C2C6B] py-6">
           <div className="bg-[#ECE9E1] px-5 py-5 text-[#16203F]">
             <h2 className="text-base font-semibold">Pas encore de groupe {selectedFrenchLevel} : créons-le ensemble.</h2>
@@ -364,15 +413,15 @@ export default function ReservationFlow({
 
       {showSchedule && availabilityStatus === "loading" && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Chargement des disponibilités…</p>}
       {showSchedule && availabilityStatus === "error" && <p role="alert" className="border-t border-slate-200 py-6 text-sm text-red-700">Impossible de charger les disponibilités. Vérifiez que des créneaux sont ouverts dans Admin &gt; Planning, puis rechargez le formulaire.</p>}
-      {showSchedule && offerType === "individual" && availabilityStatus === "ready" && availableSlots.length === 0 && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Aucun créneau n’est actuellement disponible. Revenez un peu plus tard.</p>}
-      {showSchedule && availabilityStatus === "ready" && (availableSlots.length > 0 || offerType === "group") && (
+      {showSchedule && activeCourseType === "individual" && availabilityStatus === "ready" && availableSlots.length === 0 && <p role="status" className="border-t border-slate-200 py-6 text-sm text-slate-600">Aucun créneau n’est actuellement disponible. Revenez un peu plus tard.</p>}
+      {showSchedule && availabilityStatus === "ready" && (availableSlots.length > 0 || activeCourseType === "group") && (
         <AvailabilityPicker
           availableSlots={availableSlots}
           selectedSlots={selectedAvailabilitySlots}
-          helpText={offerType === "group"
+          helpText={activeCourseType === "group"
             ? "Pour une demande de création de groupe, choisissez uniquement parmi les créneaux ouverts dans le planning."
             : "Vous pouvez sélectionner autant de jours / heures que vous souhaitez."}
-          legendText={offerType === "individual" ? "2 · Vos disponibilités" : "2 · Vos disponibilités"}
+          legendText="2 · Vos disponibilités"
           showLegend={true}
           onToggle={(slot) => setSelectedAvailabilitySlots((current) => current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot])}
         />
@@ -387,7 +436,7 @@ export default function ReservationFlow({
         {errorMessage && <p role="alert" className="mb-4 text-sm font-semibold text-red-700">{errorMessage}</p>}
         <button
           type="submit"
-          disabled={isSubmitting || (offerType === "group" && groupsStatus === "loading")}
+          disabled={isSubmitting || (activeCourseType === "group" && groupsStatus === "loading")}
           className="inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55] disabled:cursor-wait disabled:opacity-60"
         >
           {isSubmitting ? "Envoi en cours…" : submitLabel}

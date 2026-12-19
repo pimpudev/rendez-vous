@@ -17,7 +17,11 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
       db.query<CourseOffer>(
         `SELECT id, slug, category, name_fr, name_en, name_es,
           subtitle_fr, subtitle_en, subtitle_es,
-          description_fr, description_en, description_es, price_inr, price_eur, min_people,
+          description_fr, description_en, description_es, price_inr, price_eur,
+          price_individual_beginner_inr, price_individual_beginner_eur,
+          price_individual_advanced_inr, price_individual_advanced_eur,
+          price_group_beginner_inr, price_group_beginner_eur,
+          price_group_advanced_inr, price_group_advanced_eur, min_people,
           requirements_fr, requirements_en, requirements_es,
           detail_points_fr, detail_points_en, detail_points_es, thoughts_fr, thoughts_en, skills,
           final_question_fr, final_question_en, final_question_es, image_mime_type,
@@ -28,14 +32,25 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
     );
 
     if (result && result.rows && Array.isArray(result.rows) && result.rows.length > 0) {
-      return result.rows.map((offer: any) => ({
-        ...offer,
-        subtitle_fr: offer.subtitle_fr || offer.description_fr,
-        subtitle_en: offer.subtitle_en || offer.description_en,
-        subtitle_es: offer.subtitle_es || offer.description_es,
-        price_inr: Number(offer.price_inr),
-        price_eur: Number(offer.price_eur),
-      }));
+      return result.rows.map((offer: CourseOffer) => {
+        const numericOrNull = (value: number | string | null) => value === null ? null : Number(value);
+        return {
+          ...offer,
+          subtitle_fr: offer.subtitle_fr || offer.description_fr,
+          subtitle_en: offer.subtitle_en || offer.description_en,
+          subtitle_es: offer.subtitle_es || offer.description_es,
+          price_inr: Number(offer.price_inr),
+          price_eur: Number(offer.price_eur),
+          price_individual_beginner_inr: numericOrNull(offer.price_individual_beginner_inr),
+          price_individual_beginner_eur: numericOrNull(offer.price_individual_beginner_eur),
+          price_individual_advanced_inr: numericOrNull(offer.price_individual_advanced_inr),
+          price_individual_advanced_eur: numericOrNull(offer.price_individual_advanced_eur),
+          price_group_beginner_inr: numericOrNull(offer.price_group_beginner_inr),
+          price_group_beginner_eur: numericOrNull(offer.price_group_beginner_eur),
+          price_group_advanced_inr: numericOrNull(offer.price_group_advanced_inr),
+          price_group_advanced_eur: numericOrNull(offer.price_group_advanced_eur),
+        };
+      });
     }
   } catch (error: any) {
     console.error("Error fetching course offers:", error?.message || String(error));

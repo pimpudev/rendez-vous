@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS public_request_limits (
 CREATE TABLE IF NOT EXISTS course_offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
-  category text NOT NULL CHECK (category IN ('individual', 'group')),
+  category text NOT NULL CHECK (category IN ('individual', 'group', 'individual_group')),
   name_fr text NOT NULL,
   name_en text NOT NULL DEFAULT '',
   name_es text NOT NULL DEFAULT '',
@@ -86,6 +86,14 @@ CREATE TABLE IF NOT EXISTS course_offers (
   description_es text NOT NULL DEFAULT '',
   price_inr numeric(10, 2) NOT NULL CHECK (price_inr >= 0),
   price_eur numeric(10, 2) NOT NULL CHECK (price_eur >= 0),
+  price_individual_beginner_inr numeric(10, 2) CHECK (price_individual_beginner_inr >= 0),
+  price_individual_beginner_eur numeric(10, 2) CHECK (price_individual_beginner_eur >= 0),
+  price_individual_advanced_inr numeric(10, 2) CHECK (price_individual_advanced_inr >= 0),
+  price_individual_advanced_eur numeric(10, 2) CHECK (price_individual_advanced_eur >= 0),
+  price_group_beginner_inr numeric(10, 2) CHECK (price_group_beginner_inr >= 0),
+  price_group_beginner_eur numeric(10, 2) CHECK (price_group_beginner_eur >= 0),
+  price_group_advanced_inr numeric(10, 2) CHECK (price_group_advanced_inr >= 0),
+  price_group_advanced_eur numeric(10, 2) CHECK (price_group_advanced_eur >= 0),
   min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0),
   requirements_fr text[] NOT NULL DEFAULT '{}',
   requirements_en text[] NOT NULL DEFAULT '{}',
@@ -106,6 +114,27 @@ CREATE TABLE IF NOT EXISTS course_offers (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE course_offers DROP CONSTRAINT IF EXISTS course_offers_category_check;
+ALTER TABLE course_offers ADD CONSTRAINT course_offers_category_check CHECK (category IN ('individual', 'group', 'individual_group'));
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_beginner_inr numeric(10, 2) CHECK (price_individual_beginner_inr >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_beginner_eur numeric(10, 2) CHECK (price_individual_beginner_eur >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_advanced_inr numeric(10, 2) CHECK (price_individual_advanced_inr >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_advanced_eur numeric(10, 2) CHECK (price_individual_advanced_eur >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_group_beginner_inr numeric(10, 2) CHECK (price_group_beginner_inr >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_group_beginner_eur numeric(10, 2) CHECK (price_group_beginner_eur >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_group_advanced_inr numeric(10, 2) CHECK (price_group_advanced_inr >= 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_group_advanced_eur numeric(10, 2) CHECK (price_group_advanced_eur >= 0);
+UPDATE course_offers SET
+  price_individual_beginner_inr = CASE WHEN category IN ('individual', 'individual_group') THEN COALESCE(price_individual_beginner_inr, price_inr) ELSE price_individual_beginner_inr END,
+  price_individual_beginner_eur = CASE WHEN category IN ('individual', 'individual_group') THEN COALESCE(price_individual_beginner_eur, price_eur) ELSE price_individual_beginner_eur END,
+  price_individual_advanced_inr = CASE WHEN category IN ('individual', 'individual_group') THEN COALESCE(price_individual_advanced_inr, price_inr) ELSE price_individual_advanced_inr END,
+  price_individual_advanced_eur = CASE WHEN category IN ('individual', 'individual_group') THEN COALESCE(price_individual_advanced_eur, price_eur) ELSE price_individual_advanced_eur END,
+  price_group_beginner_inr = CASE WHEN category IN ('group', 'individual_group') THEN COALESCE(price_group_beginner_inr, price_inr) ELSE price_group_beginner_inr END,
+  price_group_beginner_eur = CASE WHEN category IN ('group', 'individual_group') THEN COALESCE(price_group_beginner_eur, price_eur) ELSE price_group_beginner_eur END,
+  price_group_advanced_inr = CASE WHEN category IN ('group', 'individual_group') THEN COALESCE(price_group_advanced_inr, price_inr) ELSE price_group_advanced_inr END,
+  price_group_advanced_eur = CASE WHEN category IN ('group', 'individual_group') THEN COALESCE(price_group_advanced_eur, price_eur) ELSE price_group_advanced_eur END;
+ALTER TABLE course_offers DROP COLUMN IF EXISTS difficulty;
 
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_fr text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_en text NOT NULL DEFAULT '';
@@ -201,6 +230,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   payment_methods text[] NOT NULL DEFAULT '{}',
   comment text NOT NULL DEFAULT '',
   offer text NOT NULL,
+  offer_difficulty text NOT NULL DEFAULT 'beginner' CHECK (offer_difficulty IN ('beginner', 'advanced')),
   offer_details text NOT NULL DEFAULT '',
   availability_slots text[] NOT NULL DEFAULT '{}',
   registration_type smallint NOT NULL CHECK (registration_type IN (1, 2, 3)),
@@ -216,6 +246,9 @@ CREATE TABLE IF NOT EXISTS reservations (
   CHECK (age IS NULL OR age BETWEEN 1 AND 120),
   CHECK (registration_type = 2 OR cardinality(availability_slots) > 0)
 );
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS offer_difficulty text NOT NULL DEFAULT 'beginner';
+ALTER TABLE reservations DROP CONSTRAINT IF EXISTS reservations_offer_difficulty_check;
+ALTER TABLE reservations ADD CONSTRAINT reservations_offer_difficulty_check CHECK (offer_difficulty IN ('beginner', 'advanced'));
 CREATE INDEX IF NOT EXISTS reservations_normalized_email_idx ON reservations (lower(btrim(email)));
 CREATE INDEX IF NOT EXISTS reservations_created_at_idx ON reservations (created_at DESC);
 

@@ -72,6 +72,7 @@ type GroupRequest = {
   registration_type: number;
   offer: string;
   french_level: string | null;
+  offer_difficulty: "beginner" | "advanced";
   comment: string;
   offer_details: string;
   availability_slots: string[];
@@ -661,6 +662,7 @@ export default function GroupsDashboard() {
                   <p className="font-semibold text-slate-900">{request.first_name} {request.last_name} <span className="font-normal text-slate-500">· {request.email}</span></p>
                   <p className="mt-1 text-sm text-slate-700">{request.offer}</p>
                   <p className="mt-1 text-sm text-slate-600">Niveau : {request.french_level || "Non précisé"}</p>
+                  <p className="mt-1 text-sm text-slate-600">Tarif : {request.offer_difficulty === "beginner" ? "Beginner" : "Advanced"}</p>
                   <p className="mt-1 text-sm text-slate-600">{request.availability_slots.length > 0 ? request.availability_slots.join(" · ") : request.offer_details || "Aucune disponibilité précisée"}</p>
                   {request.comment?.trim() && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700"><span className="font-semibold">Commentaire :</span> {request.comment}</p>}
                 </div>

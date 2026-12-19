@@ -8,7 +8,7 @@ export function isOfferSkill(value: unknown): value is OfferSkill {
 export type CourseOffer = {
   id: string;
   slug: string;
-  category: "individual" | "group";
+  category: "individual" | "group" | "individual_group";
   name_fr: string;
   name_en: string;
   name_es: string;
@@ -20,6 +20,14 @@ export type CourseOffer = {
   description_es: string;
   price_inr: number;
   price_eur: number;
+  price_individual_beginner_inr: number | null;
+  price_individual_beginner_eur: number | null;
+  price_individual_advanced_inr: number | null;
+  price_individual_advanced_eur: number | null;
+  price_group_beginner_inr: number | null;
+  price_group_beginner_eur: number | null;
+  price_group_advanced_inr: number | null;
+  price_group_advanced_eur: number | null;
   min_people: number;
   requirements_fr: string[];
   requirements_en: string[];
@@ -38,3 +46,10 @@ export type CourseOffer = {
   created_at: string;
   updated_at: string;
 };
+
+export type OfferPriceMatrix = Pick<CourseOffer,
+  | "price_individual_beginner_inr" | "price_individual_beginner_eur"
+  | "price_individual_advanced_inr" | "price_individual_advanced_eur"
+  | "price_group_beginner_inr" | "price_group_beginner_eur"
+  | "price_group_advanced_inr" | "price_group_advanced_eur"
+>;

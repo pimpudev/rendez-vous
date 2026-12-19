@@ -2,11 +2,37 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/auth-guard";
 import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { listCourseOffers } from "../../../../lib/course-offers-server";
-import { isOfferSkill } from "../../../../lib/course-offers";
+import { isOfferSkill, type CourseOffer } from "../../../../lib/course-offers";
 import { createOfferImagePreview, detectOfferImageType, maxOfferImageBytes } from "../../../../lib/offer-images";
 import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
 
 type OfferImageUpload = { data: Buffer; mimeType: string; previewData: Buffer | null } | null;
+const offerPriceKeys = [
+  "price_individual_beginner_inr", "price_individual_beginner_eur",
+  "price_individual_advanced_inr", "price_individual_advanced_eur",
+  "price_group_beginner_inr", "price_group_beginner_eur",
+  "price_group_advanced_inr", "price_group_advanced_eur",
+] as const;
+type OfferPriceKey = typeof offerPriceKeys[number];
+
+function parseOfferPrices(payload: Record<string, unknown>, category: "individual" | "group" | "individual_group") {
+  const prices = Object.fromEntries(offerPriceKeys.map((key) => {
+    const supportsType = category === "individual_group" || category === (key.includes("individual") ? "individual" : "group");
+    const value = payload[key];
+    if (!supportsType) return [key, null];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return [key, undefined];
+    return [key, value];
+  })) as Record<OfferPriceKey, number | null | undefined>;
+  if (Object.values(prices).some((value) => value === undefined)) return null;
+  const activeInr = offerPriceKeys.filter((key) => key.endsWith("_inr")).map((key) => prices[key]).filter((value): value is number => typeof value === "number");
+  const activeEur = offerPriceKeys.filter((key) => key.endsWith("_eur")).map((key) => prices[key]).filter((value): value is number => typeof value === "number");
+  if (activeInr.length === 0 || activeEur.length === 0) return null;
+  return {
+    prices: prices as Record<OfferPriceKey, number | null>,
+    baseInr: Math.min(...activeInr),
+    baseEur: Math.min(...activeEur),
+  };
+}
 
 async function readOfferRequest(request: Request): Promise<{ body: Record<string, unknown>; image: OfferImageUpload }> {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
@@ -89,9 +115,12 @@ export async function POST(request: Request) {
     assertDatabaseConfigured();
     const { body, image } = await readOfferRequest(request);
     const payload = body.offer as Record<string, unknown> | undefined;
-    if (!payload || !["individual", "group"].includes(String(payload.category)) || typeof payload.slug !== "string" || typeof payload.name_fr !== "string") {
+    if (!payload || !["individual", "group", "individual_group"].includes(String(payload.category)) || typeof payload.slug !== "string" || typeof payload.name_fr !== "string") {
       return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
     }
+    const category = payload.category as CourseOffer["category"];
+    const offerPrices = parseOfferPrices(payload, category);
+    if (!offerPrices) return NextResponse.json({ error: "Enter valid INR and EUR prices for each supported course type and difficulty." }, { status: 400 });
     if (payload.skills !== undefined && (!Array.isArray(payload.skills) || !payload.skills.every(isOfferSkill))) {
       return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
     }
@@ -111,11 +140,14 @@ export async function POST(request: Request) {
         description_fr, description_en, description_es,
         price_inr, price_eur, requirements_fr, requirements_en, requirements_es,
         detail_points_fr, detail_points_en, detail_points_es,
-        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people, image_preview_data
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29) RETURNING id`,
+        final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people, image_preview_data,
+        price_individual_beginner_inr, price_individual_beginner_eur, price_individual_advanced_inr, price_individual_advanced_eur,
+        price_group_beginner_inr, price_group_beginner_eur, price_group_advanced_inr, price_group_advanced_eur
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38) RETURNING id`,
       [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-        Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople, image?.previewData ?? null],
+        offerPrices.baseInr, offerPrices.baseEur, ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople, image?.previewData ?? null,
+        ...offerPriceKeys.map((key) => offerPrices.prices[key])],
     );
     const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
     const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -161,12 +193,17 @@ export async function PATCH(request: Request) {
     }
 
     const payload = body.offer as Record<string, unknown> | undefined;
-    if (!payload) return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
+    if (!payload || !["individual", "group", "individual_group"].includes(String(payload.category))) {
+      return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
+    }
+    const category = payload.category as CourseOffer["category"];
+    const offerPrices = parseOfferPrices(payload, category);
+    if (!offerPrices) return NextResponse.json({ error: "Enter valid INR and EUR prices for each supported course type and difficulty." }, { status: 400 });
     if (payload.skills !== undefined && (!Array.isArray(payload.skills) || !payload.skills.every(isOfferSkill))) {
       return NextResponse.json({ error: "Invalid offer skills." }, { status: 400 });
     }
     const skills = Array.isArray(payload.skills) ? [...new Set(payload.skills)] : null;
-    const minPeople = payload.min_people === undefined ? (payload.category === "group" ? 4 : null) : payload.min_people;
+    const minPeople = payload.min_people === undefined ? (payload.category !== "individual" ? 4 : null) : payload.min_people;
     if (minPeople !== null && (typeof minPeople !== "number" || !Number.isInteger(minPeople) || minPeople < 1)) {
       return NextResponse.json({ error: "Minimum group size must be a positive whole number." }, { status: 400 });
     }
@@ -190,12 +227,18 @@ export async function PATCH(request: Request) {
           image_data=COALESCE($22::bytea, image_data), image_mime_type=COALESCE($23::text, image_mime_type),
           thoughts_fr=COALESCE($25::text[], thoughts_fr), thoughts_en=COALESCE($26::text[], thoughts_en),
           skills=COALESCE($27::text[], skills), min_people=COALESCE($28::integer, min_people),
-          image_preview_data=COALESCE($29::bytea, image_preview_data), updated_at=now()
+          image_preview_data=COALESCE($29::bytea, image_preview_data),
+          price_individual_beginner_inr=$30, price_individual_beginner_eur=$31,
+          price_individual_advanced_inr=$32, price_individual_advanced_eur=$33,
+          price_group_beginner_inr=$34, price_group_beginner_eur=$35,
+          price_group_advanced_inr=$36, price_group_advanced_eur=$37,
+          updated_at=now()
          WHERE id=$24`,
         [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
-          Number(payload.price_inr), Number(payload.price_eur), ...values, ...finalQuestions,
-          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople, image?.previewData ?? null],
+          offerPrices.baseInr, offerPrices.baseEur, ...values, ...finalQuestions,
+          image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople, image?.previewData ?? null,
+          ...offerPriceKeys.map((key) => offerPrices.prices[key])],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);

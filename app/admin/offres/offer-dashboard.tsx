@@ -12,6 +12,13 @@ type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type OfferEditorLanguage = "fr" | "en";
 type LocalizedOfferField = "name" | "subtitle" | "description" | "requirements" | "detail_points" | "thoughts" | "final_question";
 type LocalizedOfferFormKey = `${LocalizedOfferField}_${OfferEditorLanguage}`;
+const offerPriceRows = [
+  { type: "individual", difficulty: "beginner", label: "Individuel · Beginner", inr: "price_individual_beginner_inr", eur: "price_individual_beginner_eur" },
+  { type: "individual", difficulty: "advanced", label: "Individuel · Advanced", inr: "price_individual_advanced_inr", eur: "price_individual_advanced_eur" },
+  { type: "group", difficulty: "beginner", label: "Groupe · Beginner", inr: "price_group_beginner_inr", eur: "price_group_beginner_eur" },
+  { type: "group", difficulty: "advanced", label: "Groupe · Advanced", inr: "price_group_advanced_inr", eur: "price_group_advanced_eur" },
+] as const;
+type OfferPriceFormKey = typeof offerPriceRows[number]["inr" | "eur"];
 type OfferForm = {
   category: CourseOffer["category"];
   name_fr: string;
@@ -23,8 +30,6 @@ type OfferForm = {
   description_fr: string;
   description_en: string;
   description_es: string;
-  price_inr: string;
-  price_eur: string;
   min_people: string;
   requirements_fr: string;
   requirements_en: string;
@@ -42,7 +47,7 @@ type OfferForm = {
   final_question_fr: string;
   final_question_en: string;
   final_question_es: string;
-};
+} & Record<OfferPriceFormKey, string>;
 
 const emptyForm: OfferForm = {
   category: "individual",
@@ -55,8 +60,14 @@ const emptyForm: OfferForm = {
   description_fr: "",
   description_en: "",
   description_es: "",
-  price_inr: "",
-  price_eur: "",
+  price_individual_beginner_inr: "",
+  price_individual_beginner_eur: "",
+  price_individual_advanced_inr: "",
+  price_individual_advanced_eur: "",
+  price_group_beginner_inr: "",
+  price_group_beginner_eur: "",
+  price_group_advanced_inr: "",
+  price_group_advanced_eur: "",
   min_people: "4",
   requirements_fr: "",
   requirements_en: "",
@@ -97,7 +108,7 @@ function MarkdownDescriptionField({ label, value, onChange }: { label: string; v
 }
 
 function makeSlug(category: CourseOffer["category"], name: string) {
-  const prefix = category === "individual" ? "individuel" : "groupe";
+  const prefix = category === "individual" ? "individuel" : category === "group" ? "groupe" : "cours";
   const suffix = name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -119,8 +130,14 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     description_fr: offer.description_fr,
     description_en: offer.description_en,
     description_es: offer.description_es,
-    price_inr: String(offer.price_inr),
-    price_eur: String(offer.price_eur),
+    price_individual_beginner_inr: offer.price_individual_beginner_inr === null ? "" : String(offer.price_individual_beginner_inr),
+    price_individual_beginner_eur: offer.price_individual_beginner_eur === null ? "" : String(offer.price_individual_beginner_eur),
+    price_individual_advanced_inr: offer.price_individual_advanced_inr === null ? "" : String(offer.price_individual_advanced_inr),
+    price_individual_advanced_eur: offer.price_individual_advanced_eur === null ? "" : String(offer.price_individual_advanced_eur),
+    price_group_beginner_inr: offer.price_group_beginner_inr === null ? "" : String(offer.price_group_beginner_inr),
+    price_group_beginner_eur: offer.price_group_beginner_eur === null ? "" : String(offer.price_group_beginner_eur),
+    price_group_advanced_inr: offer.price_group_advanced_inr === null ? "" : String(offer.price_group_advanced_inr),
+    price_group_advanced_eur: offer.price_group_advanced_eur === null ? "" : String(offer.price_group_advanced_eur),
     min_people: String(offer.min_people ?? 4),
     requirements_fr: offer.requirements_fr.join("\n"),
     requirements_en: offer.requirements_en.join("\n"),
@@ -260,8 +277,20 @@ export default function OfferDashboard() {
     setErrorMessage("");
     setSuccessMessage("");
 
+    const applicablePriceRows = offerPriceRows.filter((row) => form.category === "individual_group" || form.category === row.type);
+    const priceFields = Object.fromEntries(offerPriceRows.flatMap((row) => {
+      const applicable = form.category === "individual_group" || form.category === row.type;
+      return [
+        [row.inr, applicable ? Number(form[row.inr]) : null],
+        [row.eur, applicable ? Number(form[row.eur]) : null],
+      ];
+    })) as Pick<CourseOffer, OfferPriceFormKey>;
+    const basePriceInr = Math.min(...applicablePriceRows.map((row) => Number(form[row.inr])));
+    const basePriceEur = Math.min(...applicablePriceRows.map((row) => Number(form[row.eur])));
+
     const payload = {
       category: form.category,
+      ...priceFields,
       name_fr: form.name_fr.trim() || form.name_en.trim(),
       name_en: form.name_en.trim(),
       name_es: form.name_es.trim(),
@@ -271,9 +300,9 @@ export default function OfferDashboard() {
       description_fr: form.description_fr.trim(),
       description_en: form.description_en.trim(),
       description_es: form.description_es.trim(),
-      price_inr: Number(form.price_inr),
-      price_eur: Number(form.price_eur),
-      min_people: form.category === "group" ? Number(form.min_people) : 4,
+      price_inr: basePriceInr,
+      price_eur: basePriceEur,
+      min_people: form.category !== "individual" ? Number(form.min_people) : 4,
       requirements_fr: form.requirements_fr.split("\n").map((point) => point.trim()).filter(Boolean),
       requirements_en: form.requirements_en.split("\n").map((point) => point.trim()).filter(Boolean),
       requirements_es: form.requirements_es.split("\n").map((point) => point.trim()).filter(Boolean),
@@ -449,6 +478,7 @@ export default function OfferDashboard() {
               <select value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as CourseOffer["category"] }))} className={fieldClassName}>
                 <option value="individual">Cours individuel</option>
                 <option value="group">Cours groupe</option>
+                <option value="individual_group">Cours individuel et groupe</option>
               </select>
             </label>
             <div className="text-sm font-semibold text-slate-800">
@@ -472,17 +502,25 @@ export default function OfferDashboard() {
                 <input value={localizedValue("subtitle")} onChange={(event) => updateLocalizedValue("subtitle", event.target.value)} className={fieldClassName} />
               </label>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-800">
-                Prix en roupies indiennes par heure
-                <input required type="number" min="0" step="0.01" value={form.price_inr} onChange={(event) => setForm((current) => ({ ...current, price_inr: event.target.value }))} className={fieldClassName} />
-              </label>
-              <label className="text-sm font-semibold text-slate-800">
-                Prix en euros par heure
-                <input required type="number" min="0" step="0.01" value={form.price_eur} onChange={(event) => setForm((current) => ({ ...current, price_eur: event.target.value }))} className={fieldClassName} />
-              </label>
-            </div>
-            {form.category === "group" && (
+            <fieldset className="space-y-4 border-t border-slate-200 pt-4">
+              <legend className="px-1 text-sm font-bold text-slate-800">Tarifs horaires par type et niveau</legend>
+              {offerPriceRows
+                .filter((row) => form.category === "individual_group" || form.category === row.type)
+                .map((row) => (
+                  <div key={`${row.type}-${row.difficulty}`} className="grid gap-4 border-b border-slate-200 pb-4 sm:grid-cols-[1fr_1fr_1fr] sm:items-end">
+                    <h4 className="text-sm font-semibold text-slate-700">{row.label}</h4>
+                    <label className="text-sm font-semibold text-slate-800">
+                      Prix en roupies indiennes par heure
+                      <input required type="number" min="0" step="0.01" value={form[row.inr]} onChange={(event) => setForm((current) => ({ ...current, [row.inr]: event.target.value }))} className={fieldClassName} />
+                    </label>
+                    <label className="text-sm font-semibold text-slate-800">
+                      Prix en euros par heure
+                      <input required type="number" min="0" step="0.01" value={form[row.eur]} onChange={(event) => setForm((current) => ({ ...current, [row.eur]: event.target.value }))} className={fieldClassName} />
+                    </label>
+                  </div>
+                ))}
+            </fieldset>
+            {form.category !== "individual" && (
               <label className="block max-w-sm text-sm font-semibold text-slate-800">
                 Minimum de personnes pour ouvrir le groupe
                 <input required type="number" min="1" step="1" inputMode="numeric" value={form.min_people} onChange={(event) => setForm((current) => ({ ...current, min_people: event.target.value }))} className={fieldClassName} />
@@ -612,7 +650,7 @@ export default function OfferDashboard() {
                 <p className="font-bold text-slate-900">{offer.name_fr}</p>
                 {editingOffer?.id === offer.id && <span role="status" className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800">Modification en cours</span>}
               </div>
-              <p className="mt-1 text-sm text-slate-600">{offer.category === "individual" ? "Individuel" : "Groupe"} · {offer.price_inr} ₹ / h · {offer.price_eur} € / h</p>
+              <p className="mt-1 text-sm text-slate-600">{offer.category === "individual" ? "Individuel" : offer.category === "group" ? "Groupe" : "Individuel et groupe"} · Tarifs à partir de {offer.price_inr} ₹ / h · {offer.price_eur} € / h</p>
               <p className="mt-1 text-xs text-slate-500">/offres/{offer.slug}</p>
             </div>
             <div className="flex items-center gap-2">

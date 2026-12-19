@@ -107,6 +107,16 @@ const content = {
   },
 };
 
+type CatalogOffer = {
+  slug: string;
+  category: CourseOffer["category"];
+  name: string;
+  prices: { courseType: "individual" | "group"; difficulty: "beginner" | "advanced"; inr: number; eur: number }[];
+  highlights: string[];
+  image_mime_type: string | null;
+  updated_at: string;
+};
+
 export default function OffersPage() {
   const lang = useSiteLanguage();
   const t = content[lang as keyof typeof content] || content.fr;
@@ -124,16 +134,59 @@ export default function OffersPage() {
     return () => { active = false; };
   }, []);
 
-  const formatOfferPrice = (price: string): string => {
-    if (currency === "EUR") {
-      const match = price.match(/(\d+)\s*euros/);
-      return match ? `€ ${match[1]} / ${lang === "fr" ? "heure" : lang === "en" ? "hour" : "hora"}` : price;
-    }
-    const match = price.match(/(\d+)\s*roupies/);
-    return match ? `₹ ${match[1]} / ${lang === "fr" ? "heure" : lang === "en" ? "hour" : "hora"}` : price;
+  const formatOfferPrice = (priceInr: number, priceEur: number): string => {
+    const value = currency === "EUR" ? priceEur : priceInr;
+    const locale = lang === "fr" ? "fr-FR" : lang === "en" ? "en-IN" : "es-ES";
+    return `${new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(value)} / ${lang === "fr" ? "heure" : lang === "en" ? "hour" : "hora"}`;
   };
 
   const orderedOfferBlocks = lang === "en" ? [...t.offerBlocks].reverse() : t.offerBlocks;
+  const catalogOffers: CatalogOffer[] = publishedOffers === null
+    ? orderedOfferBlocks.flatMap((block) => block.items.map((offer) => ({
+      slug: offer.slug,
+      category: offer.slug.startsWith("groupe-") ? "group" as const : "individual" as const,
+      name: offer.name,
+      prices: (() => {
+        const values = [...offer.price.matchAll(/[\d]+(?:[.,][\d]+)?/g)].map((match) => Number(match[0].replace(",", ".")));
+        return (["beginner", "advanced"] as const).map((difficulty) => ({
+          courseType: offer.slug.startsWith("groupe-") ? "group" as const : "individual" as const,
+          difficulty,
+          inr: values[0] ?? 0,
+          eur: values[1] ?? 0,
+        }));
+      })(),
+      highlights: offer.highlights,
+      image_mime_type: null,
+      updated_at: "",
+    })))
+    : publishedOffers.map((offer) => ({
+      slug: offer.slug,
+      category: offer.category,
+      name: lang === "fr" ? offer.name_fr : lang === "en" ? offer.name_en || offer.name_fr : offer.name_es || offer.name_fr,
+      prices: (["beginner", "advanced"] as const).flatMap((difficulty) => {
+        const priceFields = difficulty === "beginner"
+          ? { individual: [offer.price_individual_beginner_inr, offer.price_individual_beginner_eur], group: [offer.price_group_beginner_inr, offer.price_group_beginner_eur] }
+          : { individual: [offer.price_individual_advanced_inr, offer.price_individual_advanced_eur], group: [offer.price_group_advanced_inr, offer.price_group_advanced_eur] };
+        return (["individual", "group"] as const).flatMap((courseType) => {
+          if (offer.category !== "individual_group" && offer.category !== courseType) return [];
+          const [inr, eur] = priceFields[courseType];
+          return inr === null || eur === null ? [] : [{ courseType, difficulty, inr, eur }];
+        });
+      }),
+      highlights: lang === "fr" ? offer.requirements_fr : lang === "en" && offer.requirements_en.length > 0 ? offer.requirements_en : offer.requirements_fr,
+      image_mime_type: offer.image_mime_type,
+      updated_at: offer.updated_at,
+    }));
+  const categoryOrder: CourseOffer["category"][] = lang === "en" ? ["group", "individual"] : ["individual", "group"];
+  const visibleOfferBlocks = categoryOrder.map((category) => {
+    const categoryPrefix = category === "group" ? "groupe-" : "individuel-";
+    const fallbackBlock = orderedOfferBlocks.find((block) => block.items.some((offer) => offer.slug.startsWith(categoryPrefix)));
+    return {
+      category,
+      title: fallbackBlock?.title ?? category.toUpperCase(),
+      items: catalogOffers.filter((offer) => offer.category === category || offer.category === "individual_group"),
+    };
+  }).filter((block) => block.items.length > 0);
   const headerText = {
     topline: t.headerTopline,
     courses: lang === "fr" ? "Les cours" : lang === "en" ? "Courses" : "Cursos",
@@ -175,22 +228,21 @@ export default function OffersPage() {
           </div>
 
           <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">
-            {orderedOfferBlocks.map((block) => (
+            {visibleOfferBlocks.map((block) => (
               <section key={block.title} aria-label={block.title}>
                 <div className="border-b border-[#D6CFC2] pb-3">
                   <h2 className="text-lg font-semibold text-[#16203F]">{block.title}</h2>
                 </div>
                 <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
                     {block.items.map((offer, offerIndex) => {
-                      const publishedOffer = publishedOffers?.find((item) => item.slug === offer.slug);
                       const photoLabel = lang === "fr" ? "Photo du cours" : lang === "en" ? "Course photo" : "Foto del curso";
                       return (
                         <article key={offer.slug} className="group min-w-0">
-                          {publishedOffer?.image_mime_type ? (
+                          {offer.image_mime_type ? (
                             <OfferMedia
-                              src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
+                              src={`/api/public/offers/${encodeURIComponent(offer.slug)}/image?version=${encodeURIComponent(offer.updated_at)}`}
                               alt={`${photoLabel} · ${offer.name}`}
-                              imageType={publishedOffer.image_mime_type}
+                              imageType={offer.image_mime_type}
                               sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
                               href={`/offres/${offer.slug}`}
                               className={`aspect-[4/3] w-full ${offerIndex % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}
@@ -212,7 +264,11 @@ export default function OffersPage() {
                               {offer.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
                             </ul>
                           </details>
-                          <p className="mt-3 text-sm font-medium text-[#16203F]">{formatOfferPrice(offer.price)}</p>
+                          <div className="mt-3 space-y-1 text-sm font-medium text-[#16203F]">
+                            {offer.prices.filter((price) => price.courseType === block.category).map((price) => (
+                              <p key={price.difficulty}>{price.difficulty === "beginner" ? "Beginner" : "Advanced"} · {formatOfferPrice(price.inr, price.eur)}</p>
+                            ))}
+                          </div>
                           <Link href={`/offres/${offer.slug}`} className="mt-2 inline-block text-xs font-semibold text-[#16203F] underline underline-offset-4 group-hover:text-[#2C3E86] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8892A]">{t.offerLinkLabel}</Link>
                         </article>
                       );
