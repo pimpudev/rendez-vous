@@ -61,14 +61,16 @@ export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, str
   );
 }
 
-export function OfferDescription({ descriptions, subtitle, minimumPeople }: {
+export function OfferDescription({ descriptions, subtitle, descriptionTitles, minimumPeople }: {
   descriptions: Record<SiteLanguage, string>;
   subtitle: Record<SiteLanguage, string>;
+  descriptionTitles: Record<SiteLanguage, string>;
   minimumPeople?: number;
 }) {
   const language = useSiteLanguage();
   const content = descriptions[language].trim();
   const subtitleText = subtitle[language].trim();
+  const descriptionTitle = descriptionTitles[language].trim();
   const showSubtitle = shouldShowOfferSubtitle(subtitleText);
   const showDescription = shouldShowOfferDescription(content, subtitle[language]);
   if (!showSubtitle && !showDescription && !minimumPeople) return null;
@@ -76,7 +78,12 @@ export function OfferDescription({ descriptions, subtitle, minimumPeople }: {
   return (
     <section className="mt-5 max-w-3xl space-y-4 text-base leading-7 text-[#555A6B]">
       {showSubtitle && <p className="text-lg leading-7 text-[#16203F]">{subtitleText}</p>}
-      {showDescription && <MarkdownContent content={content} className="text-base leading-7 text-[#555A6B]" />}
+      {showDescription && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold text-[#16203F]">{descriptionTitle || (language === "fr" ? "À propos de ce cours" : "About this course")}</h2>
+          <MarkdownContent content={content} className="text-base leading-7 text-[#555A6B]" />
+        </div>
+      )}
       {minimumPeople && <p>{language === "fr" ? `Le groupe ouvre dès ${minimumPeople} personnes.` : `The group opens once at least ${minimumPeople} people have signed up.`}</p>}
     </section>
   );

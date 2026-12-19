@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS course_offers (
   description_fr text NOT NULL DEFAULT '',
   description_en text NOT NULL DEFAULT '',
   description_es text NOT NULL DEFAULT '',
+  description_title_fr text NOT NULL DEFAULT '',
+  description_title_en text NOT NULL DEFAULT '',
+  description_title_es text NOT NULL DEFAULT '',
   price_inr numeric(10, 2) NOT NULL CHECK (price_inr >= 0),
   price_eur numeric(10, 2) NOT NULL CHECK (price_eur >= 0),
   price_individual_beginner_inr numeric(10, 2) CHECK (price_individual_beginner_inr >= 0),
@@ -110,6 +113,8 @@ CREATE TABLE IF NOT EXISTS course_offers (
   image_data bytea,
   image_mime_type text,
   image_preview_data bytea,
+  photo_data bytea,
+  photo_mime_type text,
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -139,6 +144,9 @@ ALTER TABLE course_offers DROP COLUMN IF EXISTS difficulty;
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_fr text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_en text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS subtitle_es text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_fr text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_en text NOT NULL DEFAULT '';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_es text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0);
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_fr text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_en text[] NOT NULL DEFAULT '{}';
@@ -149,6 +157,11 @@ ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS final_question_es text NOT NU
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_data bytea;
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_mime_type text;
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS image_preview_data bytea;
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS photo_data bytea;
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS photo_mime_type text;
+UPDATE course_offers
+SET photo_data = image_data, photo_mime_type = image_mime_type
+WHERE image_data IS NOT NULL AND image_mime_type IS DISTINCT FROM 'image/gif' AND photo_data IS NULL;
 
 CREATE TABLE IF NOT EXISTS course_offer_common_points (
   category text PRIMARY KEY CHECK (category IN ('individual', 'group')),

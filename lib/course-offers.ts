@@ -18,6 +18,9 @@ export type CourseOffer = {
   description_fr: string;
   description_en: string;
   description_es: string;
+  description_title_fr: string;
+  description_title_en: string;
+  description_title_es: string;
   price_inr: number;
   price_eur: number;
   price_individual_beginner_inr: number | null;
@@ -42,6 +45,7 @@ export type CourseOffer = {
   final_question_en: string;
   final_question_es: string;
   image_mime_type: string | null;
+  photo_mime_type: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

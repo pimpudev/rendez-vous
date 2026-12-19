@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { Image as ImagePlaceholder } from "lucide-react";
@@ -115,6 +116,9 @@ export default async function OfferPage({
   const descriptions = publishedOffer
     ? { fr: publishedOffer.description_fr, en: publishedOffer.description_en, es: publishedOffer.description_es }
     : { fr: legacyOffer?.description ?? "", en: "", es: "" };
+  const descriptionTitles = publishedOffer
+    ? { fr: publishedOffer.description_title_fr, en: publishedOffer.description_title_en, es: publishedOffer.description_title_es }
+    : { fr: "", en: "", es: "" };
 
   const thoughts = publishedOffer
     ? { fr: publishedOffer.thoughts_fr, en: publishedOffer.thoughts_en }
@@ -169,13 +173,14 @@ export default async function OfferPage({
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8">
         <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#DCDFE8]">
-            {publishedOffer?.image_mime_type ? (
-              <OfferMedia
-                src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?version=${encodeURIComponent(publishedOffer.updated_at)}`}
+            {publishedOffer?.photo_mime_type ? (
+              <Image
+                src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?kind=photo&version=${encodeURIComponent(publishedOffer.updated_at)}`}
                 alt={offer.name}
-                imageType={publishedOffer.image_mime_type}
+                fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 50vw"
-                className="h-full w-full"
+                className="object-cover"
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-[#747C90]" role="img" aria-label={`Image à ajouter pour ${offer.name}`}>
@@ -194,7 +199,7 @@ export default async function OfferPage({
               {courseTypeLabel}
             </p>
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
-            <OfferDescription descriptions={descriptions} subtitle={subtitle} minimumPeople={minimumPeople} />
+            <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} minimumPeople={minimumPeople} />
             <OfferThoughts thoughts={thoughts} />
           </div>
         </section>

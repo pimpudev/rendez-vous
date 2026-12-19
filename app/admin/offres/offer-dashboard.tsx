@@ -10,7 +10,7 @@ import OfferMedia from "../../offer-media";
 
 type AccessStatus = "checking" | "signed-out" | "ready" | "denied" | "error";
 type OfferEditorLanguage = "fr" | "en";
-type LocalizedOfferField = "name" | "subtitle" | "description" | "detail_points" | "thoughts" | "final_question";
+type LocalizedOfferField = "name" | "subtitle" | "description" | "description_title" | "detail_points" | "thoughts" | "final_question";
 type LocalizedOfferFormKey = `${LocalizedOfferField}_${OfferEditorLanguage}`;
 const offerPriceRows = [
   { type: "individual", difficulty: "beginner", label: "Individuel · Beginner", inr: "price_individual_beginner_inr", eur: "price_individual_beginner_eur" },
@@ -30,6 +30,9 @@ type OfferForm = {
   description_fr: string;
   description_en: string;
   description_es: string;
+  description_title_fr: string;
+  description_title_en: string;
+  description_title_es: string;
   min_people: string;
   detail_points_fr: string;
   detail_points_en: string;
@@ -57,6 +60,9 @@ const emptyForm: OfferForm = {
   description_fr: "",
   description_en: "",
   description_es: "",
+  description_title_fr: "",
+  description_title_en: "",
+  description_title_es: "",
   price_individual_beginner_inr: "",
   price_individual_beginner_eur: "",
   price_individual_advanced_inr: "",
@@ -124,6 +130,9 @@ function toOfferForm(offer: CourseOffer): OfferForm {
     description_fr: offer.description_fr,
     description_en: offer.description_en,
     description_es: offer.description_es,
+    description_title_fr: offer.description_title_fr,
+    description_title_en: offer.description_title_en,
+    description_title_es: offer.description_title_es,
     price_individual_beginner_inr: offer.price_individual_beginner_inr === null ? "" : String(offer.price_individual_beginner_inr),
     price_individual_beginner_eur: offer.price_individual_beginner_eur === null ? "" : String(offer.price_individual_beginner_eur),
     price_individual_advanced_inr: offer.price_individual_advanced_inr === null ? "" : String(offer.price_individual_advanced_inr),
@@ -159,8 +168,10 @@ export default function OfferDashboard() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingCommon, setIsSavingCommon] = useState(false);
   const [editorLanguage, setEditorLanguage] = useState<OfferEditorLanguage>("fr");
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [gifFile, setGifFile] = useState<File | null>(null);
+  const [gifPreview, setGifPreview] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   function localizedValue(field: LocalizedOfferField) {
     return form[`${field}_${editorLanguage}` as LocalizedOfferFormKey];
@@ -172,9 +183,14 @@ export default function OfferDashboard() {
   }
 
   useEffect(() => {
-    if (!imagePreview) return;
-    return () => URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
+    if (!gifPreview) return;
+    return () => URL.revokeObjectURL(gifPreview);
+  }, [gifPreview]);
+
+  useEffect(() => {
+    if (!photoPreview) return;
+    return () => URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
 
   async function loadOffers() {
     const response = await fetch("/api/admin/offers", { cache: "no-store" });
@@ -240,8 +256,10 @@ export default function OfferDashboard() {
   function startEditing(offer: CourseOffer) {
     setEditingOffer(offer);
     setForm({ ...toOfferForm(offer), common_group_fr: form.common_group_fr, common_group_en: form.common_group_en, common_individual_fr: form.common_individual_fr, common_individual_en: form.common_individual_en });
-    setImageFile(null);
-    setImagePreview(null);
+    setGifFile(null);
+    setGifPreview(null);
+    setPhotoFile(null);
+    setPhotoPreview(null);
     setErrorMessage("");
     setSuccessMessage("");
   }
@@ -255,8 +273,10 @@ export default function OfferDashboard() {
       common_individual_fr: current.common_individual_fr,
       common_individual_en: current.common_individual_en,
     }));
-    setImageFile(null);
-    setImagePreview(null);
+    setGifFile(null);
+    setGifPreview(null);
+    setPhotoFile(null);
+    setPhotoPreview(null);
     setErrorMessage("");
     setSuccessMessage("");
   }
@@ -291,6 +311,9 @@ export default function OfferDashboard() {
       description_fr: form.description_fr.trim(),
       description_en: form.description_en.trim(),
       description_es: form.description_es.trim(),
+      description_title_fr: form.description_title_fr.trim(),
+      description_title_en: form.description_title_en.trim(),
+      description_title_es: form.description_title_es.trim(),
       price_inr: basePriceInr,
       price_eur: basePriceEur,
       min_people: form.category !== "individual" ? Number(form.min_people) : 4,
@@ -315,7 +338,8 @@ export default function OfferDashboard() {
     const requestBody = { id: editingOffer?.id, offer: { ...payload, slug: editingOffer?.slug ?? makeSlug(form.category, draftName) } };
     const formData = new FormData();
     formData.append("body", JSON.stringify(requestBody));
-    if (imageFile) formData.append("image", imageFile);
+    if (gifFile) formData.append("image", gifFile);
+    if (photoFile) formData.append("photo", photoFile);
 
     const response = await fetch("/api/admin/offers", {
       method: editingOffer ? "PATCH" : "POST",
@@ -340,8 +364,10 @@ export default function OfferDashboard() {
       common_individual_fr: current.common_individual_fr,
       common_individual_en: current.common_individual_en,
     }));
-    setImageFile(null);
-    setImagePreview(null);
+    setGifFile(null);
+    setGifPreview(null);
+    setPhotoFile(null);
+    setPhotoPreview(null);
     setSuccessMessage(wasEditing ? "Cours mis à jour." : "Cours créé et publié.");
     await loadOffers();
     setIsSaving(false);
@@ -519,31 +545,30 @@ export default function OfferDashboard() {
             )}
           </fieldset>
 
-          <fieldset className="space-y-4 border-t-2 border-slate-400 pt-6">
-            <legend className="px-1 text-xl font-black text-red-700">Page du cours</legend>
+          <fieldset className="space-y-5 border-t-2 border-slate-400 pt-6">
             <div className="grid gap-4 border-b border-slate-200 pb-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
               <label className="block text-sm font-semibold text-slate-800">
-                Image du cours
+                Gif du cours
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   if (file && file.size > 5 * 1024 * 1024) {
-                    setErrorMessage("L’image ne doit pas dépasser 5 Mo.");
-                    setImageFile(null);
-                    setImagePreview(null);
+                    setErrorMessage("Le GIF ne doit pas dépasser 5 Mo.");
+                    setGifFile(null);
+                    setGifPreview(null);
                     event.target.value = "";
                     return;
                   }
                   setErrorMessage("");
-                  setImageFile(file);
-                  setImagePreview(file ? URL.createObjectURL(file) : null);
+                  setGifFile(file);
+                  setGifPreview(file ? URL.createObjectURL(file) : null);
                 }} className={fieldClassName} />
-                <span className="mt-1 block text-xs font-normal text-slate-500">GIF animé, JPEG, PNG ou WebP, 5 Mo maximum.</span>
+                <span className="mt-1 block text-xs font-normal text-slate-500">GIF animé, JPEG, PNG ou WebP, 5 Mo maximum. Affiché sur les cartes de cours.</span>
               </label>
               <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
-                {imageFile?.type === "image/gif" ? (
+                {gifFile?.type === "image/gif" ? (
                   <div className="px-4 text-center text-sm text-slate-600">GIF animé sélectionné. Sa première image fixe sera créée à l’enregistrement.</div>
-                ) : imagePreview ? (
-                  <Image src={imagePreview} alt="Aperçu de la nouvelle image" fill unoptimized className="object-cover" />
+                ) : gifPreview ? (
+                  <Image src={gifPreview} alt="Aperçu du GIF de cours" fill unoptimized className="object-cover" />
                 ) : editingOffer?.image_mime_type === "image/gif" ? (
                   <OfferMedia
                     src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`}
@@ -553,11 +578,42 @@ export default function OfferDashboard() {
                     className="h-full w-full"
                   />
                 ) : editingOffer?.image_mime_type ? (
-                  <Image src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`} alt={`Image actuelle de ${editingOffer.name_fr}`} fill unoptimized className="object-cover" />
+                  <Image src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?version=${encodeURIComponent(editingOffer.updated_at)}`} alt={`GIF actuel de ${editingOffer.name_fr}`} fill unoptimized className="object-cover" />
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-sm"><ImageIcon size={28} aria-hidden="true" /><span>Aucun visuel ajouté</span></div>
+                  <div className="flex flex-col items-center gap-2 text-sm"><ImageIcon size={28} aria-hidden="true" /><span>Aucun GIF ajouté</span></div>
                 )}
               </div>
+            </div>
+            <div className="space-y-3 border-b border-slate-200 pb-5">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Photo</h3>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <label className="block text-sm font-semibold text-slate-800">
+                Sélectionner la photo
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setErrorMessage("La photo ne doit pas dépasser 5 Mo.");
+                    setPhotoFile(null);
+                    setPhotoPreview(null);
+                    event.target.value = "";
+                    return;
+                  }
+                  setErrorMessage("");
+                  setPhotoFile(file);
+                  setPhotoPreview(file ? URL.createObjectURL(file) : null);
+                }} className={fieldClassName} />
+                <span className="mt-1 block text-xs font-normal text-slate-500">JPEG, PNG ou WebP, 5 Mo maximum. Affichée sur la page du cours.</span>
+              </label>
+              <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-500">
+                {photoPreview ? (
+                  <Image src={photoPreview} alt="Aperçu de la photo du cours" fill unoptimized className="object-cover" />
+                ) : editingOffer?.photo_mime_type ? (
+                  <Image src={`/api/public/offers/${encodeURIComponent(editingOffer.slug)}/image?kind=photo&version=${encodeURIComponent(editingOffer.updated_at)}`} alt={`Photo actuelle de ${editingOffer.name_fr}`} fill unoptimized className="object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-sm"><ImageIcon size={28} aria-hidden="true" /><span>Aucune photo ajoutée</span></div>
+                )}
+              </div>
+            </div>
             </div>
             <fieldset className="space-y-3 border-b border-slate-200 pb-5">
               <legend className="text-base font-bold text-slate-800">Compétences travaillées</legend>
@@ -578,8 +634,15 @@ export default function OfferDashboard() {
                 <textarea value={localizedValue("thoughts")} onChange={(event) => updateLocalizedValue("thoughts", event.target.value)} className={textareaClassName} />
               </label>
             </div>
+            <div className="space-y-4 border-t border-slate-200 pt-4">
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Titre du descriptif</h3>
+              <label className="block text-sm font-semibold text-slate-800">
+                {editorLanguage === "fr" ? "Français" : "English"}
+                <input value={localizedValue("description_title")} onChange={(event) => updateLocalizedValue("description_title", event.target.value)} className={fieldClassName} />
+              </label>
+            </div>
             <div className="space-y-4">
-              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Descriptif détaillé</h3>
+              <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Texte Descriptif</h3>
               <p className="text-sm leading-6 text-slate-600">
                 Mise en forme : <code className="rounded bg-slate-100 px-1 py-0.5">**gras**</code>, <code className="rounded bg-slate-100 px-1 py-0.5">*italique*</code>, ligne vide pour un paragraphe, <code className="rounded bg-slate-100 px-1 py-0.5">- élément</code> pour une liste, ou nouvelle ligne pour un retour à la ligne.
               </p>

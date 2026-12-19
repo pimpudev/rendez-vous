@@ -34,13 +34,13 @@ function parseOfferPrices(payload: Record<string, unknown>, category: "individua
   };
 }
 
-async function readOfferRequest(request: Request): Promise<{ body: Record<string, unknown>; image: OfferImageUpload }> {
+async function readOfferRequest(request: Request): Promise<{ body: Record<string, unknown>; image: OfferImageUpload; photo: OfferImageUpload }> {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "multipart/form-data") {
-    return { body: await readJsonBody(request), image: null };
+    return { body: await readJsonBody(request), image: null, photo: null };
   }
 
-  const maxRequestBytes = maxOfferImageBytes + 32 * 1024;
+  const maxRequestBytes = maxOfferImageBytes * 2 + 32 * 1024;
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
     throw new ApiRequestError("Request body is too large.", 413);
@@ -62,19 +62,23 @@ async function readOfferRequest(request: Request): Promise<{ body: Record<string
     throw new ApiRequestError("Invalid offer data.", 400);
   }
 
-  const file = formData.get("image");
-  if (file === null) return { body: body as Record<string, unknown>, image: null };
-  if (!(file instanceof File) || file.size === 0 || file.size > maxOfferImageBytes) {
-    throw new ApiRequestError("Image must be no larger than 5 MB.", 413);
-  }
+  const readFile = async (fieldName: "image" | "photo", allowGif: boolean): Promise<OfferImageUpload> => {
+    const file = formData.get(fieldName);
+    if (file === null) return null;
+    if (!(file instanceof File) || file.size === 0 || file.size > maxOfferImageBytes) {
+      throw new ApiRequestError(`${fieldName === "image" ? "GIF" : "Photo"} must be no larger than 5 MB.`, 413);
+    }
+    const data = Buffer.from(await file.arrayBuffer());
+    const mimeType = detectOfferImageType(data);
+    if (!mimeType || (file.type && file.type !== mimeType) || (!allowGif && mimeType === "image/gif")) {
+      throw new ApiRequestError(fieldName === "image" ? "Upload a valid GIF, JPEG, PNG, or WebP image." : "Upload a JPEG, PNG, or WebP photo.", 400);
+    }
+    const previewData = fieldName === "image" ? await createOfferImagePreview(data, mimeType) : null;
+    return { data, mimeType, previewData };
+  };
 
-  const data = Buffer.from(await file.arrayBuffer());
-  const mimeType = detectOfferImageType(data);
-  if (!mimeType || (file.type && file.type !== mimeType)) {
-    throw new ApiRequestError("Upload a valid GIF, JPEG, PNG, or WebP image.", 400);
-  }
-  const previewData = await createOfferImagePreview(data, mimeType);
-  return { body: body as Record<string, unknown>, image: { data, mimeType, previewData } };
+  const [image, photo] = await Promise.all([readFile("image", true), readFile("photo", false)]);
+  return { body: body as Record<string, unknown>, image, photo };
 }
 
 function failed(error: unknown) {
@@ -113,7 +117,7 @@ export async function POST(request: Request) {
     await requireAdmin();
     assertTrustedOrigin(request);
     assertDatabaseConfigured();
-    const { body, image } = await readOfferRequest(request);
+    const { body, image, photo } = await readOfferRequest(request);
     const payload = body.offer as Record<string, unknown> | undefined;
     if (!payload || !["individual", "group", "individual_group"].includes(String(payload.category)) || typeof payload.slug !== "string" || typeof payload.name_fr !== "string") {
       return NextResponse.json({ error: "Invalid offer data." }, { status: 400 });
@@ -142,12 +146,14 @@ export async function POST(request: Request) {
         detail_points_fr, detail_points_en, detail_points_es,
         final_question_fr, final_question_en, final_question_es, image_data, image_mime_type, thoughts_fr, thoughts_en, skills, min_people, image_preview_data,
         price_individual_beginner_inr, price_individual_beginner_eur, price_individual_advanced_inr, price_individual_advanced_eur,
-        price_group_beginner_inr, price_group_beginner_eur, price_group_advanced_inr, price_group_advanced_eur
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38) RETURNING id`,
+        price_group_beginner_inr, price_group_beginner_eur, price_group_advanced_inr, price_group_advanced_eur,
+        photo_data, photo_mime_type, description_title_fr, description_title_en, description_title_es
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43) RETURNING id`,
       [payload.slug, payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
         payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
         offerPrices.baseInr, offerPrices.baseEur, ...values, ...finalQuestions, image?.data ?? null, image?.mimeType ?? null, ...thoughts, skills, minPeople, image?.previewData ?? null,
-        ...offerPriceKeys.map((key) => offerPrices.prices[key])],
+        ...offerPriceKeys.map((key) => offerPrices.prices[key]), photo?.data ?? null, photo?.mimeType ?? null,
+        payload.description_title_fr ?? "", payload.description_title_en ?? "", payload.description_title_es ?? ""],
     );
     const commonGroups = [payload.common_group_fr, payload.common_group_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
     const commonIndividuals = [payload.common_individual_fr, payload.common_individual_en].map((value) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -163,7 +169,7 @@ export async function PATCH(request: Request) {
     await requireAdmin();
     assertTrustedOrigin(request);
     assertDatabaseConfigured();
-    const { body, image } = await readOfferRequest(request);
+    const { body, image, photo } = await readOfferRequest(request);
     if (body.action === "save-common") {
       const arrayValue = (value: unknown) => Array.isArray(value)
         ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
@@ -232,13 +238,16 @@ export async function PATCH(request: Request) {
           price_individual_advanced_inr=$32, price_individual_advanced_eur=$33,
           price_group_beginner_inr=$34, price_group_beginner_eur=$35,
           price_group_advanced_inr=$36, price_group_advanced_eur=$37,
+          photo_data=COALESCE($38::bytea, photo_data), photo_mime_type=COALESCE($39::text, photo_mime_type),
+          description_title_fr=$40, description_title_en=$41, description_title_es=$42,
           updated_at=now()
          WHERE id=$24`,
         [payload.category, payload.name_fr, payload.name_en ?? "", payload.name_es ?? "", ...subtitles,
           payload.description_fr ?? "", payload.description_en ?? "", payload.description_es ?? "",
           offerPrices.baseInr, offerPrices.baseEur, ...values, ...finalQuestions,
           image?.data ?? null, image?.mimeType ?? null, body.id, ...thoughts, skills, minPeople, image?.previewData ?? null,
-          ...offerPriceKeys.map((key) => offerPrices.prices[key])],
+          ...offerPriceKeys.map((key) => offerPrices.prices[key]), photo?.data ?? null, photo?.mimeType ?? null,
+          payload.description_title_fr ?? "", payload.description_title_en ?? "", payload.description_title_es ?? ""],
       );
       if (old.rows[0].name_fr !== payload.name_fr) {
         await client.query("UPDATE course_groups SET offer = $1 WHERE offer = $2", [payload.name_fr, old.rows[0].name_fr]);

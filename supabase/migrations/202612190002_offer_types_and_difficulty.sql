@@ -36,3 +36,16 @@ ALTER TABLE public.reservations
 ALTER TABLE public.reservations
   ADD CONSTRAINT reservations_offer_difficulty_check
   CHECK (offer_difficulty IN ('beginner', 'advanced'));
+
+ALTER TABLE public.course_offers
+  ADD COLUMN IF NOT EXISTS photo_data bytea,
+  ADD COLUMN IF NOT EXISTS photo_mime_type text,
+  ADD COLUMN IF NOT EXISTS description_title_fr text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS description_title_en text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS description_title_es text NOT NULL DEFAULT '';
+
+UPDATE public.course_offers
+SET photo_data = image_data, photo_mime_type = image_mime_type
+WHERE image_data IS NOT NULL
+  AND image_mime_type IS DISTINCT FROM 'image/gif'
+  AND photo_data IS NULL;

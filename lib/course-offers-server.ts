@@ -17,14 +17,14 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
       db.query<CourseOffer>(
         `SELECT id, slug, category, name_fr, name_en, name_es,
           subtitle_fr, subtitle_en, subtitle_es,
-          description_fr, description_en, description_es, price_inr, price_eur,
+          description_fr, description_en, description_es, description_title_fr, description_title_en, description_title_es, price_inr, price_eur,
           price_individual_beginner_inr, price_individual_beginner_eur,
           price_individual_advanced_inr, price_individual_advanced_eur,
           price_group_beginner_inr, price_group_beginner_eur,
           price_group_advanced_inr, price_group_advanced_eur, min_people,
           requirements_fr, requirements_en, requirements_es,
           detail_points_fr, detail_points_en, detail_points_es, thoughts_fr, thoughts_en, skills,
-          final_question_fr, final_question_en, final_question_es, image_mime_type,
+          final_question_fr, final_question_en, final_question_es, image_mime_type, photo_mime_type,
           is_active, created_at, updated_at
         FROM course_offers ${activeFilter}
         ORDER BY price_inr ASC, name_fr ASC`,
