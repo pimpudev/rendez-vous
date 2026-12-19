@@ -3,6 +3,28 @@ import { requireAdmin } from "../../../../lib/auth-guard";
 import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { assertScheduleAvailable, ScheduleConflictError } from "../../../../lib/scheduling";
 import { ApiRequestError, readJsonBody } from "../../../../lib/http-security";
+import { buildCourseLifecycleEmail, type CourseLifecycleEvent } from "../../../../lib/course-lifecycle-email";
+import { sendTransactionalEmail } from "../../../../lib/transactional-email";
+
+async function notifyLifecycle(
+  recipients: Array<{ email: string; first_name: string; offer: string; group_name?: string | null; schedule?: string | null; starts_on?: string | null; ends_on?: string | null }>,
+  event: CourseLifecycleEvent,
+) {
+  const results = await Promise.allSettled(recipients.map((recipient) => sendTransactionalEmail({
+    to: recipient.email,
+    ...buildCourseLifecycleEmail(event, {
+      firstName: recipient.first_name,
+      offer: recipient.offer,
+      groupName: recipient.group_name ?? undefined,
+      schedule: recipient.schedule ?? undefined,
+      startsOn: recipient.starts_on ?? undefined,
+      endsOn: recipient.ends_on ?? undefined,
+    }),
+  })));
+  for (const result of results) {
+    if (result.status === "rejected") console.error("Course lifecycle email failed.", result.reason);
+  }
+}
 
 function failed(error: unknown) {
   if (error instanceof Error && error.message === "Unauthorized") return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
@@ -62,12 +84,74 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
 
     if (body.action === "group-status") {
-      if (typeof body.groupId !== "string" || typeof body.isOpen !== "boolean") {
+      if (typeof body.groupId !== "string" || !["waiting_paiements", "started"].includes(String(body.status))) {
         return NextResponse.json({ error: "Invalid group status." }, { status: 400 });
       }
-      const { rows } = await db.query("UPDATE course_groups SET is_open = $1 WHERE id = $2 RETURNING id", [body.isOpen, body.groupId]);
-      if (!rows[0]) return NextResponse.json({ error: "Group not found." }, { status: 404 });
-      return NextResponse.json({ ok: true });
+      const targetStatus = body.status as "waiting_paiements" | "started";
+      const client = await db.connect();
+      let recipients: Parameters<typeof notifyLifecycle>[0] = [];
+      try {
+        await client.query("BEGIN");
+        const groupResult = await client.query(
+          "SELECT * FROM course_groups WHERE id = $1 FOR UPDATE",
+          [body.groupId],
+        );
+        const group = groupResult.rows[0];
+        if (!group) throw new ApiRequestError("Group not found.", 404);
+        if (targetStatus === "waiting_paiements" && group.status !== "waiting_people") {
+          throw new ApiRequestError("Only a group waiting for participants can be validated for payment.", 409);
+        }
+        if (targetStatus === "started" && group.status !== "waiting_paiements") {
+          throw new ApiRequestError("Only a group waiting for payment can be finalized.", 409);
+        }
+        const memberCountResult = await client.query(
+          "SELECT count(*)::int AS count FROM course_group_members WHERE group_id = $1",
+          [body.groupId],
+        );
+        const memberCount = Number(memberCountResult.rows[0]?.count ?? 0);
+        const finalStatus = targetStatus === "started" && memberCount >= 8 ? "full" : targetStatus;
+        await client.query(
+          "UPDATE course_groups SET status = $1, is_open = $2 WHERE id = $3",
+          [finalStatus, finalStatus !== "full", body.groupId],
+        );
+        if (targetStatus === "waiting_paiements") {
+          await client.query(
+            "UPDATE reservations SET student_status = 'waiting_paiement' WHERE selected_group_id = $1 AND registration_type = 3 AND student_status = 'waiting_list' AND is_demo = false",
+            [body.groupId],
+          );
+          await client.query(
+            "UPDATE course_group_members SET status = 'payment_pending' WHERE group_id = $1 AND source_registration_id IN (SELECT id FROM reservations WHERE selected_group_id = $1 AND student_status = 'waiting_paiement')",
+            [body.groupId],
+          );
+          recipients = (await client.query(
+            `SELECT m.student_email AS email, m.first_name, g.offer, g.group_name,
+                    g.schedule_description AS schedule, g.starts_on, g.ends_on
+             FROM course_group_members m JOIN course_groups g ON g.id = m.group_id
+             WHERE m.group_id = $1`,
+            [body.groupId],
+          )).rows;
+        } else {
+          await client.query(
+            "UPDATE reservations SET student_status = 'finalized' WHERE selected_group_id = $1 AND student_status = 'paied' AND is_demo = false",
+            [body.groupId],
+          );
+          recipients = (await client.query(
+            `SELECT m.student_email AS email, m.first_name, g.offer, g.group_name,
+                    g.schedule_description AS schedule, g.starts_on, g.ends_on
+             FROM course_group_members m JOIN course_groups g ON g.id = m.group_id
+             WHERE m.group_id = $1`,
+            [body.groupId],
+          )).rows;
+        }
+        await client.query("COMMIT");
+        await notifyLifecycle(recipients, targetStatus === "waiting_paiements" ? "group_payment_open" : "group_started");
+        return NextResponse.json({ ok: true, status: finalStatus });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     }
 
     if (body.action === "assign-request") {
@@ -85,11 +169,20 @@ export async function POST(request: Request) {
         if (!reservation) throw new ApiRequestError("Group request not found.", 404);
 
         const groupResult = await client.query(
-          "SELECT id, offer, group_name, scheduled_slot, starts_on, ends_on, level_min, level_max FROM course_groups WHERE id = $1 AND is_open = true FOR UPDATE",
+          `SELECT g.id, g.offer, g.group_name, g.scheduled_slot, g.starts_on, g.ends_on,
+                  g.level_min, g.level_max, g.status, g.is_open,
+                  (SELECT count(*)::int FROM course_group_members m WHERE m.group_id = g.id) AS member_count
+           FROM course_groups g WHERE g.id = $1 FOR UPDATE`,
           [body.groupId],
         );
         const group = groupResult.rows[0];
-        if (!group || group.offer !== reservation.offer) throw new ApiRequestError("Choose an open group for this course.", 400);
+        const eligibleGroup = Boolean(group?.is_open) && (reservation.registration_type === 3
+          ? group?.status === "waiting_people"
+          : ["waiting_paiements", "started"].includes(group?.status));
+        if (!group || group.offer !== reservation.offer || !eligibleGroup) {
+          throw new ApiRequestError("Choose an eligible group for this course.", 400);
+        }
+        if (Number(group.member_count) >= 8) throw new ApiRequestError("This group is full.", 409);
 
         const levelOrder = ["COMPLETE BEGINNER", "A1", "A2", "B1", "B2", "C1", "C2"];
         const requestLevelIndex = levelOrder.indexOf(reservation.french_level);
@@ -99,11 +192,14 @@ export async function POST(request: Request) {
           throw new ApiRequestError("The group's level range does not include this request.", 400);
         }
 
+        const requestStatus = reservation.registration_type === 3 && group.status === "waiting_people"
+          ? "waiting_list"
+          : reservation.student_status === "waiting_paiement" ? "waiting_paiement" : "waiting_list";
         await client.query(
           `UPDATE reservations SET selected_group_id = $1, group_name = $2,
-             student_status = 'payment_pending', payment_status = 'pending', course_status = 'group_pending'
-           WHERE id = $3`,
-          [group.id, group.group_name, reservation.id],
+             student_status = $3, payment_status = 'pending', course_status = 'group_pending'
+           WHERE id = $4`,
+          [group.id, group.group_name, requestStatus, reservation.id],
         );
         await client.query(
           `INSERT INTO course_group_members (group_id, student_email, first_name, last_name, status, source_registration_id)
@@ -114,7 +210,7 @@ export async function POST(request: Request) {
           [group.id, reservation.email.trim().toLowerCase(), reservation.first_name, reservation.last_name, reservation.id],
         );
         await client.query("COMMIT");
-        return NextResponse.json({ ok: true });
+        return NextResponse.json({ ok: true, status: requestStatus });
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -127,15 +223,73 @@ export async function POST(request: Request) {
       if (typeof body.reservationId !== "string") {
         return NextResponse.json({ error: "Invalid reservation." }, { status: 400 });
       }
-      const { rows } = await db.query(
-        `UPDATE reservations SET student_status = 'payment_pending', payment_status = 'pending'
-         WHERE id = $1 AND is_demo = false AND registration_type IN (1, 2)
-           AND student_status = 'waitlist'
-         RETURNING id`,
-        [body.reservationId],
-      );
-      if (!rows[0]) throw new ApiRequestError("Request not found or not eligible for acceptance.", 404);
-      return NextResponse.json({ ok: true, status: "payment_pending" });
+      const client = await db.connect();
+      let recipient: Parameters<typeof notifyLifecycle>[0][number] | null = null;
+      try {
+        await client.query("BEGIN");
+        const requestResult = await client.query(
+          `SELECT id, email, first_name, last_name, offer, registration_type, selected_group_id
+           FROM reservations WHERE id = $1 AND is_demo = false
+             AND registration_type IN (1, 2) AND student_status = 'waiting_list'
+           FOR UPDATE`,
+          [body.reservationId],
+        );
+        const reservation = requestResult.rows[0];
+        if (!reservation) throw new ApiRequestError("Request not found or not eligible for acceptance.", 404);
+        let group: Record<string, unknown> | null = null;
+        if (reservation.registration_type === 2 && reservation.selected_group_id) {
+          const groupResult = await client.query(
+            "SELECT id, offer, group_name, schedule_description, starts_on, ends_on, status, is_open FROM course_groups WHERE id = $1 FOR UPDATE",
+            [reservation.selected_group_id],
+          );
+          group = groupResult.rows[0] ?? null;
+          if (!group || !group.is_open || !["waiting_paiements", "started"].includes(String(group.status))) {
+            throw new ApiRequestError("This group is no longer accepting requests.", 409);
+          }
+          const countResult = await client.query(
+            `SELECT count(*)::int AS count,
+                    bool_or(lower(btrim(student_email)) = $2) AS already_member
+             FROM course_group_members WHERE group_id = $1`,
+            [reservation.selected_group_id, reservation.email.trim().toLowerCase()],
+          );
+          const existingMember = Boolean(countResult.rows[0]?.already_member);
+          const currentCount = Number(countResult.rows[0]?.count ?? 0);
+          if (!existingMember && currentCount >= 8) throw new ApiRequestError("This group is full.", 409);
+          await client.query(
+            `INSERT INTO course_group_members (group_id, student_email, first_name, last_name, status, source_registration_id)
+             VALUES ($1,$2,$3,$4,'payment_pending',$5)
+             ON CONFLICT (group_id, student_email) DO UPDATE SET
+               first_name = excluded.first_name, last_name = excluded.last_name,
+               status = 'payment_pending', source_registration_id = excluded.source_registration_id`,
+            [reservation.selected_group_id, reservation.email.trim().toLowerCase(), reservation.first_name, reservation.last_name, reservation.id],
+          );
+          const newCount = currentCount + (existingMember ? 0 : 1);
+          if (group.status === "started" && newCount >= 8) {
+            await client.query("UPDATE course_groups SET status = 'full', is_open = false WHERE id = $1", [reservation.selected_group_id]);
+          }
+        }
+        await client.query(
+          "UPDATE reservations SET student_status = 'waiting_paiement', payment_status = 'pending' WHERE id = $1",
+          [reservation.id],
+        );
+        recipient = {
+          email: reservation.email,
+          first_name: reservation.first_name,
+          offer: reservation.offer,
+          group_name: group?.group_name as string | null | undefined,
+          schedule: group?.schedule_description as string | null | undefined,
+          starts_on: group?.starts_on as string | null | undefined,
+          ends_on: group?.ends_on as string | null | undefined,
+        };
+        await client.query("COMMIT");
+        await notifyLifecycle(recipient ? [recipient] : [], "payment_requested");
+        return NextResponse.json({ ok: true, status: "waiting_paiement" });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     }
 
     if (body.action === "cancel-request") {
@@ -156,10 +310,22 @@ export async function POST(request: Request) {
           "DELETE FROM course_group_members WHERE source_registration_id = $1 OR (group_id = $2 AND lower(btrim(student_email)) = lower(btrim($3)))",
           [body.reservationId, reservation.selected_group_id, reservation.email],
         );
+        if (reservation.selected_group_id) {
+          await client.query(
+            `UPDATE course_groups SET status = 'started',
+               is_open = COALESCE((SELECT is_active FROM course_offers WHERE name_fr = course_groups.offer LIMIT 1), true)
+             WHERE id = $1 AND status = 'full'
+               AND (SELECT count(*) FROM course_group_members WHERE group_id = $1) < 8`,
+            [reservation.selected_group_id],
+          );
+        }
         await client.query("DELETE FROM student_courses WHERE source_registration_id = $1", [body.reservationId]);
-        await client.query("DELETE FROM reservations WHERE id = $1", [body.reservationId]);
+        await client.query(
+          "UPDATE reservations SET student_status = 'canceled', payment_status = 'pending', selected_group_id = NULL, group_name = NULL, course_status = 'unassigned' WHERE id = $1",
+          [body.reservationId],
+        );
         await client.query("COMMIT");
-        return NextResponse.json({ ok: true, deleted: true });
+        return NextResponse.json({ ok: true, status: "canceled" });
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -169,12 +335,11 @@ export async function POST(request: Request) {
     }
 
     if (body.action === "request-status") {
-      if (typeof body.reservationId !== "string" || !["enrolled", "finished", "canceled"].includes(String(body.status))) {
+      if (typeof body.reservationId !== "string" || !["finalized", "canceled"].includes(String(body.status))) {
         return NextResponse.json({ error: "Invalid request status." }, { status: 400 });
       }
       const status = String(body.status);
-      const paid = status === "finished" || (status === "enrolled" && body.paid === true);
-      const paymentStatus = paid ? "paid" : "pending";
+      const paymentStatus = status === "finalized" ? "paid" : "pending";
       const client = await db.connect();
       try {
         await client.query("BEGIN");
@@ -198,7 +363,7 @@ export async function POST(request: Request) {
             [body.reservationId],
           );
         }
-        if (reservation.registration_type === 1 && status === "finished") {
+        if (reservation.registration_type === 1 && status === "finalized") {
           await client.query(
             `INSERT INTO student_courses (
                student_email, first_name, last_name, course_type, offer, offer_details,
@@ -211,17 +376,18 @@ export async function POST(request: Request) {
             [body.reservationId],
           );
         }
-        if (reservation.registration_type !== 1 && reservation.selected_group_id && status !== "canceled") {
+        if (status === "canceled" && reservation.selected_group_id) {
           await client.query(
-            "UPDATE course_group_members SET status = 'enrolled' WHERE group_id = $1 AND source_registration_id = $2",
+            "DELETE FROM course_group_members WHERE group_id = $1 AND source_registration_id = $2",
             [reservation.selected_group_id, body.reservationId],
           );
-          if (status === "canceled") {
-            await client.query(
-              "DELETE FROM course_group_members WHERE group_id = $1 AND source_registration_id = $2",
-              [reservation.selected_group_id, body.reservationId],
-            );
-          }
+          await client.query(
+            `UPDATE course_groups SET status = 'started',
+               is_open = COALESCE((SELECT is_active FROM course_offers WHERE name_fr = course_groups.offer LIMIT 1), true)
+             WHERE id = $1 AND status = 'full'
+               AND (SELECT count(*) FROM course_group_members WHERE group_id = $1) < 8`,
+            [reservation.selected_group_id],
+          );
         }
         await client.query("COMMIT");
         return NextResponse.json({ ok: true, status });
@@ -242,16 +408,21 @@ export async function POST(request: Request) {
       try {
         await client.query("BEGIN");
         const reservationResult = await client.query(
-          `SELECT id, first_name, last_name FROM reservations
-           WHERE lower(btrim(email)) = $1 AND selected_group_id = $2 AND registration_type IN (2, 3)
-             AND is_demo = false AND student_status = 'payment_pending'
-           ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+          `SELECT r.id, r.first_name, r.last_name, r.email, r.offer, r.registration_type,
+                  g.group_name, g.schedule_description AS schedule, g.starts_on, g.ends_on
+           FROM reservations r JOIN course_groups g ON g.id = r.selected_group_id
+           WHERE lower(btrim(r.email)) = $1 AND r.selected_group_id = $2 AND r.registration_type IN (2, 3)
+             AND r.is_demo = false AND r.student_status = 'waiting_paiement'
+           ORDER BY r.created_at DESC LIMIT 1 FOR UPDATE OF r`,
           [email, body.groupId],
         );
         const sourceRegistrationId = reservationResult.rows[0]?.id as string | null;
         if (!sourceRegistrationId) throw new ApiRequestError("Pending group request not found.", 404);
-        const memberStatus = body.paid ? "enrolled" : "payment_pending";
         const reservation = reservationResult.rows[0];
+        const requestStatus = body.paid
+          ? Number(reservation.registration_type) === 3 ? "paied" : "finalized"
+          : "waiting_paiement";
+        const memberStatus = body.paid ? "enrolled" : "payment_pending";
         await client.query(
           `INSERT INTO course_group_members (group_id, student_email, first_name, last_name, status, source_registration_id)
            VALUES ($1,$2,$3,$4,$5,$6)
@@ -264,7 +435,7 @@ export async function POST(request: Request) {
         if (sourceRegistrationId) {
           await client.query(
             "UPDATE reservations SET payment_status = $1, student_status = $2, course_status = $3 WHERE id = $4",
-            [body.paid ? "paid" : "pending", body.paid ? "finished" : "payment_pending", body.paid ? "group_assigned" : "group_pending", sourceRegistrationId],
+            [body.paid ? "paid" : "pending", requestStatus, body.paid ? "group_assigned" : "group_pending", sourceRegistrationId],
           );
           if (body.paid) {
             await client.query(
@@ -289,7 +460,8 @@ export async function POST(request: Request) {
           }
         }
         await client.query("COMMIT");
-        return NextResponse.json({ ok: true, status: memberStatus });
+        if (body.paid) await notifyLifecycle([{ ...reservation, email }], "payment_received");
+        return NextResponse.json({ ok: true, status: requestStatus });
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -342,12 +514,14 @@ export async function POST(request: Request) {
       try {
         await client.query("BEGIN");
         if (body.operation === "add") {
-          const groupResult = await client.query<{ offer: string; group_name: string; level_min: string | null; level_max: string | null; is_open: boolean }>(
-            "SELECT offer, group_name, level_min, level_max, is_open FROM course_groups WHERE id = $1 FOR UPDATE",
+          const groupResult = await client.query<{ offer: string; group_name: string; level_min: string | null; level_max: string | null; status: string; is_open: boolean }>(
+            "SELECT offer, group_name, level_min, level_max, status, is_open FROM course_groups WHERE id = $1 FOR UPDATE",
             [body.groupId],
           );
           const group = groupResult.rows[0];
-          if (!group || !group.is_open) throw new ApiRequestError("Choose an open group.", 400);
+          if (!group || !group.is_open || group.status === "full") throw new ApiRequestError("Choose an open group that is not full.", 400);
+          const countResult = await client.query("SELECT count(*)::int AS count FROM course_group_members WHERE group_id = $1", [body.groupId]);
+          if (Number(countResult.rows[0]?.count ?? 0) >= 8) throw new ApiRequestError("This group is full.", 409);
           const levelOrder = ["COMPLETE BEGINNER", "A1", "A2", "B1", "B2", "C1", "C2"];
           const minIndex = levelOrder.indexOf(group.level_min ?? "");
           const maxIndex = levelOrder.indexOf(group.level_max ?? "");
@@ -355,7 +529,7 @@ export async function POST(request: Request) {
           const requestResult = matchingLevels.length > 0 ? await client.query<{ id: string }>(
             `SELECT id FROM reservations
              WHERE lower(btrim(email)) = $1 AND offer = $2 AND registration_type IN (2, 3)
-               AND student_status <> 'enrolled' AND french_level = ANY($3::text[])
+               AND student_status IN ('waiting_list', 'waiting_paiement', 'paied') AND french_level = ANY($3::text[])
                AND (selected_group_id IS NULL OR selected_group_id = $4)
              ORDER BY CASE WHEN selected_group_id = $4 THEN 0 ELSE 1 END, created_at DESC
              LIMIT 1 FOR UPDATE`,
@@ -365,7 +539,8 @@ export async function POST(request: Request) {
           if (sourceRegistrationId) {
             await client.query(
               `UPDATE reservations SET selected_group_id = $1, group_name = $2,
-                 student_status = 'payment_pending', payment_status = 'pending', course_status = 'group_pending'
+                 student_status = CASE WHEN student_status = 'waiting_paiement' THEN student_status ELSE 'waiting_list' END,
+                 payment_status = 'pending', course_status = 'group_pending'
                WHERE id = $3`,
               [body.groupId, group.group_name, sourceRegistrationId],
             );
@@ -377,6 +552,10 @@ export async function POST(request: Request) {
                  status = excluded.status, source_registration_id = COALESCE(excluded.source_registration_id, course_group_members.source_registration_id)`,
             [body.groupId, email, String(body.firstName ?? ""), String(body.lastName ?? ""), sourceRegistrationId ? "payment_pending" : "enrolled", sourceRegistrationId],
           );
+          const memberCountResult = await client.query("SELECT count(*)::int AS count FROM course_group_members WHERE group_id = $1", [body.groupId]);
+          if (group.status === "started" && Number(memberCountResult.rows[0]?.count ?? 0) >= 8) {
+            await client.query("UPDATE course_groups SET status = 'full', is_open = false WHERE id = $1", [body.groupId]);
+          }
           await client.query(
             `UPDATE student_courses SET selected_group_id = $1
              WHERE student_email = $2 AND course_type = 'group' AND selected_group_id IS NULL`,
@@ -388,11 +567,18 @@ export async function POST(request: Request) {
             [body.groupId, email],
           );
           await client.query("DELETE FROM course_group_members WHERE group_id = $1 AND student_email = $2", [body.groupId, email]);
+          await client.query(
+            `UPDATE course_groups SET status = 'started',
+               is_open = COALESCE((SELECT is_active FROM course_offers WHERE name_fr = course_groups.offer LIMIT 1), true)
+             WHERE id = $1 AND status = 'full'
+               AND (SELECT count(*) FROM course_group_members WHERE group_id = $1) < 8`,
+            [body.groupId],
+          );
           await client.query("UPDATE student_courses SET selected_group_id = NULL WHERE selected_group_id = $1 AND student_email = $2", [body.groupId, email]);
           if (memberResult.rows[0]?.source_registration_id) {
             await client.query(
               `UPDATE reservations SET selected_group_id = NULL, group_name = NULL,
-                 student_status = 'waitlist', payment_status = 'pending', course_status = 'group_pending'
+                 student_status = 'waiting_list', payment_status = 'pending', course_status = 'group_pending'
                WHERE id = $1`,
               [memberResult.rows[0].source_registration_id],
             );

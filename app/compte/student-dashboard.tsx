@@ -11,19 +11,19 @@ const dashboardText = {
     loading: "Chargement de votre compte…", hello: "Bonjour", student: "étudiant", signOut: "Se déconnecter", viewOffers: "Consulter les cours",
     courses: "Mes cours", noCourses: "Aucun cours confirmé pour le moment.", schedule: "Horaire",
     requests: "Mes demandes", noRequests: "Aucune demande pour le moment.", status: "Statut",
-    statuses: { waitlist: "Liste d’attente", payment_pending: "Paiement en attente", finished: "Finalisé", enrolled: "Paiement effectué", canceled: "Annulé" },
+    statuses: { waiting_list: "Liste d’attente", waiting_paiement: "Paiement en attente", paied: "Paiement reçu · groupe à finaliser", finalized: "Finalisé", canceled: "Annulé" },
   },
   en: {
     loading: "Loading your account…", hello: "Hello", student: "student", signOut: "Sign out", viewOffers: "Browse offers",
     courses: "My courses", noCourses: "No confirmed courses yet.", schedule: "Schedule",
     requests: "My requests", noRequests: "No requests yet.", status: "Status",
-    statuses: { waitlist: "Waitlist", payment_pending: "Payment pending", finished: "Finalized", enrolled: "Payment received", canceled: "Canceled" },
+    statuses: { waiting_list: "Waitlist", waiting_paiement: "Payment pending", paied: "Payment received · group pending", finalized: "Finalized", canceled: "Canceled" },
   },
   es: {
     loading: "Cargando tu cuenta…", hello: "Hola", student: "estudiante", signOut: "Cerrar sesión", viewOffers: "Consultar ofertas",
     courses: "Mis cursos", noCourses: "Todavía no hay cursos confirmados.", schedule: "Horario",
     requests: "Mis solicitudes", noRequests: "Todavía no hay solicitudes.", status: "Estado",
-    statuses: { waitlist: "Lista de espera", payment_pending: "Pago pendiente", finished: "Finalizado", enrolled: "Pago recibido", canceled: "Cancelado" },
+    statuses: { waiting_list: "Lista de espera", waiting_paiement: "Pago pendiente", paied: "Pago recibido · grupo pendiente", finalized: "Finalizado", canceled: "Cancelado" },
   },
 } as const;
 

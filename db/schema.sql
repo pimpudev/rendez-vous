@@ -197,10 +197,17 @@ CREATE TABLE IF NOT EXISTS course_groups (
   level_min text,
   level_max text,
   is_open boolean NOT NULL DEFAULT true,
+  status text NOT NULL DEFAULT 'waiting_people' CHECK (status IN ('waiting_people', 'waiting_paiements', 'started', 'full')),
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (starts_on IS NULL OR ends_on IS NULL OR starts_on <= ends_on)
 );
 CREATE INDEX IF NOT EXISTS course_groups_offer_open_idx ON course_groups (offer, is_open);
+ALTER TABLE course_groups ADD COLUMN IF NOT EXISTS status text;
+UPDATE course_groups SET status = CASE WHEN is_open THEN 'waiting_people' ELSE 'started' END WHERE status IS NULL;
+ALTER TABLE course_groups ALTER COLUMN status SET DEFAULT 'waiting_people';
+ALTER TABLE course_groups ALTER COLUMN status SET NOT NULL;
+ALTER TABLE course_groups DROP CONSTRAINT IF EXISTS course_groups_status_check;
+ALTER TABLE course_groups ADD CONSTRAINT course_groups_status_check CHECK (status IN ('waiting_people', 'waiting_paiements', 'started', 'full'));
 
 CREATE TABLE IF NOT EXISTS teacher_availability_slots (
   slot text PRIMARY KEY,
@@ -249,7 +256,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   registration_type smallint NOT NULL CHECK (registration_type IN (1, 2, 3)),
   course_type text NOT NULL CHECK (course_type IN ('individual', 'group', 'individual_group')),
   assignment_status text NOT NULL DEFAULT 'unassigned' CHECK (assignment_status IN ('unassigned', 'individual_assigned', 'group_assigned')),
-  student_status text NOT NULL DEFAULT 'waitlist' CHECK (student_status IN ('waitlist', 'payment_pending', 'enrolled', 'finished', 'canceled')),
+  student_status text NOT NULL DEFAULT 'waiting_list' CHECK (student_status IN ('waiting_list', 'waiting_paiement', 'paied', 'finalized', 'canceled')),
   selected_group_id uuid REFERENCES course_groups (id) ON DELETE SET NULL,
   payment_status text NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid')),
   course_status text NOT NULL DEFAULT 'unassigned' CHECK (course_status IN ('unassigned', 'individual', 'group_pending', 'group_assigned')),
@@ -259,6 +266,18 @@ CREATE TABLE IF NOT EXISTS reservations (
   CHECK (age IS NULL OR age BETWEEN 1 AND 120),
   CHECK (registration_type = 2 OR cardinality(availability_slots) > 0)
 );
+ALTER TABLE reservations DROP CONSTRAINT IF EXISTS reservations_student_status_check;
+UPDATE reservations
+SET student_status = CASE
+  WHEN student_status = 'waitlist' THEN 'waiting_list'
+  WHEN student_status = 'payment_pending' THEN 'waiting_paiement'
+  WHEN student_status = 'enrolled' AND registration_type = 3 THEN 'paied'
+  WHEN student_status IN ('enrolled', 'finished') THEN 'finalized'
+  ELSE student_status
+END
+WHERE student_status IN ('waitlist', 'payment_pending', 'enrolled', 'finished');
+ALTER TABLE reservations ALTER COLUMN student_status SET DEFAULT 'waiting_list';
+ALTER TABLE reservations ADD CONSTRAINT reservations_student_status_check CHECK (student_status IN ('waiting_list', 'waiting_paiement', 'paied', 'finalized', 'canceled'));
 ALTER TABLE reservations ADD COLUMN IF NOT EXISTS offer_difficulty text NOT NULL DEFAULT 'beginner';
 ALTER TABLE reservations DROP CONSTRAINT IF EXISTS reservations_offer_difficulty_check;
 ALTER TABLE reservations ADD CONSTRAINT reservations_offer_difficulty_check CHECK (offer_difficulty IN ('beginner', 'advanced'));

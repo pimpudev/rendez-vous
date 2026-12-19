@@ -7,7 +7,7 @@ import { getWeeklyCoursesRemaining } from "../../lib/weekly-course-count";
 
 type CourseType = "individual" | "group" | "individual_group";
 type AssignmentStatus = "unassigned" | "individual_assigned" | "group_assigned";
-type StudentStatus = "waitlist" | "payment_pending" | "enrolled" | "finished" | "canceled";
+type StudentStatus = "waiting_list" | "waiting_paiement" | "paied" | "finalized" | "canceled";
 type AccessStatus = "checking" | "signed-out" | "denied" | "ready" | "error";
 
 type Reservation = {
@@ -90,8 +90,10 @@ function getRequestLabel(registration: Reservation) {
 }
 
 function getGroupRequestStatusLabel(registration: Reservation) {
-  if (registration.student_status === "enrolled") return "Paiement effectué";
-  if (registration.student_status === "payment_pending") return "En attente de paiement";
+  if (registration.student_status === "paied") return "Paiement effectué · groupe à finaliser";
+  if (registration.student_status === "finalized") return "Finalisé";
+  if (registration.student_status === "waiting_paiement") return "En attente de paiement";
+  if (registration.student_status === "canceled") return "Annulé";
   return "En attente de groupe";
 }
 
@@ -111,10 +113,10 @@ function getRequestSchedule(registration: Reservation) {
 
 function getIndividualRequestStatusLabel(status: StudentStatus) {
   const labels: Record<StudentStatus, string> = {
-    waitlist: "Liste d’attente",
-    payment_pending: "En attente de paiement",
-    enrolled: "Paiement effectué",
-    finished: "Finalisé",
+    waiting_list: "Liste d’attente",
+    waiting_paiement: "En attente de paiement",
+    paied: "Paiement effectué",
+    finalized: "Finalisé",
     canceled: "Annulé",
   };
   return labels[status];
@@ -350,7 +352,7 @@ export default function AdminDashboard() {
   }
 
   const students = groupStudentReservations(reservations, followedCourses);
-  const requestsInProgress = reservations.filter((registration) => registration.student_status !== "finished" && registration.student_status !== "canceled").length;
+  const requestsInProgress = reservations.filter((registration) => registration.student_status !== "finalized" && registration.student_status !== "canceled").length;
 
   return (
     <section className="mx-auto mb-16 max-w-6xl">
@@ -395,7 +397,7 @@ export default function AdminDashboard() {
             {students.map((student) => {
               const isSaving = savingId === `student:${student.key}` || student.registrations.some((registration) => savingId === registration.id);
               const isSavingNote = savingNoteEmail === student.key;
-              const pendingRequests = student.registrations.filter((registration) => registration.student_status !== "finished" && registration.student_status !== "canceled");
+              const pendingRequests = student.registrations.filter((registration) => registration.student_status !== "finalized" && registration.student_status !== "canceled");
               const followedOffers = student.followed_courses;
 
               return (
@@ -485,7 +487,7 @@ export default function AdminDashboard() {
                           ) : (
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#F1EEE7] px-3 py-2">
                               <span className="text-xs font-semibold text-[#72520F]">Statut : {getGroupRequestStatusLabel(registration)}</span>
-                              <Link href="/admin/groupes" className="text-xs font-semibold text-[#16203F] underline underline-offset-2 hover:text-[#2C3E86]">Gérer dans Séances</Link>
+                              <Link href="/admin/seances" className="text-xs font-semibold text-[#16203F] underline underline-offset-2 hover:text-[#2C3E86]">Gérer dans Séances</Link>
                             </div>
                           )}
                           <div className="mt-3 grid gap-2">

@@ -4,7 +4,7 @@ import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { assertScheduleAvailable, ScheduleConflictError } from "../../../../lib/scheduling";
 import { ApiRequestError, readJsonBody } from "../../../../lib/http-security";
 
-const studentStatuses = new Set(["waitlist", "payment_pending", "enrolled", "finished", "canceled"]);
+const studentStatuses = new Set(["waiting_list", "waiting_paiement", "finalized", "canceled"]);
 
 function errorResponse(error: unknown) {
   if (error instanceof Error && error.message === "Unauthorized") {
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Manage group request statuses in Admin > Groups." }, { status: 400 });
       }
       const { rows } = await db.query(
-        "UPDATE reservations SET student_status = $1 WHERE id = $2 AND is_demo = false RETURNING *",
+        "UPDATE reservations SET student_status = $1, payment_status = CASE WHEN $1 = 'finalized' THEN 'paid' ELSE payment_status END WHERE id = $2 AND is_demo = false RETURNING *",
         [body.studentStatus, body.id],
       );
       if (!rows[0]) return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
           if (reservation.registration_type === 2) {
             const groupResult = await client.query(
               `SELECT scheduled_slot, starts_on, ends_on FROM course_groups
-               WHERE id = $1 AND offer = $2 AND is_open = true FOR UPDATE`,
+               WHERE id = $1 AND offer = $2 AND status IN ('waiting_paiements', 'started', 'full') FOR UPDATE`,
               [reservation.selected_group_id, reservation.offer],
             );
             const group = groupResult.rows[0];
@@ -169,7 +169,10 @@ export async function POST(request: Request) {
         if (reservation.registration_type === 1 && scheduledSlot) {
           await client.query("DELETE FROM teacher_availability_slots WHERE slot = $1", [scheduledSlot]);
         }
-        await client.query("DELETE FROM reservations WHERE id = $1", [reservation.id]);
+        await client.query(
+          "UPDATE reservations SET student_status = 'finalized', payment_status = 'paid' WHERE id = $1",
+          [reservation.id],
+        );
         await client.query("COMMIT");
         return NextResponse.json({ course: courseResult.rows[0] });
       } catch (error) {

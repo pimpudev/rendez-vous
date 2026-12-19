@@ -9,10 +9,11 @@ export class ReservationRateLimitError extends Error {}
 export async function getOpenGroups(offer: string) {
   assertDatabaseConfigured();
   const { rows } = await db.query(
-    `SELECT id, offer, group_name, schedule_description, starts_on, ends_on
-     FROM course_groups
-     WHERE offer = $1 AND is_open = true
-     ORDER BY created_at ASC`,
+    `SELECT g.id, g.offer, g.group_name, g.schedule_description, g.starts_on, g.ends_on
+     FROM course_groups g
+     WHERE offer = $1 AND g.is_open = true AND g.status IN ('waiting_paiements', 'started')
+       AND (SELECT count(*) FROM course_group_members m WHERE m.group_id = g.id) < 8
+     ORDER BY g.created_at ASC`,
     [offer],
   );
   return rows;
@@ -104,8 +105,10 @@ export async function submitReservation(input: unknown) {
     if (registrationType === 2) {
       if (!selectedGroupId) throw new ReservationInputError("Choisissez un groupe ouvert.");
       const groupResult = await client.query(
-        `SELECT group_name, schedule_description FROM course_groups
-         WHERE id = $1 AND offer = $2 AND is_open = true FOR UPDATE`,
+        `SELECT group_name, schedule_description FROM course_groups g
+         WHERE id = $1 AND offer = $2 AND is_open = true AND status IN ('waiting_paiements', 'started')
+           AND (SELECT count(*) FROM course_group_members m WHERE m.group_id = g.id) < 8
+         FOR UPDATE`,
         [selectedGroupId, offer],
       );
       if (groupResult.rowCount === 0) throw new ReservationInputError("Ce groupe n’est plus ouvert.");
@@ -123,7 +126,7 @@ export async function submitReservation(input: unknown) {
     }
 
     const courseType = registrationType === 1 ? "individual" : "group";
-    const studentStatus = "waitlist";
+    const studentStatus = "waiting_list";
     const { rows } = await client.query(
       `INSERT INTO reservations (
         first_name, last_name, email, french_level, french_levels, offer, interests,
