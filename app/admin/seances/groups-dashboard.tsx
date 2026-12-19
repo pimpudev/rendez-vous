@@ -106,6 +106,7 @@ export default function GroupsDashboard() {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [activeTab, setActiveTab] = useState<"demandes" | "seances" | "creation">("demandes");
 
   function getRequestGroups(request: GroupRequest) {
     const requestLevelIndex = levels.findIndex((level) => level.value === request.french_level);
@@ -150,6 +151,47 @@ export default function GroupsDashboard() {
   const requestCount = new Set(requests
     .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
     .map((request) => request.email.toLowerCase())).size;
+  type GroupSuggestion = {
+    offer: string;
+    difficulty: "beginner" | "advanced";
+    level: string;
+    slot: string;
+    requests: GroupRequest[];
+  };
+
+  const groupSuggestions = (() => {
+    const suggestions = new Map<string, GroupSuggestion>();
+    const beginnerLevels = new Set(["COMPLETE BEGINNER", "A1", "A2", "B1"]);
+    for (const request of requests) {
+      if (request.registration_type !== 3 || request.student_status === "canceled" || !request.french_level) continue;
+      const difficulty = request.offer_difficulty;
+      const levelIsCompatible = difficulty === "beginner"
+        ? beginnerLevels.has(request.french_level)
+        : ["B2", "C1", "C2"].includes(request.french_level);
+      if (!levelIsCompatible) continue;
+      for (const slot of request.availability_slots) {
+        const key = `${request.offer}|${difficulty}|${request.french_level}|${slot}`;
+        const existing = suggestions.get(key);
+        if (existing) existing.requests.push(request);
+        else suggestions.set(key, { offer: request.offer, difficulty, level: request.french_level, slot, requests: [request] });
+      }
+    }
+
+    return [...suggestions.values()]
+      .filter((suggestion) => new Set(suggestion.requests.map((request) => request.email.toLowerCase())).size >= 2)
+      .sort((a, b) => b.requests.length - a.requests.length || a.offer.localeCompare(b.offer, "fr") || a.slot.localeCompare(b.slot, "fr"));
+  })();
+
+  function applyGroupSuggestion(suggestion: GroupSuggestion) {
+    setSelectedOffer(suggestion.offer);
+    setLevelMin(suggestion.level);
+    setLevelMax(suggestion.level);
+    setScheduledSlot(suggestion.slot);
+    setGroupName("");
+    setErrorMessage("");
+    setSuccessMessage("");
+  }
+
   const requestSections = [
     { key: 1, title: "Cours individuel", requests: requests.filter((request) => request.registration_type === 1) },
     { key: 2, title: "Cours de groupe existant", requests: requests.filter((request) => request.registration_type === 2) },
@@ -497,7 +539,58 @@ export default function GroupsDashboard() {
   }
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="mt-8 space-y-6">
+      <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Sections de Séances">
+        {([
+          ["demandes", "Demandes"],
+          ["seances", "Séances"],
+          ["creation", "Création de groupe"],
+        ] as const).map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold ${activeTab === tab ? "bg-[#1C2C6B] text-white shadow-sm" : "text-slate-700 hover:bg-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "creation" && (
+      <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="mb-5 border-b border-slate-200 pb-4">
+          <h2 className="text-xl font-bold text-slate-900">Suggestions</h2>
+          <p className="mt-1 text-sm text-slate-600">Demandes avec au moins 2 étudiants proposant le même niveau, la même difficulté et le même horaire.</p>
+        </div>
+        {groupSuggestions.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">Aucune suggestion de groupe disponible pour le moment.</p>
+        ) : (
+          <div className="space-y-3">
+            {groupSuggestions.map((suggestion) => {
+              const studentNames = [...new Map(suggestion.requests.map((request) => [request.email.toLowerCase(), request])).values()]
+                .map((request) => `${request.first_name} ${request.last_name}`)
+                .join(", ");
+              return (
+                <article key={`${suggestion.offer}-${suggestion.difficulty}-${suggestion.level}-${suggestion.slot}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <div>
+                    <h3 className="font-bold text-slate-900">{suggestion.offer} · {suggestion.level}</h3>
+                    <p className="mt-1 text-sm text-slate-600">{suggestion.difficulty === "beginner" ? "Beginner" : "Advanced"} · {suggestion.slot}</p>
+                    <p className="mt-1 text-xs text-slate-500">{suggestion.requests.length} demande{suggestion.requests.length === 1 ? "" : "s"} · {studentNames}</p>
+                  </div>
+                  <button type="button" disabled={isSaving} onClick={() => applyGroupSuggestion(suggestion)} className="min-h-10 rounded-md bg-[#D9A93A] px-4 py-2 text-sm font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">
+                    Préremplir la création
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="mb-5 border-b border-slate-200 pb-4">
           <h2 className="text-xl font-bold text-slate-900">Créer un groupe</h2>
@@ -551,7 +644,11 @@ export default function GroupsDashboard() {
         {errorMessage && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{errorMessage}</p>}
         {successMessage && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{successMessage}</p>}
       </section>
+      </div>
+      )}
 
+      {activeTab === "seances" && (
+      <div className="space-y-8">
       <section>
         <div className="mb-4">
           <h2 className="text-xl font-bold text-slate-900">Cours individuels</h2>
@@ -688,7 +785,10 @@ export default function GroupsDashboard() {
           ))}
         </div>
       </section>
+      </div>
+      )}
 
+      {activeTab === "demandes" && (
       <section className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900">Demandes</h2>
         {requestSections.map((section) => (
@@ -748,6 +848,7 @@ export default function GroupsDashboard() {
           </section>
         ))}
       </section>
+      )}
 
       <p role="status" className="sr-only">{successMessage}</p>
     </div>
