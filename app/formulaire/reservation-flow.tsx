@@ -95,7 +95,7 @@ function AvailabilityPicker({ availableSlots, selectedSlots, onToggle, helpText,
                           aria-pressed={selected}
                           title={`${day} ${value}`}
                           onClick={() => onToggle(slot)}
-                          className={`h-10 w-full border text-sm font-semibold transition-colors ${selected ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#D9DCE5] bg-white text-[#16203F] hover:border-[#1C2C6B]"}`}
+                          className={`h-10 w-full border text-sm font-semibold transition-colors ${selected ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#86CFA3] bg-[#DCF5E4] text-[#166534] hover:border-[#2F855A] hover:bg-[#C5EBD4]"}`}
                         >
                           {selected ? "✓" : ""}
                         </button>
@@ -304,16 +304,6 @@ export default function ReservationFlow({
   const showSchedule = activeCourseType === "individual"
     || (!unknownLevel && groupsStatus === "ready" && (!matchingOpenGroup || declinedMatchingGroup))
     || (activeCourseType === "group" && groupsStatus === "error");
-  const submitLabel = unknownLevel
-    ? "Envoyer ma demande"
-    : matchingOpenGroup && !declinedMatchingGroup
-      ? `Rejoindre le groupe ${matchingOpenGroup.group_name}`
-      : declinedMatchingGroup
-        ? "Proposer mes disponibilités"
-        : matchingOpenGroup === undefined && selectedFrenchLevel
-          ? `M’inscrire au groupe ${selectedFrenchLevel}`
-          : "Envoyer le formulaire";
-
   return (
     <form onSubmit={handleSubmit} className="mb-16 bg-transparent">
       <fieldset className="border-b border-slate-200 py-6">
@@ -450,7 +440,7 @@ export default function ReservationFlow({
           disabled={isSubmitting || (activeCourseType === "group" && groupsStatus === "loading")}
           className="inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55] disabled:cursor-wait disabled:opacity-60"
         >
-          {isSubmitting ? "Envoi en cours…" : submitLabel}
+          {isSubmitting ? "Envoi en cours…" : "Réserver"}
         </button>
       </div>
     </form>
