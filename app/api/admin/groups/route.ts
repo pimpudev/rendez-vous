@@ -22,7 +22,10 @@ export async function GET() {
       db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, comment,
           offer_details, availability_slots, student_status, payment_status, selected_group_id, created_at
         FROM reservations WHERE is_demo = false ORDER BY created_at DESC`),
-      db.query("SELECT student_email, first_name, last_name FROM student_courses"),
+      db.query(`SELECT id, student_email, first_name, last_name, course_type, offer, offer_details,
+          availability_slots, selected_group_id, scheduled_slot, scheduled_start_date,
+          scheduled_end_date, comment, source_registration_id, created_at
+        FROM student_courses ORDER BY created_at DESC`),
       db.query("SELECT group_id, student_email, first_name, last_name, status, source_registration_id FROM course_group_members"),
     ]);
     const membersByGroup = new Map<string, typeof members.rows>();
@@ -44,6 +47,7 @@ export async function GET() {
         const bName = b.last_name + " " + b.first_name;
         return aName.localeCompare(bName, "fr");
       }),
+      individualCourses: courses.rows.filter((course) => course.course_type === "individual"),
       requests: reservations.rows,
     });
   } catch (error) {
@@ -125,11 +129,12 @@ export async function POST(request: Request) {
       }
       const { rows } = await db.query(
         `UPDATE reservations SET student_status = 'payment_pending', payment_status = 'pending'
-         WHERE id = $1 AND is_demo = false AND student_status = 'waitlist'
+         WHERE id = $1 AND is_demo = false AND registration_type IN (1, 2)
+           AND student_status = 'waitlist'
          RETURNING id`,
         [body.reservationId],
       );
-      if (!rows[0]) throw new ApiRequestError("Request not found or not waiting for payment.", 404);
+      if (!rows[0]) throw new ApiRequestError("Request not found or not eligible for acceptance.", 404);
       return NextResponse.json({ ok: true, status: "payment_pending" });
     }
 
@@ -138,7 +143,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Invalid request status." }, { status: 400 });
       }
       const status = String(body.status);
-      const paid = status === "enrolled" ? body.paid === true : status === "finished";
+      const paid = status === "finished" || (status === "enrolled" && body.paid === true);
       const paymentStatus = paid ? "paid" : "pending";
       const client = await db.connect();
       try {
@@ -153,6 +158,19 @@ export async function POST(request: Request) {
           "UPDATE reservations SET student_status = $1, payment_status = $2 WHERE id = $3",
           [status, paymentStatus, body.reservationId],
         );
+        if (reservation.registration_type === 1 && status === "finished") {
+          await client.query(
+            `INSERT INTO student_courses (
+               student_email, first_name, last_name, course_type, offer, offer_details,
+               availability_slots, comment, source_registration_id
+             )
+             SELECT lower(btrim(email)), first_name, last_name, 'individual', offer, offer_details,
+               availability_slots, comment, id
+             FROM reservations WHERE id = $1
+             ON CONFLICT (source_registration_id) DO NOTHING`,
+            [body.reservationId],
+          );
+        }
         if (reservation.registration_type !== 1 && reservation.selected_group_id) {
           await client.query(
             "UPDATE course_group_members SET status = 'enrolled' WHERE group_id = $1 AND source_registration_id = $2",
@@ -183,19 +201,30 @@ export async function POST(request: Request) {
       const client = await db.connect();
       try {
         await client.query("BEGIN");
-        const memberResult = await client.query(
-          "SELECT source_registration_id FROM course_group_members WHERE group_id = $1 AND student_email = $2 FOR UPDATE",
-          [body.groupId, email],
+        const reservationResult = await client.query(
+          `SELECT id, first_name, last_name FROM reservations
+           WHERE lower(btrim(email)) = $1 AND selected_group_id = $2 AND registration_type IN (2, 3)
+             AND is_demo = false AND student_status = 'payment_pending'
+           ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+          [email, body.groupId],
         );
-        if (!memberResult.rows[0]) throw new ApiRequestError("Group member not found.", 404);
-        const sourceRegistrationId = memberResult.rows[0].source_registration_id as string | null;
+        const sourceRegistrationId = reservationResult.rows[0]?.id as string | null;
+        if (!sourceRegistrationId) throw new ApiRequestError("Pending group request not found.", 404);
         const memberStatus = body.paid ? "enrolled" : "payment_pending";
-        await client.query("UPDATE course_group_members SET status = $1 WHERE group_id = $2 AND student_email = $3", [memberStatus, body.groupId, email]);
+        const reservation = reservationResult.rows[0];
+        await client.query(
+          `INSERT INTO course_group_members (group_id, student_email, first_name, last_name, status, source_registration_id)
+           VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (group_id, student_email) DO UPDATE SET
+             first_name = excluded.first_name, last_name = excluded.last_name,
+             status = excluded.status, source_registration_id = excluded.source_registration_id`,
+          [body.groupId, email, reservation.first_name, reservation.last_name, memberStatus, sourceRegistrationId],
+        );
 
         if (sourceRegistrationId) {
           await client.query(
             "UPDATE reservations SET payment_status = $1, student_status = $2, course_status = $3 WHERE id = $4",
-            [body.paid ? "paid" : "pending", body.paid ? "enrolled" : "payment_pending", body.paid ? "group_assigned" : "group_pending", sourceRegistrationId],
+            [body.paid ? "paid" : "pending", body.paid ? "finished" : "payment_pending", body.paid ? "group_assigned" : "group_pending", sourceRegistrationId],
           );
           if (body.paid) {
             await client.query(

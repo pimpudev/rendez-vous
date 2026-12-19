@@ -41,6 +41,18 @@ type CourseGroup = {
   members: GroupMember[];
 };
 type StudentCandidate = { email: string; first_name: string; last_name: string };
+type IndividualCourse = {
+  id: string;
+  student_email: string;
+  first_name: string;
+  last_name: string;
+  offer: string;
+  offer_details: string;
+  availability_slots: string[];
+  scheduled_slot: string | null;
+  scheduled_start_date: string | null;
+  scheduled_end_date: string | null;
+};
 type GroupRequest = {
   id: string;
   email: string;
@@ -59,13 +71,14 @@ type GroupRequest = {
 };
 type GroupLoadResult =
   | { error: string; groups?: never }
-  | { error: null; groups: CourseGroup[]; offers: GroupOffer[]; students: StudentCandidate[]; requests: GroupRequest[] };
+  | { error: null; groups: CourseGroup[]; offers: GroupOffer[]; students: StudentCandidate[]; individualCourses: IndividualCourse[]; requests: GroupRequest[] };
 
 export default function GroupsDashboard() {
   const [status, setStatus] = useState<PageStatus>("checking");
   const [groups, setGroups] = useState<CourseGroup[]>([]);
   const [offers, setOffers] = useState<GroupOffer[]>([]);
   const [students, setStudents] = useState<StudentCandidate[]>([]);
+  const [individualCourses, setIndividualCourses] = useState<IndividualCourse[]>([]);
   const [requests, setRequests] = useState<GroupRequest[]>([]);
   const [selectedOffer, setSelectedOffer] = useState("");
   const [levelMin, setLevelMin] = useState("A1");
@@ -150,6 +163,7 @@ export default function GroupsDashboard() {
     setGroups(result.groups);
     setOffers(result.offers);
     setStudents(result.students);
+    setIndividualCourses(result.individualCourses ?? []);
     setRequests(result.requests);
     setSelectedOffer((current) => current || result.offers[0]?.name_fr || "");
     setStatus("ready");
@@ -175,6 +189,7 @@ export default function GroupsDashboard() {
       setGroups(result.groups);
       setOffers(result.offers);
       setStudents(result.students);
+      setIndividualCourses(result.individualCourses ?? []);
       setRequests(result.requests);
       setSelectedOffer((current) => current || result.offers[0]?.name_fr || "");
       setStatus("ready");
@@ -436,6 +451,35 @@ export default function GroupsDashboard() {
       </section>
 
       <section>
+        <div className="mb-4">
+          <h2 className="text-xl font-bold text-slate-900">Cours individuels</h2>
+          <p className="mt-1 text-sm text-slate-600">{individualCourses.length} cours individuel{individualCourses.length === 1 ? "" : "s"}</p>
+        </div>
+        {individualCourses.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">Aucun cours individuel finalisé.</p>
+        ) : (
+          <div className="space-y-3">
+            {individualCourses.map((course) => (
+              <article key={course.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-bold text-slate-900">{course.first_name} {course.last_name}</h3>
+                    <p className="mt-1 text-sm text-slate-600">{course.student_email}</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-800">{course.offer}</p>
+                  </div>
+                  <span className="rounded-md bg-[#E4EAF4] px-3 py-1 text-xs font-semibold text-[#1C2C6B]">Finalisé</span>
+                </div>
+                <p className="mt-3 text-sm text-slate-600">
+                  {course.scheduled_slot ?? course.availability_slots.join(" · ") ?? "Horaire à définir"}
+                  {course.scheduled_start_date && course.scheduled_end_date ? ` · Du ${course.scheduled_start_date} au ${course.scheduled_end_date}` : ""}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Groupes</h2>
@@ -546,25 +590,14 @@ export default function GroupsDashboard() {
                   <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.registration_type === 1 ? "bg-[#ECE7DD] text-[#555A6B]" : !isRequestWaitingForGroup(request) && (request.payment_status === "paid" || request.student_status === "enrolled") ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
                     {request.registration_type === 1 ? getIndividualRequestStatus(request) : getRequestStatus(request)}
                   </span>
-                  {request.student_status === "waitlist" && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestPayment(request)} className="min-h-9 rounded-md bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">Demander le paiement</button>
+                  {request.student_status === "waitlist" && request.registration_type !== 3 && (
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestPayment(request)} className="min-h-9 rounded-md bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">Accepter</button>
                   )}
                   {request.student_status === "payment_pending" && (
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label={`Paiement effectué pour ${request.first_name} ${request.last_name}`}
-                        checked={request.payment_status === "paid"}
-                        disabled={isSaving || (request.registration_type !== 1 && !request.selected_group_id)}
-                        onChange={(event) => {
-                          if (request.registration_type === 1) void setRequestStatus(request, "enrolled", event.target.checked);
-                          else void setRequestPaid(request, event.target.checked);
-                        }}
-                        className="h-4 w-4 accent-[#1C2C6B] disabled:opacity-50"
-                      />
-                      Paiement effectué
-                    </label>
+                    <button type="button" disabled={isSaving || (request.registration_type !== 1 && !request.selected_group_id)} onClick={() => {
+                      if (request.registration_type === 1) void setRequestStatus(request, "finished", true);
+                      else void setRequestPaid(request, true);
+                    }} className="min-h-9 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">Valider paiement</button>
                   )}
                   {request.student_status === "enrolled" && (
                     <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="min-h-9 rounded-md border border-emerald-300 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Finaliser</button>
@@ -572,7 +605,7 @@ export default function GroupsDashboard() {
                   {request.student_status !== "finished" && request.student_status !== "canceled" && (
                     <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="min-h-9 rounded-md border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Annuler</button>
                   )}
-                  {request.registration_type !== 1 && request.student_status === "waitlist" && (() => {
+                  {request.registration_type === 3 && request.student_status === "waitlist" && (() => {
                     const candidateGroups = getRequestGroups(request);
                     const selectedGroup = selectedRequestGroups[request.id] ?? request.selected_group_id ?? candidateGroups[0]?.id ?? "";
                     return candidateGroups.length > 0 ? (
