@@ -470,6 +470,87 @@ export async function POST(request: Request) {
       }
     }
 
+    if (body.action === "delete-individual-course") {
+      if (typeof body.courseId !== "string") {
+        return NextResponse.json({ error: "Invalid individual course." }, { status: 400 });
+      }
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const courseResult = await client.query(
+          "SELECT source_registration_id, scheduled_slot, availability_slots FROM student_courses WHERE id = $1 AND course_type = 'individual' FOR UPDATE",
+          [body.courseId],
+        );
+        if (!courseResult.rows[0]) throw new ApiRequestError("Individual course not found.", 404);
+        const sourceRegistrationId = courseResult.rows[0].source_registration_id as string | null;
+        const scheduledSlot = courseResult.rows[0].scheduled_slot as string | null;
+        const availabilitySlots = Array.isArray(courseResult.rows[0].availability_slots) ? courseResult.rows[0].availability_slots as string[] : [];
+        const slotToReopen = scheduledSlot || (availabilitySlots.length === 1 ? availabilitySlots[0] : null);
+        await client.query("DELETE FROM student_courses WHERE id = $1 AND course_type = 'individual'", [body.courseId]);
+        if (slotToReopen) {
+          await client.query(
+            "INSERT INTO teacher_availability_slots (slot, starts_on, ends_on) VALUES ($1, NULL, NULL) ON CONFLICT (slot) DO NOTHING",
+            [slotToReopen],
+          );
+          await client.query("DELETE FROM teacher_availability_closures WHERE slot = $1", [slotToReopen]);
+        }
+        if (sourceRegistrationId) {
+          await client.query(
+            "UPDATE reservations SET student_status = 'canceled', payment_status = 'pending', course_status = 'unassigned' WHERE id = $1",
+            [sourceRegistrationId],
+          );
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ ok: true });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (body.action === "delete-group") {
+      if (typeof body.groupId !== "string") {
+        return NextResponse.json({ error: "Invalid group." }, { status: 400 });
+      }
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const groupResult = await client.query(
+          "SELECT id, scheduled_slot FROM course_groups WHERE id = $1 FOR UPDATE",
+          [body.groupId],
+        );
+        if (!groupResult.rows[0]) throw new ApiRequestError("Group not found.", 404);
+        const scheduledSlot = groupResult.rows[0].scheduled_slot as string | null;
+
+        await client.query("DELETE FROM student_courses WHERE selected_group_id = $1", [body.groupId]);
+        await client.query("DELETE FROM course_group_members WHERE group_id = $1", [body.groupId]);
+        await client.query(
+          `UPDATE reservations
+           SET selected_group_id = NULL, group_name = NULL,
+               student_status = 'canceled', payment_status = 'pending', course_status = 'unassigned'
+           WHERE selected_group_id = $1`,
+          [body.groupId],
+        );
+        await client.query("DELETE FROM course_groups WHERE id = $1", [body.groupId]);
+        if (scheduledSlot) {
+          await client.query(
+            "INSERT INTO teacher_availability_slots (slot, starts_on, ends_on) VALUES ($1, NULL, NULL) ON CONFLICT (slot) DO NOTHING",
+            [scheduledSlot],
+          );
+          await client.query("DELETE FROM teacher_availability_closures WHERE slot = $1", [scheduledSlot]);
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ ok: true });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
     if (body.action === "create") {
       const offer = typeof body.offer === "string" ? body.offer.trim() : "";
       const groupName = typeof body.groupName === "string" ? body.groupName.trim() : "";

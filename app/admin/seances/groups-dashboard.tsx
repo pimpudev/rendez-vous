@@ -255,6 +255,48 @@ export default function GroupsDashboard() {
     setIsSaving(false);
   }
 
+  async function deleteIndividualCourse(course: IndividualCourse) {
+    if (isSaving) return;
+    if (!confirmAdminAction(`Supprimer définitivement le cours individuel finalisé de ${course.first_name} ${course.last_name} ?`)) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "delete-individual-course", courseId: course.id }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de supprimer le cours individuel : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage("Le cours individuel finalisé a été supprimé.");
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function deleteGroup(group: CourseGroup) {
+    if (isSaving) return;
+    if (!confirmAdminAction(`Supprimer définitivement le groupe ${group.group_name} et tous ses cours associés ?`)) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "delete-group", groupId: group.id }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de supprimer le groupe : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage("Le groupe et ses cours associés ont été supprimés.");
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
   async function changeMember(group: CourseGroup, student: StudentCandidate, action: "add" | "remove") {
     if (isSaving) return;
     const message = action === "remove"
@@ -527,7 +569,10 @@ export default function GroupsDashboard() {
                     <p className="mt-1 text-sm text-slate-600">{course.student_email}</p>
                     <p className="mt-1 text-sm font-semibold text-slate-800">{course.offer}</p>
                   </div>
-                  <span className="rounded-md bg-[#E4EAF4] px-3 py-1 text-xs font-semibold text-[#1C2C6B]">Finalisé</span>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-md bg-[#E4EAF4] px-3 py-1 text-xs font-semibold text-[#1C2C6B]">Finalisé</span>
+                    <button type="button" disabled={isSaving} onClick={() => void deleteIndividualCourse(course)} className="text-xs font-bold text-red-700 underline underline-offset-2 disabled:opacity-50">Supprimer</button>
+                  </div>
                 </div>
                 <p className="mt-3 text-sm text-slate-600">
                   {course.scheduled_slot ?? course.availability_slots.join(" · ") ?? "Horaire à définir"}
@@ -581,6 +626,7 @@ export default function GroupsDashboard() {
                       </span>
                       {group.status === "waiting_people" && <button type="button" disabled={isSaving} onClick={() => void setGroupStatus(group, "waiting_paiements")} className="text-xs font-semibold text-[#16203F] underline underline-offset-2 disabled:opacity-50">Valider le groupe</button>}
                       {group.status === "waiting_paiements" && <button type="button" disabled={isSaving} onClick={() => void setGroupStatus(group, "started")} className="text-xs font-semibold text-[#16203F] underline underline-offset-2 disabled:opacity-50">Finaliser le groupe</button>}
+                      <button type="button" disabled={isSaving} onClick={() => void deleteGroup(group)} className="text-xs font-bold text-red-700 underline underline-offset-2 disabled:opacity-50">Supprimer</button>
                     </div>
                   </div>
                   <p className="mt-3 text-sm font-semibold text-emerald-800">{remainingCourses === null ? "Période à définir" : `${remainingCourses} cours restants`}</p>
