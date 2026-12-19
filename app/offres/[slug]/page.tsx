@@ -8,7 +8,6 @@ import { listCourseOffers } from "../../../lib/course-offers-server";
 import { auth } from "../../../lib/auth";
 import { OfferBottomDetails, OfferDescription, OfferSkills, OfferThoughts } from "./offer-detail-points";
 import { listCourseCommonContent } from "../../../lib/course-common-content-server";
-import OfferPriceSelector from "../offer-price-selector";
 import OfferMedia from "../../offer-media";
 
 const legacyOffers = {
@@ -139,16 +138,6 @@ export default async function OfferPage({
   };
   const minimumPeople = offer.category !== "individual" ? publishedOffer?.min_people ?? 4 : undefined;
   const courseTypeLabel = offer.category === "individual" ? "En individuel" : offer.category === "group" ? "En groupe" : "En individuel ou en groupe";
-  const commonPoints = offer.category === "individual"
-    ? commonContent.individual
-    : offer.category === "group"
-      ? commonContent.group
-      : {
-        fr: [...new Set([...commonContent.individual.fr, ...commonContent.group.fr])],
-        en: [...new Set([...commonContent.individual.en, ...commonContent.group.en])],
-        es: [...new Set([...commonContent.individual.es, ...commonContent.group.es])],
-      };
-
   let isAuthenticated = false;
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
     try {
@@ -213,15 +202,10 @@ export default async function OfferPage({
         <OfferBottomDetails
           name={offer.name}
           points={detailPoints}
-          commonPoints={commonPoints}
+          category={offer.category}
+          prices={offerPrices}
+          isAuthenticated={isAuthenticated}
         />
-
-        <section className="mt-8 bg-[#1C2C6B] px-6 py-10 text-white sm:px-12 sm:py-12">
-          <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>
-          <div className="mt-6">
-            <OfferPriceSelector category={offer.category} prices={offerPrices} offerName={offer.name} isAuthenticated={isAuthenticated} />
-          </div>
-        </section>
       </div>
     </main>
   );
