@@ -21,10 +21,60 @@ export async function getOpenGroups(offer: string) {
 
 export async function getOpenAvailability() {
   assertDatabaseConfigured();
-  const { rows } = await db.query(
-    "SELECT slot FROM teacher_availability_slots ORDER BY slot",
-  );
-  return rows.map((row) => row.slot as string);
+  const [slots, closures, individualCourses, scheduledGroups] = await Promise.all([
+    db.query("SELECT slot, starts_on, ends_on FROM teacher_availability_slots ORDER BY slot"),
+    db.query("SELECT slot, starts_on, ends_on FROM teacher_availability_closures"),
+    db.query(`SELECT scheduled_slot, scheduled_start_date, scheduled_end_date
+      FROM student_courses WHERE course_type = 'individual' AND scheduled_slot IS NOT NULL`),
+    db.query(`SELECT scheduled_slot, schedule_description, starts_on, ends_on
+      FROM course_groups WHERE status IN ('started', 'full')`),
+  ]);
+
+  const allWeekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset);
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const weekStartKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
+  const weekEndKey = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, "0")}-${String(weekEnd.getDate()).padStart(2, "0")}`;
+
+  const blockedSlots = new Set<string>();
+  for (const closure of closures.rows) {
+    const closureStart = String(closure.starts_on).slice(0, 10);
+    const closureEnd = String(closure.ends_on).slice(0, 10);
+    if (closureStart <= weekEndKey && closureEnd >= weekStartKey) blockedSlots.add(String(closure.slot));
+  }
+  for (const course of individualCourses.rows) {
+    const start = course.scheduled_start_date ? String(course.scheduled_start_date).slice(0, 10) : null;
+    const end = course.scheduled_end_date ? String(course.scheduled_end_date).slice(0, 10) : null;
+    if ((!start || !end) || (start <= weekEndKey && end >= weekStartKey)) blockedSlots.add(String(course.scheduled_slot));
+  }
+  for (const group of scheduledGroups.rows) {
+    const start = group.starts_on ? String(group.starts_on).slice(0, 10) : null;
+    const end = group.ends_on ? String(group.ends_on).slice(0, 10) : null;
+    if (start && end && (start > weekEndKey || end < weekStartKey)) continue;
+    const schedule = String(group.scheduled_slot || group.schedule_description || "");
+    const day = allWeekdays.find((weekday) => schedule.startsWith(`${weekday} `));
+    if (!day) continue;
+    const times = Array.from(schedule.matchAll(/(\d{1,2})(?::([0-5]\d)|\s*h(?:\s*([0-5]?\d))?)/gi));
+    if (times.length < 2) continue;
+    const toMinutes = (match: RegExpMatchArray) => Number(match[1]) * 60 + Number(match[2] ?? match[3] ?? 0);
+    const groupStart = toMinutes(times[0]);
+    const groupEnd = toMinutes(times[1]);
+    for (let hour = 10; hour < 20; hour++) {
+      const slotStart = hour * 60;
+      const slotEnd = (hour + 1) * 60;
+      if (slotStart < groupEnd && slotEnd > groupStart) {
+        blockedSlots.add(`${day} ${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00`);
+      }
+    }
+  }
+
+  return slots.rows
+    .map((row) => String(row.slot))
+    .filter((slot) => !blockedSlots.has(slot))
+    .sort((a, b) => a.localeCompare(b, "fr"));
 }
 
 export async function submitReservation(input: unknown) {
@@ -53,9 +103,14 @@ export async function submitReservation(input: unknown) {
   if (firstName.length > 100 || lastName.length > 100 || email.length > 254 || offer.length > 200 || comment.length > 4000) {
     throw new ReservationInputError("Un ou plusieurs champs dépassent la longueur autorisée.");
   }
-  if (!validLevels.has(level)) throw new ReservationInputError("Choisissez un niveau de français valide.");
+  if (!validLevels.has(level) && level !== "NIVEAU INCONNU") throw new ReservationInputError("Choisissez un niveau de français valide.");
   if (offerDifficulty !== "beginner" && offerDifficulty !== "advanced") {
     throw new ReservationInputError("Choisissez une difficulté valide.");
+  }
+  const beginnerLevels = new Set(["COMPLETE BEGINNER", "A1", "A2", "B1"]);
+  const advancedLevels = new Set(["B2", "C1", "C2"]);
+  if (level !== "NIVEAU INCONNU" && ((offerDifficulty === "beginner" && !beginnerLevels.has(level)) || (offerDifficulty === "advanced" && !advancedLevels.has(level)))) {
+    throw new ReservationInputError("Le niveau choisi ne correspond pas à la difficulté sélectionnée.");
   }
   if (registrationType !== 1 && registrationType !== 2 && registrationType !== 3) {
     throw new ReservationInputError("Type de réservation invalide.");
@@ -115,11 +170,8 @@ export async function submitReservation(input: unknown) {
       offerDetails = `Groupe ${groupResult.rows[0].group_name} – ${groupResult.rows[0].schedule_description}`;
     } else {
       if (selectedGroupId) throw new ReservationInputError("La réservation sélectionnée est invalide.");
-      const openSlots = await client.query(
-        "SELECT slot FROM teacher_availability_slots WHERE slot = ANY($1::text[]) FOR KEY SHARE",
-        [availabilitySlots],
-      );
-      if (openSlots.rowCount !== availabilitySlots.length) {
+      const openSlots = await getOpenAvailability();
+      if (availabilitySlots.some((slot) => !openSlots.includes(slot))) {
         throw new ReservationInputError("Un ou plusieurs créneaux ne sont plus disponibles.");
       }
       offerDetails = `Disponibilités : ${availabilitySlots.join(" ; ")}`;

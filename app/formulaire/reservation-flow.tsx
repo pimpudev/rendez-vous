@@ -27,7 +27,7 @@ const levels = [
   { value: "C1", label: "C1" },
   { value: "C2", label: "C2" },
 ];
-const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
+const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const hourlySlots = Array.from({ length: 10 }, (_, index) => {
   const start = index + 10;
   const end = start + 1;
@@ -134,6 +134,9 @@ export default function ReservationFlow({
   const [selectedCourseType, setSelectedCourseType] = useState<"individual" | "group">(initialCourseType);
   const [selectedDifficulty, setSelectedDifficulty] = useState<"beginner" | "advanced">(offerDifficulty);
   const activeCourseType = offerType === "both" ? selectedCourseType : offerType;
+  const visibleLevels = levels.filter((level) => selectedDifficulty === "beginner"
+    ? ["COMPLETE BEGINNER", "A1", "A2", "B1"].includes(level.value)
+    : ["B2", "C1", "C2"].includes(level.value));
   const currency = useSiteCurrency();
   const currentPrice = offerPrices?.[priceKeys[activeCourseType][selectedDifficulty][currency]] ?? null;
   const [groups, setGroups] = useState<OpenGroup[]>([]);
@@ -326,7 +329,13 @@ export default function ReservationFlow({
         <legend className="text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">Difficulté</legend>
         <div className="mt-3 inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir la difficulté">
           {(["beginner", "advanced"] as const).map((level) => (
-            <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => setSelectedDifficulty(level)} className={`min-h-10 px-4 text-sm font-semibold ${selectedDifficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>
+            <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => {
+              setSelectedDifficulty(level);
+              setSelectedFrenchLevel("");
+              setUnknownLevel(false);
+              setSelectedGroupId("");
+              setDeclinedGroupIds([]);
+            }} className={`min-h-10 px-4 text-sm font-semibold ${selectedDifficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-slate-100"}`}>
               {level === "beginner" ? "Beginner" : "Advanced"}
             </button>
           ))}
@@ -337,7 +346,7 @@ export default function ReservationFlow({
         <legend className="pr-4 text-xs font-bold uppercase tracking-[0.12em] text-[#16203F]">{activeCourseType === "individual" ? "1 · Mon niveau" : "1 · Votre groupe de niveau"}</legend>
         {activeCourseType === "group" && <h2 className="mt-5 text-base font-medium text-[#16203F]">Je m’inscris dans un groupe de niveau :</h2>}
         <div className="mt-4 flex flex-wrap gap-2">
-          {levels.map((level) => (
+          {visibleLevels.map((level) => (
             <label key={level.value} className="cursor-pointer">
               <input type="radio" name="french_level" value={level.value} checked={selectedFrenchLevel === level.value} required={!unknownLevel} onChange={() => { setSelectedFrenchLevel(level.value); setUnknownLevel(false); setSelectedGroupId(""); setDeclinedGroupIds([]); setErrorMessage(""); }} className="peer sr-only" />
               <span className="inline-flex min-h-10 min-w-12 items-center justify-center border border-[#D9DCE5] px-3 text-sm text-[#16203F] peer-checked:border-[#1C2C6B] peer-checked:bg-[#1C2C6B] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#D9B45A]">{level.label}</span>
