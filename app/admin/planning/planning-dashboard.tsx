@@ -85,8 +85,7 @@ export default function PlanningDashboard() {
   const [successMessage, setSuccessMessage] = useState("");
   const [pendingChanges, setPendingChanges] = useState<Record<string, PendingAvailabilityChange>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [calendarDate, setCalendarDate] = useState(() => new Date());
-  const [calendarView, setCalendarView] = useState<"week" | "month" | "year">("week");
+  const [calendarDate] = useState(() => new Date());
   const [editingSlot, setEditingSlot] = useState<string | null>(null);
   const [editingAction, setEditingAction] = useState<"open" | "close" | null>(null);
   const [draftPeriod, setDraftPeriod] = useState({ startsOn: "", endsOn: "" });
@@ -196,8 +195,8 @@ export default function PlanningDashboard() {
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Planning annuel</h2>
-          <p className="mt-2 text-sm text-slate-600">Les cours et ouvertures récurrents sont affichés entre leurs dates de début et de fin.</p>
+          <h2 className="text-xl font-bold text-slate-900">Planning hebdomadaire</h2>
+          <p className="mt-2 text-sm text-slate-600">Cette vue affiche uniquement la semaine en cours.</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-600" aria-label="Légende du planning">
@@ -207,13 +206,10 @@ export default function PlanningDashboard() {
       </div>
       {errorMessage && <p role="alert" className="mt-4 text-sm text-red-700">{errorMessage}</p>}
       {successMessage && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{successMessage}</p>}
-      <p className="mt-4 text-sm text-slate-600">Clique sur un créneau fermé pour choisir sa période de récurrence hebdomadaire.</p>
+      <p className="mt-4 text-sm text-slate-600">Clique sur un créneau pour l’ouvrir ou le fermer aux nouvelles demandes.</p>
       <div className="mt-4 overflow-x-auto">
         <AnnualCalendar
           date={calendarDate}
-          view={calendarView}
-          onDateChange={setCalendarDate}
-          onViewChange={setCalendarView}
           availabilityPeriods={availableSlots}
           closures={closures}
           pendingChanges={pendingChanges}

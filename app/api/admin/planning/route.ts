@@ -21,7 +21,7 @@ async function loadPlanning() {
     db.query(`SELECT id, student_email, first_name, last_name, offer, offer_details,
         scheduled_start_date, scheduled_end_date FROM student_courses
       WHERE course_type = 'group' AND selected_group_id IS NOT NULL ORDER BY created_at DESC`),
-    db.query("SELECT id, offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on FROM course_groups ORDER BY created_at DESC"),
+    db.query("SELECT id, offer, group_name, schedule_description, scheduled_slot, starts_on, ends_on FROM course_groups WHERE status IN ('started', 'full') ORDER BY created_at DESC"),
   ]);
   return {
     availableSlots: slots.rows,
