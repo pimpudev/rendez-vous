@@ -4,7 +4,7 @@ import { assertDatabaseConfigured, db } from "../../../../lib/db";
 import { assertScheduleAvailable, ScheduleConflictError } from "../../../../lib/scheduling";
 import { ApiRequestError, readJsonBody } from "../../../../lib/http-security";
 
-const studentStatuses = new Set(["waitlist", "to_validate", "payment_pending", "paused", "finished"]);
+const studentStatuses = new Set(["waitlist", "payment_pending", "enrolled", "finished", "canceled"]);
 
 function errorResponse(error: unknown) {
   if (error instanceof Error && error.message === "Unauthorized") {

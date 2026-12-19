@@ -52,7 +52,7 @@ type GroupRequest = {
   comment: string;
   offer_details: string;
   availability_slots: string[];
-  student_status: string;
+  student_status: "waitlist" | "payment_pending" | "enrolled" | "finished" | "canceled";
   payment_status: "pending" | "paid";
   selected_group_id: string | null;
   created_at: string;
@@ -92,26 +92,29 @@ export default function GroupsDashboard() {
   }
 
   function getRequestStatus(request: GroupRequest) {
-    if (request.student_status !== "payment_pending" && request.student_status !== "enrolled") return "En attente de groupe";
-    if (request.payment_status === "paid" || request.student_status === "enrolled") return "Paiement effectué";
-    if (request.student_status === "payment_pending") return "En attente de paiement";
-    return "En attente de groupe";
+    const labels: Record<GroupRequest["student_status"], string> = {
+      waitlist: "Liste d’attente",
+      payment_pending: "En attente de paiement",
+      enrolled: "Paiement effectué",
+      finished: "Finalisé",
+      canceled: "Annulé",
+    };
+    return labels[request.student_status];
   }
 
   function getIndividualRequestStatus(request: GroupRequest) {
-    const labels: Record<string, string> = {
-      waitlist: "En attente",
-      to_validate: "En attente de validation",
+    const labels: Record<GroupRequest["student_status"], string> = {
+      waitlist: "Liste d’attente",
       payment_pending: "En attente de paiement",
-      enrolled: "Inscrit",
-      paused: "En pause",
-      finished: "Terminé",
+      enrolled: "Paiement effectué",
+      finished: "Finalisé",
+      canceled: "Annulé",
     };
     return labels[request.student_status] ?? "Statut inconnu";
   }
 
   function isRequestWaitingForGroup(request: GroupRequest) {
-    return request.student_status !== "payment_pending" && request.student_status !== "enrolled";
+    return request.student_status === "waitlist";
   }
 
   const selectedOfferDetails = offers.find((offer) => offer.name_fr === selectedOffer);
@@ -252,6 +255,47 @@ export default function GroupsDashboard() {
       setErrorMessage(`Impossible d’ajouter la demande au groupe : ${result.error ?? "erreur inconnue"}`);
     } else {
       setSuccessMessage(`${request.first_name} a été ajouté(e) au groupe. Paiement en attente.`);
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function setRequestPayment(request: GroupRequest) {
+    if (isSaving) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "request-payment", reservationId: request.id }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de demander le paiement : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      setSuccessMessage("La demande est passée en attente de paiement.");
+      await refreshData();
+    }
+    setIsSaving(false);
+  }
+
+  async function setRequestStatus(request: GroupRequest, status: "enrolled" | "finished" | "canceled", paid = false) {
+    if (isSaving) return;
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    const response = await fetch("/api/admin/groups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "request-status", reservationId: request.id, status, paid }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) {
+      setErrorMessage(`Impossible de modifier la demande : ${result.error ?? "erreur inconnue"}`);
+    } else {
+      const message = status === "canceled" ? "La demande a été annulée." : status === "finished" ? "La demande est finalisée." : "Le paiement a été confirmé.";
+      setSuccessMessage(message);
       await refreshData();
     }
     setIsSaving(false);
@@ -502,21 +546,33 @@ export default function GroupsDashboard() {
                   <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.registration_type === 1 ? "bg-[#ECE7DD] text-[#555A6B]" : !isRequestWaitingForGroup(request) && (request.payment_status === "paid" || request.student_status === "enrolled") ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
                     {request.registration_type === 1 ? getIndividualRequestStatus(request) : getRequestStatus(request)}
                   </span>
-                  {request.registration_type !== 1 && !isRequestWaitingForGroup(request) && (
+                  {request.student_status === "waitlist" && (
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestPayment(request)} className="min-h-9 rounded-md bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">Demander le paiement</button>
+                  )}
+                  {request.student_status === "payment_pending" && (
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
                       <input
                         type="checkbox"
                         role="switch"
                         aria-label={`Paiement effectué pour ${request.first_name} ${request.last_name}`}
-                        checked={request.payment_status === "paid" || request.student_status === "enrolled"}
-                        disabled={isSaving || !request.selected_group_id}
-                        onChange={(event) => void setRequestPaid(request, event.target.checked)}
+                        checked={request.payment_status === "paid"}
+                        disabled={isSaving || (request.registration_type !== 1 && !request.selected_group_id)}
+                        onChange={(event) => {
+                          if (request.registration_type === 1) void setRequestStatus(request, "enrolled", event.target.checked);
+                          else void setRequestPaid(request, event.target.checked);
+                        }}
                         className="h-4 w-4 accent-[#1C2C6B] disabled:opacity-50"
                       />
                       Paiement effectué
                     </label>
                   )}
-                  {request.registration_type !== 1 && request.student_status !== "payment_pending" && request.student_status !== "enrolled" && request.payment_status !== "paid" && (() => {
+                  {request.student_status === "enrolled" && (
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="min-h-9 rounded-md border border-emerald-300 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Finaliser</button>
+                  )}
+                  {request.student_status !== "finished" && request.student_status !== "canceled" && (
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="min-h-9 rounded-md border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Annuler</button>
+                  )}
+                  {request.registration_type !== 1 && request.student_status === "waitlist" && (() => {
                     const candidateGroups = getRequestGroups(request);
                     const selectedGroup = selectedRequestGroups[request.id] ?? request.selected_group_id ?? candidateGroups[0]?.id ?? "";
                     return candidateGroups.length > 0 ? (

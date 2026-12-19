@@ -4,7 +4,7 @@ import AdminHeader from "./admin-header";
 const adminSections = [
   { name: "Étudiants", href: "/admin/etudiants", detail: "Inscriptions, cours et statuts" },
   { name: "Cours", href: "/admin/offres", detail: "Créer, modifier et publier les cours" },
-  { name: "Groupes", href: "/admin/groupes", detail: "Groupes de cours ouverts" },
+  { name: "Séances", href: "/admin/groupes", detail: "Demandes, groupes et paiements" },
   { name: "Planning", href: "/admin/planning", detail: "Créneaux et disponibilités" },
 ];
 

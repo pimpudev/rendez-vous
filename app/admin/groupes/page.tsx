@@ -8,7 +8,7 @@ export default function GroupsAdminPage() {
       <div className="mx-auto max-w-[1440px]">
         <AdminHeader />
         <section className="mx-auto max-w-4xl pb-20 pt-16">
-          <h1 className="text-center text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">Groupes · Administration</h1>
+          <h1 className="text-center text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">Séances · Administration</h1>
           <GroupsDashboard />
           <Link href="/admin" className="mt-8 inline-flex font-medium text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">Retour aux sections</Link>
         </section>

@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   registration_type smallint NOT NULL CHECK (registration_type IN (1, 2, 3)),
   course_type text NOT NULL CHECK (course_type IN ('individual', 'group', 'individual_group')),
   assignment_status text NOT NULL DEFAULT 'unassigned' CHECK (assignment_status IN ('unassigned', 'individual_assigned', 'group_assigned')),
-  student_status text NOT NULL DEFAULT 'to_validate' CHECK (student_status IN ('waitlist', 'to_validate', 'payment_pending', 'enrolled', 'paused', 'finished')),
+  student_status text NOT NULL DEFAULT 'waitlist' CHECK (student_status IN ('waitlist', 'payment_pending', 'enrolled', 'finished', 'canceled')),
   selected_group_id uuid REFERENCES course_groups (id) ON DELETE SET NULL,
   payment_status text NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid')),
   course_status text NOT NULL DEFAULT 'unassigned' CHECK (course_status IN ('unassigned', 'individual', 'group_pending', 'group_assigned')),

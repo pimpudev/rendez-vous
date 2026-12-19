@@ -21,7 +21,7 @@ export async function GET() {
       db.query("SELECT id, slug, name_fr, min_people FROM course_offers WHERE category = 'group' AND is_active = true ORDER BY name_fr"),
       db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, comment,
           offer_details, availability_slots, student_status, payment_status, selected_group_id, created_at
-        FROM reservations WHERE is_demo = false AND (student_status <> 'enrolled' OR registration_type IN (2, 3)) ORDER BY created_at DESC`),
+        FROM reservations WHERE is_demo = false ORDER BY created_at DESC`),
       db.query("SELECT student_email, first_name, last_name FROM student_courses"),
       db.query("SELECT group_id, student_email, first_name, last_name, status, source_registration_id FROM course_group_members"),
     ]);
@@ -39,7 +39,11 @@ export async function GET() {
     return NextResponse.json({
       groups: groups.rows.map((group) => ({ ...group, members: membersByGroup.get(group.id) ?? [] })),
       offers: offers.rows,
-      students: [...students.values()].sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`, "fr")),
+      students: [...students.values()].sort((a, b) => {
+        const aName = a.last_name + " " + a.first_name;
+        const bName = b.last_name + " " + b.first_name;
+        return aName.localeCompare(bName, "fr");
+      }),
       requests: reservations.rows,
     });
   } catch (error) {
@@ -107,6 +111,62 @@ export async function POST(request: Request) {
         );
         await client.query("COMMIT");
         return NextResponse.json({ ok: true });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (body.action === "request-payment") {
+      if (typeof body.reservationId !== "string") {
+        return NextResponse.json({ error: "Invalid reservation." }, { status: 400 });
+      }
+      const { rows } = await db.query(
+        `UPDATE reservations SET student_status = 'payment_pending', payment_status = 'pending'
+         WHERE id = $1 AND is_demo = false AND student_status = 'waitlist'
+         RETURNING id`,
+        [body.reservationId],
+      );
+      if (!rows[0]) throw new ApiRequestError("Request not found or not waiting for payment.", 404);
+      return NextResponse.json({ ok: true, status: "payment_pending" });
+    }
+
+    if (body.action === "request-status") {
+      if (typeof body.reservationId !== "string" || !["enrolled", "finished", "canceled"].includes(String(body.status))) {
+        return NextResponse.json({ error: "Invalid request status." }, { status: 400 });
+      }
+      const status = String(body.status);
+      const paid = status === "enrolled" ? body.paid === true : status === "finished";
+      const paymentStatus = paid ? "paid" : "pending";
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const reservationResult = await client.query(
+          "SELECT registration_type, selected_group_id FROM reservations WHERE id = $1 AND is_demo = false FOR UPDATE",
+          [body.reservationId],
+        );
+        const reservation = reservationResult.rows[0];
+        if (!reservation) throw new ApiRequestError("Request not found.", 404);
+        await client.query(
+          "UPDATE reservations SET student_status = $1, payment_status = $2 WHERE id = $3",
+          [status, paymentStatus, body.reservationId],
+        );
+        if (reservation.registration_type !== 1 && reservation.selected_group_id) {
+          await client.query(
+            "UPDATE course_group_members SET status = 'enrolled' WHERE group_id = $1 AND source_registration_id = $2",
+            [reservation.selected_group_id, body.reservationId],
+          );
+          if (status === "canceled") {
+            await client.query(
+              "DELETE FROM course_group_members WHERE group_id = $1 AND source_registration_id = $2",
+              [reservation.selected_group_id, body.reservationId],
+            );
+          }
+        }
+        await client.query("COMMIT");
+        return NextResponse.json({ ok: true, status });
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
