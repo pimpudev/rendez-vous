@@ -23,6 +23,17 @@ const schedules = weekdays.flatMap((day) =>
 );
 const inputClassName = "mt-2 min-h-11 w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#16203F] focus:border-[#1C2C6B] focus:outline-none focus:ring-2 focus:ring-[#D9B45A]/30";
 
+function formatFrenchDate(value: string | null) {
+  if (!value) return "";
+  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 type PageStatus = "checking" | "ready" | "signed-out" | "denied" | "error";
 type GroupOffer = { id: string; slug: string; name_fr: string; min_people: number };
 type GroupMember = { group_id: string; student_email: string; first_name: string; last_name: string; status: "payment_pending" | "enrolled"; source_registration_id: string | null };
@@ -138,9 +149,9 @@ export default function GroupsDashboard() {
     .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
     .map((request) => request.email.toLowerCase())).size;
   const requestSections = [
-    { key: 1, title: "Demande de cours individuel", requests: requests.filter((request) => request.registration_type === 1) },
-    { key: 2, title: "Demande pour rejoindre un groupe", requests: requests.filter((request) => request.registration_type === 2) },
-    { key: 3, title: "Demande de création de groupes", requests: requests.filter((request) => request.registration_type === 3) },
+    { key: 1, title: "Cours individuel", requests: requests.filter((request) => request.registration_type === 1) },
+    { key: 2, title: "Cours de groupe existant", requests: requests.filter((request) => request.registration_type === 2) },
+    { key: 3, title: "Cours de groupe non-existant", requests: requests.filter((request) => request.registration_type === 3) },
   ];
   const groupSections = [
     { key: "pending", title: "Groupes en attente", groups: groups.filter((group) => group.is_open) },
@@ -471,7 +482,7 @@ export default function GroupsDashboard() {
                 </div>
                 <p className="mt-3 text-sm text-slate-600">
                   {course.scheduled_slot ?? course.availability_slots.join(" · ") ?? "Horaire à définir"}
-                  {course.scheduled_start_date && course.scheduled_end_date ? ` · Du ${course.scheduled_start_date} au ${course.scheduled_end_date}` : ""}
+                  {course.scheduled_start_date && course.scheduled_end_date ? ` · Du ${formatFrenchDate(course.scheduled_start_date)} au ${formatFrenchDate(course.scheduled_end_date)}` : ""}
                 </p>
               </article>
             ))}
@@ -519,7 +530,7 @@ export default function GroupsDashboard() {
                   </div>
                   <p className="mt-3 text-sm font-semibold text-emerald-800">{remainingCourses === null ? "Période à définir" : `${remainingCourses} cours restants`}</p>
                   <p className="mt-4 text-sm font-semibold text-slate-800">{group.scheduled_slot ?? group.schedule_description}</p>
-                  <p className="mt-1 text-sm text-slate-600">{group.starts_on && group.ends_on ? `Du ${group.starts_on} au ${group.ends_on}` : "Période à définir"}</p>
+                  <p className="mt-1 text-sm text-slate-600">{group.starts_on && group.ends_on ? `Du ${formatFrenchDate(group.starts_on)} au ${formatFrenchDate(group.ends_on)}` : "Période à définir"}</p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                     <label className="text-xs font-semibold text-slate-600">Début
                       <input type="date" value={groupPeriods[group.id]?.startsOn ?? group.starts_on ?? ""} onChange={(event) => setGroupPeriods((current) => ({ ...current, [group.id]: { startsOn: event.target.value, endsOn: current[group.id]?.endsOn ?? group.ends_on ?? "" } }))} className={inputClassName} />
