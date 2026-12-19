@@ -61,7 +61,13 @@ async function loadPlanningData(): Promise<PlanningDataResult> {
 
   const reservedIndividualCourses = data.individualCourses.flatMap((course) => {
     const slots = course.scheduled_slot ? [course.scheduled_slot] : course.availability_slots;
-    return slots.map((scheduled_slot) => ({ ...course, id: `${course.id}:${scheduled_slot}`, scheduled_slot }));
+    return slots.map((scheduled_slot) => ({
+      ...course,
+      id: `${course.id}:${scheduled_slot}`,
+      scheduled_slot,
+      scheduled_start_date: course.scheduled_start_date ?? "1900-01-01",
+      scheduled_end_date: course.scheduled_end_date ?? "2100-12-31",
+    }));
   });
 
   return {

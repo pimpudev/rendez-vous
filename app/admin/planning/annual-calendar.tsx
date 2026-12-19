@@ -57,9 +57,21 @@ function parseSchedule(schedule: string | null): ScheduleInfo | null {
   if (!schedule) return null;
   const day = allWeekdays.find((weekday) => schedule.startsWith(`${weekday} `));
   if (!day) return null;
-  const times = Array.from(schedule.matchAll(/(\d{1,2})(?::([0-5]\d)|\s*h(?:\s*([0-5]?\d))?)/gi));
-  if (times.length < 2) return null;
-  const toMinutes = (match: RegExpMatchArray) => Number(match[1]) * 60 + Number(match[2] ?? match[3] ?? 0);
+  const timePart = schedule.slice(day.length).trim();
+  const times = timePart.match(/(\d{1,2})[:h](\d{2})|^(\d{1,2})$/gi);
+  if (!times || times.length < 2) {
+    const directTimes = timePart.match(/(\d{1,2})/g);
+    if (!directTimes || directTimes.length < 2) return null;
+    return {
+      day,
+      start: Number(directTimes[0]) * 60,
+      end: Number(directTimes[1]) * 60,
+    };
+  }
+  const toMinutes = (value: string) => {
+    const match = value.match(/^(\d{1,2})(?:[:h](\d{2}))?/i);
+    return match ? Number(match[1]) * 60 + Number(match[2] ?? 0) : 0;
+  };
   return { day, start: toMinutes(times[0]), end: toMinutes(times[1]) };
 }
 
@@ -72,11 +84,18 @@ function overlapsSlot(schedule: ScheduleInfo | null, date: Date, time: string) {
   return slotStart < schedule.end && slotEnd > schedule.start;
 }
 
+function groupUsesSlot(group: PlannerGroup, day: string, time: string, date: Date) {
+  if (!dateIsActive(date, group.starts_on, group.ends_on)) return false;
+  const slot = `${day} ${time}`;
+  if (group.scheduled_slot === slot || group.schedule_description === slot) return true;
+  return overlapsSlot(parseSchedule(group.scheduled_slot || group.schedule_description), date, time);
+}
+
 function getCellState(date: Date, time: string, props: CalendarProps): CellState {
   const day = weekdayForDate(date);
   const slot = `${day} ${time}`;
   if (props.individualCourses.some((course) => course.scheduled_slot === slot && dateIsActive(date, course.scheduled_start_date, course.scheduled_end_date))) return "individual";
-  if (props.groups.some((group) => overlapsSlot(parseSchedule(group.scheduled_slot || group.schedule_description), date, time) && dateIsActive(date, group.starts_on, group.ends_on))) return "group";
+  if (props.groups.some((group) => groupUsesSlot(group, day, time, date))) return "group";
   const availability = props.availabilityPeriods.find((item) => item.slot === slot);
   const dateValue = format(date, "yyyy-MM-dd");
   const pendingChange = props.pendingChanges[slot];
@@ -110,7 +129,7 @@ export default function AnnualCalendar(props: CalendarProps) {
                     const slot = `${weekday} ${time}`;
                     const state = getCellState(day, time, props);
                     const individual = props.individualCourses.find((course) => course.scheduled_slot === slot && dateIsActive(day, course.scheduled_start_date, course.scheduled_end_date));
-                    const group = props.groups.find((item) => overlapsSlot(parseSchedule(item.scheduled_slot || item.schedule_description), day, time) && dateIsActive(day, item.starts_on, item.ends_on));
+                    const group = props.groups.find((item) => groupUsesSlot(item, weekday, time, day));
                     return (
                       <td key={slot} className="p-0">
                         {state === "individual" && individual ? (
