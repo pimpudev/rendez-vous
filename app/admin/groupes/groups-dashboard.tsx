@@ -209,6 +209,10 @@ export default function GroupsDashboard() {
     return () => { active = false; };
   }, []);
 
+  function confirmAdminAction(message: string) {
+    return window.confirm(message);
+  }
+
   async function createGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
@@ -220,6 +224,7 @@ export default function GroupsDashboard() {
       setErrorMessage("Le niveau de début doit précéder ou égaler le niveau de fin.");
       return;
     }
+    if (!confirmAdminAction("Créer ce groupe ?")) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -248,6 +253,10 @@ export default function GroupsDashboard() {
 
   async function changeMember(group: CourseGroup, student: StudentCandidate, action: "add" | "remove") {
     if (isSaving) return;
+    const message = action === "remove"
+      ? `Retirer ${student.first_name} ${student.last_name} de ce groupe ?`
+      : `Ajouter ${student.first_name} ${student.last_name} à ce groupe ?`;
+    if (!confirmAdminAction(message)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -268,6 +277,7 @@ export default function GroupsDashboard() {
 
   async function assignRequestToGroup(request: GroupRequest, groupId: string) {
     if (isSaving || !groupId) return;
+    if (!confirmAdminAction(`Ajouter ${request.first_name} ${request.last_name} à ce groupe ?`)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -288,6 +298,7 @@ export default function GroupsDashboard() {
 
   async function setRequestPayment(request: GroupRequest) {
     if (isSaving) return;
+    if (!confirmAdminAction(`Accepter la demande de ${request.first_name} ${request.last_name} ?`)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -308,6 +319,12 @@ export default function GroupsDashboard() {
 
   async function setRequestStatus(request: GroupRequest, status: "enrolled" | "finished" | "canceled", paid = false) {
     if (isSaving) return;
+    const message = status === "canceled"
+      ? `Annuler la demande de ${request.first_name} ${request.last_name} ?`
+      : status === "finished"
+        ? `Finaliser la demande de ${request.first_name} ${request.last_name} ?`
+        : `Valider le paiement de ${request.first_name} ${request.last_name} ?`;
+    if (!confirmAdminAction(message)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -329,6 +346,10 @@ export default function GroupsDashboard() {
 
   async function setRequestPaid(request: GroupRequest, paid: boolean) {
     if (isSaving || !request.selected_group_id) return;
+    const message = paid
+      ? `Valider le paiement de ${request.first_name} ${request.last_name} ?`
+      : `Remettre le paiement de ${request.first_name} ${request.last_name} en attente ?`;
+    if (!confirmAdminAction(message)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -349,6 +370,7 @@ export default function GroupsDashboard() {
 
   async function setGroupOpen(group: CourseGroup, isOpen: boolean) {
     if (isSaving) return;
+    if (!confirmAdminAction(isOpen ? `Remettre le groupe ${group.group_name} en attente ?` : `Finaliser le groupe ${group.group_name} ?`)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -374,6 +396,7 @@ export default function GroupsDashboard() {
       setErrorMessage("Choisissez une période valide pour le groupe.");
       return;
     }
+    if (!confirmAdminAction(`Enregistrer les nouvelles dates du groupe ${group.group_name} ?`)) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -451,7 +474,7 @@ export default function GroupsDashboard() {
             </p>
           )}
           <div className="flex items-end">
-            <button type="submit" disabled={isSaving || offers.length === 0} className="min-h-11 w-full rounded-md bg-[#D9A93A] px-4 py-2 text-sm font-semibold text-[#16203F] transition hover:bg-[#B8892A] disabled:cursor-wait disabled:opacity-50">
+            <button type="submit" disabled={isSaving || offers.length === 0} className="min-h-11 w-full px-2 py-2 text-sm font-semibold text-[#16203F] underline underline-offset-4 disabled:cursor-wait disabled:opacity-50">
               {isSaving ? "Enregistrement…" : "Créer le groupe"}
             </button>
           </div>
@@ -523,7 +546,7 @@ export default function GroupsDashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-[#E4EAF4] px-3 py-1 text-sm font-semibold text-[#1C2C6B]">{minLabel && maxLabel ? `${minLabel} – ${maxLabel}` : "Niveau non renseigné"}</span>
                       <span className={`px-3 py-1 text-xs font-semibold ${group.is_open ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#E4EAF4] text-[#1C2C6B]"}`}>{group.is_open ? "Groupe en attente" : "Groupe finalisé"}</span>
-                      <button type="button" disabled={isSaving} onClick={() => void setGroupOpen(group, !group.is_open)} className="min-h-9 border border-[#D6CFC2] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#F1EEE7] disabled:opacity-50">
+                      <button type="button" disabled={isSaving} onClick={() => void setGroupOpen(group, !group.is_open)} className="text-xs font-semibold text-[#16203F] underline underline-offset-2 disabled:opacity-50">
                         {group.is_open ? "Finaliser le groupe" : "Remettre en attente"}
                       </button>
                     </div>
@@ -538,7 +561,7 @@ export default function GroupsDashboard() {
                     <label className="text-xs font-semibold text-slate-600">Fin
                       <input type="date" min={groupPeriods[group.id]?.startsOn ?? group.starts_on ?? undefined} value={groupPeriods[group.id]?.endsOn ?? group.ends_on ?? ""} onChange={(event) => setGroupPeriods((current) => ({ ...current, [group.id]: { startsOn: current[group.id]?.startsOn ?? group.starts_on ?? "", endsOn: event.target.value } }))} className={inputClassName} />
                     </label>
-                    <button type="button" disabled={isSaving} onClick={() => void saveGroupPeriod(group)} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Enregistrer les dates</button>
+                    <button type="button" disabled={isSaving} onClick={() => void saveGroupPeriod(group)} className="min-h-11 px-2 py-2 text-sm font-semibold text-[#16203F] underline underline-offset-4 disabled:opacity-50">Enregistrer les dates</button>
                   </div>
                   <div className="mt-5">
                     <h4 className="text-sm font-bold text-slate-900">Étudiants ({group.members.length})</h4>
@@ -553,7 +576,7 @@ export default function GroupsDashboard() {
                               <span className={`px-2 py-1 text-xs font-semibold ${member.status === "enrolled" ? "bg-[#E4EAF4] text-[#1C2C6B]" : "bg-[#F1EEE7] text-[#72520F]"}`}>
                                 {member.status === "enrolled" ? "Inscrit" : "En attente de paiement"}
                               </span>
-                              <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="font-semibold text-red-700 underline decoration-red-200 underline-offset-2 disabled:opacity-50">Retirer</button>
+                              <button type="button" disabled={isSaving} onClick={() => void changeMember(group, { email: member.student_email, first_name: member.first_name, last_name: member.last_name }, "remove")} className="text-xs font-bold text-red-600 underline decoration-red-600 underline-offset-2 disabled:opacity-50">Retirer</button>
                             </div>
                           </li>
                         ))}
@@ -564,7 +587,7 @@ export default function GroupsDashboard() {
                         <option value="">Choisir un étudiant de la base</option>
                         {availableStudents.map((student) => <option key={student.email} value={student.email}>{student.first_name} {student.last_name} · {student.email}</option>)}
                       </select>
-                      <button type="button" disabled={isSaving || !group.is_open || !studentToAdd} onClick={() => studentToAdd && void changeMember(group, studentToAdd, "add")} className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Ajouter</button>
+                      <button type="button" disabled={isSaving || !group.is_open || !studentToAdd} onClick={() => studentToAdd && void changeMember(group, studentToAdd, "add")} className="min-h-11 shrink-0 px-2 py-2 text-sm font-bold text-[#16203F] underline underline-offset-4 disabled:opacity-50">Ajouter</button>
                     </div>
                   </div>
                 </article>
@@ -598,23 +621,23 @@ export default function GroupsDashboard() {
                   {request.comment?.trim() && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700"><span className="font-semibold">Commentaire :</span> {request.comment}</p>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 sm:mt-0 sm:justify-end">
-                  <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.registration_type === 1 ? "bg-[#ECE7DD] text-[#555A6B]" : !isRequestWaitingForGroup(request) && (request.payment_status === "paid" || request.student_status === "enrolled") ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
+                  <span className={`inline-flex shrink-0 px-2 py-1 text-xs font-semibold ${request.student_status === "canceled" ? "bg-red-100 text-red-700" : request.registration_type === 1 ? "bg-[#ECE7DD] text-[#555A6B]" : !isRequestWaitingForGroup(request) && (request.payment_status === "paid" || request.student_status === "enrolled") ? "bg-[#E4EAF4] text-[#1C2C6B]" : request.student_status === "payment_pending" ? "bg-[#F1EEE7] text-[#72520F]" : "bg-[#ECE7DD] text-[#555A6B]"}`}>
                     {request.registration_type === 1 ? getIndividualRequestStatus(request) : getRequestStatus(request)}
                   </span>
                   {request.student_status === "waitlist" && request.registration_type !== 3 && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestPayment(request)} className="min-h-9 rounded-md bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">Accepter</button>
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestPayment(request)} className="text-xs font-semibold text-[#16203F] underline underline-offset-2 disabled:opacity-50">Accepter</button>
                   )}
                   {request.student_status === "payment_pending" && (
                     <button type="button" disabled={isSaving || (request.registration_type !== 1 && !request.selected_group_id)} onClick={() => {
                       if (request.registration_type === 1) void setRequestStatus(request, "finished", true);
                       else void setRequestPaid(request, true);
-                    }} className="min-h-9 rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">Valider paiement</button>
+                    }} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:opacity-50">Valider paiement</button>
                   )}
                   {request.student_status === "enrolled" && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="min-h-9 rounded-md border border-emerald-300 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Finaliser</button>
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "finished")} className="text-xs font-semibold text-emerald-800 underline underline-offset-2 disabled:opacity-50">Finaliser</button>
                   )}
                   {request.student_status !== "finished" && request.student_status !== "canceled" && (
-                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="min-h-9 rounded-md border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Annuler</button>
+                    <button type="button" disabled={isSaving} onClick={() => void setRequestStatus(request, "canceled")} className="text-xs font-bold text-red-600 underline decoration-red-600 underline-offset-2 disabled:opacity-50">Annuler</button>
                   )}
                   {request.registration_type === 3 && request.student_status === "waitlist" && (() => {
                     const candidateGroups = getRequestGroups(request);
@@ -624,7 +647,7 @@ export default function GroupsDashboard() {
                         <select aria-label={`Groupe pour ${request.first_name} ${request.last_name}`} value={selectedGroup} onChange={(event) => setSelectedRequestGroups((current) => ({ ...current, [request.id]: event.target.value }))} className="min-h-9 border border-[#D6CFC2] bg-white px-2 text-xs text-[#16203F]">
                           {candidateGroups.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.group_name}</option>)}
                         </select>
-                        <button type="button" disabled={isSaving || !selectedGroup} onClick={() => void assignRequestToGroup(request, selectedGroup)} className="min-h-9 bg-[#D9A93A] px-3 text-xs font-semibold text-[#16203F] hover:bg-[#B8892A] disabled:opacity-50">
+                        <button type="button" disabled={isSaving || !selectedGroup} onClick={() => void assignRequestToGroup(request, selectedGroup)} className="text-xs font-semibold text-[#16203F] underline underline-offset-2 disabled:opacity-50">
                           Ajouter l’utilisateur au groupe
                         </button>
                       </div>

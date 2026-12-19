@@ -158,6 +158,16 @@ export async function POST(request: Request) {
           "UPDATE reservations SET student_status = $1, payment_status = $2 WHERE id = $3",
           [status, paymentStatus, body.reservationId],
         );
+        if (status === "canceled") {
+          await client.query(
+            "UPDATE reservations SET selected_group_id = NULL, group_name = NULL, course_status = 'unassigned' WHERE id = $1",
+            [body.reservationId],
+          );
+          await client.query(
+            "DELETE FROM course_group_members WHERE source_registration_id = $1",
+            [body.reservationId],
+          );
+        }
         if (reservation.registration_type === 1 && status === "finished") {
           await client.query(
             `INSERT INTO student_courses (
