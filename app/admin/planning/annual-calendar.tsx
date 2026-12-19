@@ -114,9 +114,9 @@ export default function AnnualCalendar(props: CalendarProps) {
                     return (
                       <td key={slot} className="p-0">
                         {state === "individual" && individual ? (
-                          <span title={`${individual.first_name} ${individual.last_name} · ${individual.offer}`} className="flex h-10 items-center justify-center rounded-md border border-amber-300 bg-amber-100 px-1 text-[10px] font-bold text-amber-900">Individuel</span>
+                          <span title={`${individual.first_name} ${individual.last_name} · ${individual.offer}`} aria-label={`Créneau bloqué par un cours individuel : ${individual.first_name} ${individual.last_name}`} className="flex h-10 cursor-not-allowed items-center justify-center rounded-md border-2 border-amber-500 bg-amber-300 px-1 text-[10px] font-bold text-amber-950">Bloqué · Individuel</span>
                         ) : state === "group" && group ? (
-                          <span title={`${group.group_name} · ${group.offer} · ${group.schedule_description}`} className="flex h-10 items-center justify-center rounded-md border border-sky-500 bg-sky-100 px-1 text-[10px] font-bold text-sky-900">{group.group_name}</span>
+                          <span title={`${group.group_name} · ${group.offer} · ${group.schedule_description}`} aria-label={`Créneau bloqué par le cours en groupe ${group.group_name}`} className="flex h-10 cursor-not-allowed items-center justify-center rounded-md border-2 border-sky-600 bg-sky-300 px-1 text-[10px] font-bold text-sky-950">Bloqué · {group.group_name}</span>
                         ) : (
                           <button
                             type="button"
@@ -124,7 +124,7 @@ export default function AnnualCalendar(props: CalendarProps) {
                             aria-pressed={state === "open"}
                             disabled={props.isSaving}
                             onClick={() => props.onToggle(slot, state === "open", day)}
-                            className={`h-10 w-full rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${slot in props.pendingChanges ? "ring-2 ring-red-400 ring-offset-1 " : ""}${state === "open" ? "border-emerald-700 bg-emerald-600 text-white" : "border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-400 hover:bg-slate-100"}`}
+                            className={`h-10 w-full rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${slot in props.pendingChanges ? "ring-2 ring-red-400 ring-offset-1 " : ""}${state === "open" ? "border-emerald-700 bg-emerald-600 text-white" : "border-slate-400 bg-slate-300 text-slate-700 hover:border-slate-500 hover:bg-slate-400"}`}
                           >
                             {state === "open" ? "Ouvert" : "Fermé"}
                           </button>

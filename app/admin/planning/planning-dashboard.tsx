@@ -183,8 +183,8 @@ export default function PlanningDashboard() {
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-600" aria-label="Légende du planning">
         <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-emerald-600" />Créneau ouvert pour tous les cours</span>
-        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-amber-300" />Cours individuel réservé</span>
-        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-sky-500" />Cours en groupe réservé</span>
+        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-amber-300 ring-1 ring-amber-500" />Cours individuel bloqué</span>
+        <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-sky-300 ring-1 ring-sky-600" />Cours en groupe bloqué</span>
       </div>
       {errorMessage && <p role="alert" className="mt-4 text-sm text-red-700">{errorMessage}</p>}
       {successMessage && <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{successMessage}</p>}
