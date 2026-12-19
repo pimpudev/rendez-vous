@@ -484,7 +484,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="programs" className="mx-auto max-w-6xl px-6 py-20 lg:px-8">
+        <section id="programs" className="mx-auto max-w-[1440px] px-6 py-20 lg:px-8">
           <h2 className="text-3xl font-light tracking-tight text-[#16203F] sm:text-4xl">{t.programsTitle}</h2>
           <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
                   {orderedOffers.map((offer, index) => (
