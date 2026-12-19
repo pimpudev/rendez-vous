@@ -15,6 +15,7 @@
     "@zxcvbn-ts/language-common": "^4.2.0",
     "better-auth": "^1.7.29",
     "date-fns": "^4.4.0",
+    "gifuct-js": "^2.1.2",
     "lucide-react": "^1.55.0",
     "next": "^16.4.6",
     "pg": "^8.23.1",
