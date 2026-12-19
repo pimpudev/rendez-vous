@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { addYears, format } from "date-fns";
+
 import AnnualCalendar, { type AvailabilityClosure, type AvailabilityPeriod, type PendingAvailabilityChange } from "./annual-calendar";
 
 const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
@@ -86,9 +86,7 @@ export default function PlanningDashboard() {
   const [pendingChanges, setPendingChanges] = useState<Record<string, PendingAvailabilityChange>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [calendarDate] = useState(() => new Date());
-  const [editingSlot, setEditingSlot] = useState<string | null>(null);
-  const [editingAction, setEditingAction] = useState<"open" | "close" | null>(null);
-  const [draftPeriod, setDraftPeriod] = useState({ startsOn: "", endsOn: "" });
+
 
   useEffect(() => {
     let isActive = true;
@@ -116,34 +114,18 @@ export default function PlanningDashboard() {
 
   const pendingCount = Object.keys(pendingChanges).length;
 
-  function toggleSlot(slot: string, currentlyOpen: boolean, date: Date) {
+  function toggleSlot(slot: string, currentlyOpen: boolean) {
     if (isSaving) return;
     setSuccessMessage("");
-    setEditingAction(currentlyOpen ? "close" : "open");
-    setEditingSlot(slot);
-    const dateValue = format(date, "yyyy-MM-dd");
-    const existingPeriod = availableSlots.find((availability) => availability.slot === slot);
-    const activeClosure = closures.find((closure) => closure.slot === slot && closure.starts_on <= dateValue && closure.ends_on >= dateValue);
-    const today = format(new Date(), "yyyy-MM-dd");
-    setDraftPeriod({
-      startsOn: currentlyOpen ? dateValue : activeClosure?.starts_on ?? existingPeriod?.starts_on ?? today,
-      endsOn: currentlyOpen ? dateValue : activeClosure?.ends_on ?? existingPeriod?.ends_on ?? format(addYears(new Date(), 1), "yyyy-MM-dd"),
-    });
-  }
-
-  function confirmSlotChange() {
-    if (!editingSlot) return;
-    if (!draftPeriod.startsOn || !draftPeriod.endsOn || draftPeriod.endsOn < draftPeriod.startsOn) {
-      setErrorMessage("Choisissez une période de dates valide pour ce créneau.");
-      return;
-    }
+    setErrorMessage("");
     setPendingChanges((current) => ({
       ...current,
-      [editingSlot]: { action: editingAction ?? "open", ...draftPeriod },
+      [slot]: {
+        action: currentlyOpen ? "close" : "open",
+        startsOn: "1900-01-01",
+        endsOn: "2100-12-31",
+      },
     }));
-    setEditingSlot(null);
-    setEditingAction(null);
-    setErrorMessage("");
   }
 
   async function savePendingChanges() {
@@ -238,26 +220,6 @@ export default function PlanningDashboard() {
           {isSaving ? "Enregistrement…" : "Enregistrer les modifications"}
         </button>
       </div>
-      {editingSlot && editingAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="availability-dialog-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-            <h3 id="availability-dialog-title" className="text-lg font-bold text-slate-900">{editingAction === "open" ? "Ouvrir" : "Fermer temporairement"} {editingSlot}</h3>
-            <p className="mt-1 text-sm text-slate-600">{editingAction === "open" ? "Ce créneau se répétera chaque semaine pendant la période choisie." : "Le créneau sera fermé pendant cette période, puis rouvert automatiquement."}</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-700">{editingAction === "open" ? "Date de début" : "Début de fermeture"}
-                <input type="date" required value={draftPeriod.startsOn} onChange={(event) => setDraftPeriod((current) => ({ ...current, startsOn: event.target.value }))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
-              </label>
-              <label className="text-sm font-semibold text-slate-700">{editingAction === "open" ? "Date de fin" : "Fin de fermeture"}
-                <input type="date" required min={draftPeriod.startsOn} value={draftPeriod.endsOn} onChange={(event) => setDraftPeriod((current) => ({ ...current, endsOn: event.target.value }))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
-              </label>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => { setEditingSlot(null); setEditingAction(null); }} className="min-h-10 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>
-              <button type="button" onClick={confirmSlotChange} className="min-h-10 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">{editingAction === "open" ? "Ajouter au planning" : "Planifier la fermeture"}</button>
-            </div>
-          </section>
-        </div>
-      )}
       <div className="mt-6 border-t border-slate-200 pt-5">
         <h3 className="text-base font-bold text-slate-900">Cours individuels réservés</h3>
         {reservedIndividualCourses.length === 0 ? (

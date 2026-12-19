@@ -1,7 +1,6 @@
 "use client";
 
 import { format, startOfWeek } from "date-fns";
-import { fr } from "date-fns/locale";
 
 const allWeekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 const hourlySlots = Array.from({ length: 10 }, (_, index) => {
@@ -89,30 +88,26 @@ function getCellState(date: Date, time: string, props: CalendarProps): CellState
 }
 
 export default function AnnualCalendar(props: CalendarProps) {
+  const weekdays = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
   const weekStart = startOfWeek(props.date, { weekStartsOn: 1 });
-  const weekDays = Array.from({ length: 7 }, (_, index) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index));
-  const heading = `${format(weekDays[0], "d MMM", { locale: fr })} – ${format(weekDays[6], "d MMM yyyy", { locale: fr })}`;
 
   return (
     <div>
-      <div className="mb-4">
-        <h3 className="text-base font-bold capitalize text-slate-900">Semaine du {heading}</h3>
-      </div>
-
       <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[900px] border-separate border-spacing-1 text-center text-xs">
             <thead>
               <tr>
                 <th scope="col" className="w-16 px-2 py-2 text-left font-semibold text-slate-600">Heure</th>
-                {weekDays.map((day) => <th key={day.toISOString()} scope="col" className="px-2 py-2 font-semibold capitalize text-slate-800">{format(day, "EEEE d MMM", { locale: fr })}</th>)}
+                {weekdays.map((day) => <th key={day} scope="col" className="px-2 py-2 font-semibold text-slate-800">{day}</th>)}
               </tr>
             </thead>
             <tbody>
               {hourlySlots.map((time, index) => (
                 <tr key={time}>
                   <th scope="row" className="whitespace-nowrap px-2 py-1 text-left font-medium text-slate-600">{index + 10} h</th>
-                  {weekDays.map((day) => {
-                    const slot = `${weekdayForDate(day)} ${time}`;
+                  {weekdays.map((weekday, dayIndex) => {
+                    const day = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + dayIndex);
+                    const slot = `${weekday} ${time}`;
                     const state = getCellState(day, time, props);
                     const individual = props.individualCourses.find((course) => course.scheduled_slot === slot && dateIsActive(day, course.scheduled_start_date, course.scheduled_end_date));
                     const group = props.groups.find((item) => overlapsSlot(parseSchedule(item.scheduled_slot || item.schedule_description), day, time) && dateIsActive(day, item.starts_on, item.ends_on));
