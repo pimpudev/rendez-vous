@@ -564,6 +564,11 @@ export default function GroupsDashboard() {
               const minLabel = levels.find((level) => level.value === group.level_min)?.label ?? group.level_min;
               const maxLabel = levels.find((level) => level.value === group.level_max)?.label ?? group.level_max;
               const remainingCourses = getWeeklyCoursesRemaining(group.scheduled_slot ?? group.schedule_description, group.starts_on, group.ends_on);
+              const pendingNonExistingGroupEmails = new Set(requests
+                .filter((request) => request.registration_type === 3
+                  && (request.student_status === "waitlist" || request.student_status === "payment_pending")
+                  && request.offer === group.offer)
+                .map((request) => request.email.toLowerCase()));
               return (
                 <article key={group.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
@@ -613,7 +618,18 @@ export default function GroupsDashboard() {
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                       <select aria-label={`Ajouter un étudiant à ${group.group_name}`} value={selectedStudent} onChange={(event) => setSelectedStudents((current) => ({ ...current, [group.id]: event.target.value }))} className={`${inputClassName} mt-0`}>
                         <option value="">Choisir un étudiant de la base</option>
-                        {availableStudents.map((student) => <option key={student.email} value={student.email}>{student.first_name} {student.last_name} · {student.email}</option>)}
+                        {availableStudents.map((student) => {
+                          const hasPendingRequest = pendingNonExistingGroupEmails.has(student.email.toLowerCase());
+                          return (
+                            <option
+                              key={student.email}
+                              value={student.email}
+                              style={hasPendingRequest ? { backgroundColor: "#dcfce7", color: "#166534" } : undefined}
+                            >
+                              {student.first_name} {student.last_name} · {student.email}{hasPendingRequest ? " · Demande en cours" : ""}
+                            </option>
+                          );
+                        })}
                       </select>
                       <button type="button" disabled={isSaving || !group.is_open || !studentToAdd} onClick={() => studentToAdd && void changeMember(group, studentToAdd, "add")} className="min-h-11 shrink-0 px-2 py-2 text-sm font-bold text-[#16203F] underline underline-offset-4 disabled:opacity-50">Ajouter</button>
                     </div>
