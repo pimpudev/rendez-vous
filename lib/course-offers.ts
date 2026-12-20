@@ -1,5 +1,6 @@
 export const offerSkillKeys = ["speaking", "listening", "reading", "writing"] as const;
 export type OfferSkill = typeof offerSkillKeys[number];
+export type OfferLevel = "beginner_intermediate" | "advanced" | "multi_level" | "other";
 
 export function isOfferSkill(value: unknown): value is OfferSkill {
   return typeof value === "string" && offerSkillKeys.some((skill) => skill === value);
@@ -9,6 +10,8 @@ export type CourseOffer = {
   id: string;
   slug: string;
   category: "individual" | "group" | "individual_group";
+  offer_level: OfferLevel;
+  offer_level_custom: string;
   name_fr: string;
   name_en: string;
   name_es: string;
@@ -32,6 +35,9 @@ export type CourseOffer = {
   price_group_advanced_inr: number | null;
   price_group_advanced_eur: number | null;
   min_people: number;
+  min_people_beginner: number;
+  min_people_advanced: number;
+  min_people_other: number;
   requirements_fr: string[];
   requirements_en: string[];
   requirements_es: string[];

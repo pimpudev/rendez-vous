@@ -148,11 +148,31 @@ export async function submitReservation(input: unknown) {
     await client.query("BEGIN");
 
     const expectedCategories = registrationType === 1 ? ["individual", "individual_group"] : ["group", "individual_group"];
-    const offerResult = await client.query(
-      "SELECT 1 FROM course_offers WHERE name_fr = $1 AND category = ANY($2::text[]) AND is_active = true LIMIT 1",
+    const offerResult = await client.query<{ offer_level: string; offer_level_custom: string }>(
+      "SELECT offer_level, offer_level_custom FROM course_offers WHERE name_fr = $1 AND category = ANY($2::text[]) AND is_active = true LIMIT 1",
       [offer, expectedCategories],
     );
     if (offerResult.rowCount === 0) throw new ReservationInputError("Ce cours n’est plus disponible.");
+    if (level !== "NIVEAU INCONNU") {
+      const offerLevel = offerResult.rows[0].offer_level;
+      const offerLevelCustom = offerResult.rows[0].offer_level_custom;
+      if (offerLevel === "beginner_intermediate" && !beginnerLevels.has(level)) {
+        throw new ReservationInputError("Cette offre est réservée aux niveaux débutant et intermédiaire.");
+      }
+      if (offerLevel === "advanced" && !advancedLevels.has(level)) {
+        throw new ReservationInputError("Cette offre est réservée aux niveaux avancés.");
+      }
+      if (offerLevel === "other") {
+        const range = offerLevelCustom.match(/^(A1|A2|B1|B2|C1|C2)-(A1|A2|B1|B2|C1|C2)$/);
+        const levels = ["COMPLETE BEGINNER", "A1", "A2", "B1", "B2", "C1", "C2"];
+        const levelIndex = levels.indexOf(level);
+        const startIndex = range ? levels.indexOf(range[1]) : -1;
+        const endIndex = range ? levels.indexOf(range[2]) : -1;
+        if (!range || levelIndex < startIndex || levelIndex > endIndex) {
+          throw new ReservationInputError("Le niveau choisi n’est pas inclus dans cette offre.");
+        }
+      }
+    }
 
     let offerDetails: string;
     if (registrationType === 2) {

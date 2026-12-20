@@ -92,13 +92,16 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   );
 }
 
-export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion }: {
+export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion, offerLevel, offerLevelCustom, groupMinimums }: {
   name: string;
   points: Record<SiteLanguage, string[]>;
   category: CourseOffer["category"];
   prices: OfferPriceMatrix;
   isAuthenticated: boolean;
   finalQuestion: Record<SiteLanguage, string>;
+  offerLevel: CourseOffer["offer_level"];
+  offerLevelCustom: string;
+  groupMinimums: { beginner: number; advanced: number; other: number };
 }) {
   const language = useSiteLanguage();
   const currency = useSiteCurrency();
@@ -117,6 +120,25 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
     },
   } as const;
   const selectedPrice = courseType && difficulty ? prices[priceKeys[courseType][difficulty][currency]] : null;
+  const selectedGroupMinimum = offerLevel === "other"
+    ? groupMinimums.other
+    : difficulty === "advanced" ? groupMinimums.advanced : groupMinimums.beginner;
+  const difficultyOptions = (() => {
+    if (offerLevel === "beginner_intermediate") return [{ difficulty: "beginner" as const, label: "Débutant / Intermédiaire" }];
+    if (offerLevel === "advanced") return [{ difficulty: "advanced" as const, label: "Avancé" }];
+    if (offerLevel === "other") {
+      const [start, end] = offerLevelCustom.split("-");
+      if (start && end) {
+        const levelOrder = ["A1", "A2", "B1", "B2", "C1", "C2"];
+        const startIndex = levelOrder.indexOf(start);
+        return [{ difficulty: startIndex >= levelOrder.indexOf("B2") ? "advanced" as const : "beginner" as const, label: `${start} à ${end}` }];
+      }
+    }
+    return [
+      { difficulty: "beginner" as const, label: "Débutant / Intermédiaire" },
+      { difficulty: "advanced" as const, label: "Avancé" },
+    ];
+  })();
   const finalQuestionText = finalQuestion[language].trim() || (language === "fr" ? "Prêt à commencer ?" : language === "en" ? "Ready to get started?" : "¿Listo para empezar?");
   const formatPrice = (price: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES", {
     style: "currency",
@@ -133,7 +155,10 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
       setChoiceError("Choisissez un niveau de cours avant de réserver.");
       return;
     }
-    const reservationUrl = `/formulaire?offre=${encodeURIComponent(name)}&type=${courseType}&difficulty=${difficulty}`;
+    const levelRangeQuery = offerLevel === "other" && offerLevelCustom
+      ? `&level_range=${encodeURIComponent(offerLevelCustom)}`
+      : "";
+    const reservationUrl = `/formulaire?offre=${encodeURIComponent(name)}&type=${courseType}&difficulty=${difficulty}${levelRangeQuery}`;
     window.location.assign(isAuthenticated
       ? reservationUrl
       : `/compte/connexion?callbackURL=${encodeURIComponent(reservationUrl)}&notice=reservation`);
@@ -169,9 +194,9 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
           <fieldset>
             <legend className="text-sm font-semibold text-slate-800">Niveau du cours</legend>
             <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Niveau du cours">
-              {(["beginner", "advanced"] as const).map((level) => (
-                <button key={level} type="button" aria-pressed={difficulty === level} onClick={() => { setDifficulty(level); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${difficulty === level ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
-                  {level === "beginner" ? "Débutant" : "Avancé"}
+              {difficultyOptions.map((option) => (
+                <button key={option.difficulty} type="button" aria-pressed={difficulty === option.difficulty} onClick={() => { setDifficulty(option.difficulty); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${difficulty === option.difficulty ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -185,6 +210,9 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
             </div>
           </fieldset>
           {selectedPrice !== null && <p className="text-lg font-semibold text-[#1C2C6B]">Tarif : {formatPrice(selectedPrice)} / séance</p>}
+          {courseType === "group" && difficulty !== null && (
+            <p className="text-sm text-slate-600">Le groupe ouvre dès {selectedGroupMinimum} personnes.</p>
+          )}
         </div>
       </div>
       <div className="flex flex-col items-center bg-[#1C2C6B] px-6 py-8 text-center text-white md:col-span-2 sm:px-10">

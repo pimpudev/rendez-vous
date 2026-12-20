@@ -35,7 +35,17 @@ function formatFrenchDate(value: string | null) {
 }
 
 type PageStatus = "checking" | "ready" | "signed-out" | "denied" | "error";
-type GroupOffer = { id: string; slug: string; name_fr: string; min_people: number };
+type GroupOffer = {
+  id: string;
+  slug: string;
+  name_fr: string;
+  min_people: number;
+  offer_level: "beginner_intermediate" | "advanced" | "multi_level" | "other";
+  offer_level_custom: string;
+  min_people_beginner: number;
+  min_people_advanced: number;
+  min_people_other: number;
+};
 type GroupMember = { group_id: string; student_email: string; first_name: string; last_name: string; status: "payment_pending" | "enrolled"; source_registration_id: string | null };
 type CourseGroup = {
   id: string;
@@ -147,6 +157,13 @@ export default function GroupsDashboard() {
   const selectedOfferDetails = offers.find((offer) => offer.name_fr === selectedOffer);
   const minLevelIndex = levels.findIndex((level) => level.value === levelMin);
   const maxLevelIndex = levels.findIndex((level) => level.value === levelMax);
+  const selectedOfferMinimum = selectedOfferDetails
+    ? selectedOfferDetails.offer_level === "other"
+      ? selectedOfferDetails.min_people_other
+      : selectedOfferDetails.offer_level === "advanced" || (selectedOfferDetails.offer_level === "multi_level" && minLevelIndex >= levels.findIndex((level) => level.value === "B2"))
+        ? selectedOfferDetails.min_people_advanced
+        : selectedOfferDetails.min_people_beginner
+    : 4;
   const selectedLevelRange = levels.slice(Math.min(minLevelIndex, maxLevelIndex), Math.max(minLevelIndex, maxLevelIndex) + 1).map((level) => level.value);
   const requestCount = new Set(requests
     .filter((request) => request.offer === selectedOffer && request.registration_type === 3 && request.french_level && selectedLevelRange.includes(request.french_level))
@@ -631,7 +648,7 @@ export default function GroupsDashboard() {
           {selectedOfferDetails && (
             <p className="self-center text-sm text-slate-700" role="status">
               Demandes de création pour ces niveaux : <strong>{requestCount}</strong>
-              <span className="block text-xs text-slate-500">Minimum indicatif : {selectedOfferDetails.min_people} · création manuelle possible à tout moment.</span>
+              <span className="block text-xs text-slate-500">Minimum indicatif pour ce niveau : {selectedOfferMinimum} · création manuelle possible à tout moment.</span>
             </p>
           )}
           <div className="flex items-end">

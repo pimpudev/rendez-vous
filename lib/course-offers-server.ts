@@ -15,13 +15,14 @@ export async function listCourseOffers(activeOnly = true): Promise<CourseOffer[]
   try {
     const result = await Promise.resolve().then(() => 
       db.query<CourseOffer>(
-        `SELECT id, slug, category, name_fr, name_en, name_es,
+        `SELECT id, slug, category, offer_level, offer_level_custom, name_fr, name_en, name_es,
           subtitle_fr, subtitle_en, subtitle_es,
           description_fr, description_en, description_es, description_title_fr, description_title_en, description_title_es, price_inr, price_eur,
           price_individual_beginner_inr, price_individual_beginner_eur,
           price_individual_advanced_inr, price_individual_advanced_eur,
           price_group_beginner_inr, price_group_beginner_eur,
           price_group_advanced_inr, price_group_advanced_eur, min_people,
+          min_people_beginner, min_people_advanced, min_people_other,
           requirements_fr, requirements_en, requirements_es,
           detail_points_fr, detail_points_en, detail_points_es, thoughts_fr, thoughts_en, skills,
           final_question_fr, final_question_en, final_question_es, image_mime_type, photo_mime_type,

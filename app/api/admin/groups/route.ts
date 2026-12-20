@@ -40,7 +40,7 @@ export async function GET() {
     assertDatabaseConfigured();
     const [groups, offers, reservations, courses, members] = await Promise.all([
       db.query("SELECT * FROM course_groups ORDER BY created_at DESC"),
-      db.query("SELECT id, slug, name_fr, min_people FROM course_offers WHERE category IN ('group', 'individual_group') AND is_active = true ORDER BY name_fr"),
+      db.query("SELECT id, slug, name_fr, min_people, offer_level, offer_level_custom, min_people_beginner, min_people_advanced, min_people_other FROM course_offers WHERE category IN ('group', 'individual_group') AND is_active = true ORDER BY name_fr"),
       db.query(`SELECT id, email, first_name, last_name, registration_type, offer, french_level, offer_difficulty, comment,
           offer_details, availability_slots, student_status, payment_status, selected_group_id, created_at
         FROM reservations WHERE is_demo = false ORDER BY created_at DESC`),

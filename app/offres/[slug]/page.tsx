@@ -129,6 +129,8 @@ export default async function OfferPage({
       es: publishedOffer.final_question_es,
     }
     : { fr: "", en: "", es: "" };
+  const offerLevel = publishedOffer?.offer_level ?? "multi_level";
+  const offerLevelCustom = publishedOffer?.offer_level_custom ?? "";
 
   if (!offer) {
     notFound();
@@ -143,7 +145,11 @@ export default async function OfferPage({
     price_group_advanced_inr: offer.category === "individual" ? null : offer.priceInr,
     price_group_advanced_eur: offer.category === "individual" ? null : offer.priceEur,
   };
-  const minimumPeople = offer.category !== "individual" ? publishedOffer?.min_people ?? 4 : undefined;
+  const groupMinimums = {
+    beginner: publishedOffer?.min_people_beginner ?? publishedOffer?.min_people ?? 4,
+    advanced: publishedOffer?.min_people_advanced ?? publishedOffer?.min_people ?? 3,
+    other: publishedOffer?.min_people_other ?? publishedOffer?.min_people ?? 4,
+  };
   const courseTypeLabel = offer.category === "individual" ? "En individuel" : offer.category === "group" ? "En groupe" : "En individuel ou en groupe";
   let isAuthenticated = false;
   if (process.env.BETTER_AUTH_SECRET && process.env.DATABASE_URL) {
@@ -200,7 +206,7 @@ export default async function OfferPage({
         </section>
 
         <section className="grid items-start gap-8 pb-10 md:grid-cols-2 md:gap-12">
-          <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} minimumPeople={minimumPeople} />
+            <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} />
           <OfferSkills skills={publishedOffer?.skills ?? []} />
         </section>
 
@@ -211,6 +217,9 @@ export default async function OfferPage({
           prices={offerPrices}
           isAuthenticated={isAuthenticated}
           finalQuestion={finalQuestions}
+          offerLevel={offerLevel}
+          offerLevelCustom={offerLevelCustom}
+          groupMinimums={groupMinimums}
         />
       </div>
     </main>

@@ -19,10 +19,17 @@ export default async function ReservationPage({
     : selectedPublishedOffer?.category ?? (offerTypeValue === "group" ? "group" : "individual");
   const initialCourseType = offerType === "group" ? "group" : offerType === "individual" ? "individual" : offerTypeValue === "group" ? "group" : "individual";
   const difficultyValue = Array.isArray(difficulty) ? difficulty[0] : difficulty;
-  const offerDifficulty = difficultyValue === "advanced" ? "advanced" : "beginner";
-  const minimumPeople = offerType !== "individual"
-    ? selectedPublishedOffer?.min_people ?? 4
-    : 4;
+  const offerLevel = selectedPublishedOffer?.offer_level ?? "multi_level";
+  const offerLevelRange = offerLevel === "other" ? selectedPublishedOffer?.offer_level_custom ?? "" : "";
+  const rangeStart = offerLevelRange.split("-")[0];
+  const advancedOnly = offerLevel === "advanced" || (offerLevel === "other" && ["B2", "C1", "C2"].includes(rangeStart));
+  const beginnerOnly = offerLevel === "beginner_intermediate";
+  const offerDifficulty = advancedOnly ? "advanced" : beginnerOnly ? "beginner" : difficultyValue === "advanced" ? "advanced" : "beginner";
+  const groupMinimums = {
+    beginner: selectedPublishedOffer?.min_people_beginner ?? selectedPublishedOffer?.min_people ?? 4,
+    advanced: selectedPublishedOffer?.min_people_advanced ?? selectedPublishedOffer?.min_people ?? 3,
+    other: selectedPublishedOffer?.min_people_other ?? selectedPublishedOffer?.min_people ?? 4,
+  };
   const offerPrices: OfferPriceMatrix | null = selectedPublishedOffer ?? null;
 
   const offerCategory = offerType === "individual" ? "individuel" : offerType === "group" ? "groupe" : "individuel ou groupe";
@@ -57,7 +64,7 @@ export default async function ReservationPage({
         </section>
 
         <div className="mt-8">
-          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} initialCourseType={initialCourseType} offerDifficulty={offerDifficulty} offerPrices={offerPrices} minimumPeople={minimumPeople} />
+          <ReservationForm selectedOffer={selectedOffer} offerType={offerType} initialCourseType={initialCourseType} offerDifficulty={offerDifficulty} offerLevel={offerLevel} offerLevelRange={offerLevelRange} offerPrices={offerPrices} groupMinimums={groupMinimums} />
         </div>
       </div>
     </main>

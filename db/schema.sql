@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS course_offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
   category text NOT NULL CHECK (category IN ('individual', 'group', 'individual_group')),
+  offer_level text NOT NULL DEFAULT 'multi_level' CHECK (offer_level IN ('beginner_intermediate', 'advanced', 'multi_level', 'other')),
+  offer_level_custom text NOT NULL DEFAULT '',
   name_fr text NOT NULL,
   name_en text NOT NULL DEFAULT '',
   name_es text NOT NULL DEFAULT '',
@@ -98,6 +100,9 @@ CREATE TABLE IF NOT EXISTS course_offers (
   price_group_advanced_inr numeric(10, 2) CHECK (price_group_advanced_inr >= 0),
   price_group_advanced_eur numeric(10, 2) CHECK (price_group_advanced_eur >= 0),
   min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0),
+  min_people_beginner integer NOT NULL DEFAULT 4 CHECK (min_people_beginner > 0),
+  min_people_advanced integer NOT NULL DEFAULT 3 CHECK (min_people_advanced > 0),
+  min_people_other integer NOT NULL DEFAULT 4 CHECK (min_people_other > 0),
   requirements_fr text[] NOT NULL DEFAULT '{}',
   requirements_en text[] NOT NULL DEFAULT '{}',
   requirements_es text[] NOT NULL DEFAULT '{}',
@@ -122,6 +127,10 @@ CREATE TABLE IF NOT EXISTS course_offers (
 
 ALTER TABLE course_offers DROP CONSTRAINT IF EXISTS course_offers_category_check;
 ALTER TABLE course_offers ADD CONSTRAINT course_offers_category_check CHECK (category IN ('individual', 'group', 'individual_group'));
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS offer_level text NOT NULL DEFAULT 'multi_level';
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS offer_level_custom text NOT NULL DEFAULT '';
+ALTER TABLE course_offers DROP CONSTRAINT IF EXISTS course_offers_offer_level_check;
+ALTER TABLE course_offers ADD CONSTRAINT course_offers_offer_level_check CHECK (offer_level IN ('beginner_intermediate', 'advanced', 'multi_level', 'other'));
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_beginner_inr numeric(10, 2) CHECK (price_individual_beginner_inr >= 0);
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_beginner_eur numeric(10, 2) CHECK (price_individual_beginner_eur >= 0);
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS price_individual_advanced_inr numeric(10, 2) CHECK (price_individual_advanced_inr >= 0);
@@ -148,6 +157,9 @@ ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_fr text NOT
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_en text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS description_title_es text NOT NULL DEFAULT '';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people integer NOT NULL DEFAULT 4 CHECK (min_people > 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people_beginner integer NOT NULL DEFAULT 4 CHECK (min_people_beginner > 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people_advanced integer NOT NULL DEFAULT 3 CHECK (min_people_advanced > 0);
+ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS min_people_other integer NOT NULL DEFAULT 4 CHECK (min_people_other > 0);
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_fr text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS thoughts_en text[] NOT NULL DEFAULT '{}';
 ALTER TABLE course_offers ADD COLUMN IF NOT EXISTS skills text[] NOT NULL DEFAULT '{}';

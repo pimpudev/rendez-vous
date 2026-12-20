@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSiteCurrency } from "../site-currency";
-import type { OfferPriceMatrix } from "../../lib/course-offers";
+import type { OfferLevel, OfferPriceMatrix } from "../../lib/course-offers";
 
 export type OfferType = "individual" | "group" | "both";
 
@@ -121,22 +121,50 @@ export default function ReservationFlow({
   offerType,
   initialCourseType,
   offerDifficulty,
+  offerLevel,
+  offerLevelRange,
   offerPrices,
-  minimumPeople = 4,
+  groupMinimums = { beginner: 4, advanced: 3, other: 4 },
 }: {
   selectedOffer: string;
   offerType: OfferType;
   initialCourseType: "individual" | "group";
   offerDifficulty: "beginner" | "advanced";
+  offerLevel: OfferLevel;
+  offerLevelRange?: string;
   offerPrices: OfferPriceMatrix | null;
-  minimumPeople?: number;
+  groupMinimums?: { beginner: number; advanced: number; other: number };
 }) {
   const [selectedCourseType, setSelectedCourseType] = useState<"individual" | "group">(initialCourseType);
   const [selectedDifficulty, setSelectedDifficulty] = useState<"beginner" | "advanced">(offerDifficulty);
   const activeCourseType = offerType === "both" ? selectedCourseType : offerType;
-  const visibleLevels = levels.filter((level) => selectedDifficulty === "beginner"
-    ? ["COMPLETE BEGINNER", "A1", "A2", "B1"].includes(level.value)
-    : ["B2", "C1", "C2"].includes(level.value));
+  const minimumPeople = offerLevelRange ? groupMinimums.other : selectedDifficulty === "advanced" ? groupMinimums.advanced : groupMinimums.beginner;
+  const difficultyOptions = (() => {
+    if (offerLevel === "beginner_intermediate") return ["beginner"] as const;
+    if (offerLevel === "advanced") return ["advanced"] as const;
+    if (offerLevel === "other" && offerLevelRange) {
+      const [start, end] = offerLevelRange.split("-");
+      const levelsInRange = ["A1", "A2", "B1", "B2", "C1", "C2"];
+      const startIndex = levelsInRange.indexOf(start);
+      const endIndex = levelsInRange.indexOf(end);
+      return [
+        ...(startIndex >= 0 && startIndex <= 2 ? ["beginner"] as const : []),
+        ...(endIndex >= 3 ? ["advanced"] as const : []),
+      ];
+    }
+    return ["beginner", "advanced"] as const;
+  })();
+  const customRange = offerLevelRange?.split("-");
+  const customRangeStart = customRange?.[0] ? levels.findIndex((level) => level.value === customRange[0]) : -1;
+  const customRangeEnd = customRange?.[1] ? levels.findIndex((level) => level.value === customRange[1]) : -1;
+  const visibleLevels = levels.filter((level) => {
+    const levelIndex = levels.findIndex((item) => item.value === level.value);
+    const inCustomRange = customRangeStart < 0 || customRangeEnd < 0 || (levelIndex >= customRangeStart && levelIndex <= customRangeEnd);
+    const matchesDifficulty = selectedDifficulty === "beginner"
+      ? ["COMPLETE BEGINNER", "A1", "A2", "B1"].includes(level.value)
+      : ["B2", "C1", "C2"].includes(level.value);
+    return inCustomRange && matchesDifficulty;
+  });
   const currency = useSiteCurrency();
   const currentPrice = offerPrices?.[priceKeys[activeCourseType][selectedDifficulty][currency]] ?? null;
   const [groups, setGroups] = useState<OpenGroup[]>([]);
@@ -316,7 +344,7 @@ export default function ReservationFlow({
             </div>
           )}
           <div className="inline-flex border border-[#D9DCE5] bg-white p-1" role="group" aria-label="Choisir la difficulté">
-            {(["beginner", "advanced"] as const).map((level) => (
+            {difficultyOptions.map((level) => (
               <button key={level} type="button" aria-pressed={selectedDifficulty === level} onClick={() => {
                 setSelectedDifficulty(level);
                 setSelectedFrenchLevel("");
