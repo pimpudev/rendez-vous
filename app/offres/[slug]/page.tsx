@@ -122,6 +122,13 @@ export default async function OfferPage({
   const thoughts = publishedOffer
     ? { fr: publishedOffer.thoughts_fr, en: publishedOffer.thoughts_en }
     : { fr: [], en: [] };
+  const finalQuestions = publishedOffer
+    ? {
+      fr: publishedOffer.final_question_fr,
+      en: publishedOffer.final_question_en,
+      es: publishedOffer.final_question_es,
+    }
+    : { fr: "", en: "", es: "" };
 
   if (!offer) {
     notFound();
@@ -155,7 +162,7 @@ export default async function OfferPage({
     <main className="min-h-screen bg-[#FAF8F4] text-[#16203F]">
       <SiteHeader
         homepage
-        homepageText={{ topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" }}
+        homepageText={{ topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" }}
         homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }}
       />
 
@@ -188,16 +195,14 @@ export default async function OfferPage({
               {courseTypeLabel}
             </p>
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
-            <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} minimumPeople={minimumPeople} />
             <OfferThoughts thoughts={thoughts} />
           </div>
         </section>
 
-        <div className="flex justify-end py-10">
-          <div className="w-full md:w-1/2">
-            <OfferSkills skills={publishedOffer?.skills ?? []} />
-          </div>
-        </div>
+        <section className="grid items-start gap-8 pb-10 md:grid-cols-2 md:gap-12">
+          <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} minimumPeople={minimumPeople} />
+          <OfferSkills skills={publishedOffer?.skills ?? []} />
+        </section>
 
         <OfferBottomDetails
           name={offer.name}
@@ -205,6 +210,7 @@ export default async function OfferPage({
           category={offer.category}
           prices={offerPrices}
           isAuthenticated={isAuthenticated}
+          finalQuestion={finalQuestions}
         />
       </div>
     </main>

@@ -330,7 +330,7 @@ export default function ReservationFlow({
           </div>
           {currentPrice !== null && (
             <div className="min-h-12 inline-flex items-center border border-[#D9DCE5] bg-white px-4 text-sm font-semibold text-[#1C2C6B]">
-              {new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(currentPrice)} / heure
+              {new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(currentPrice)} / séance
             </div>
           )}
         </div>

@@ -6,7 +6,7 @@ import { useSiteLanguage } from "../site-language";
 
 const text = {
   fr: {
-    header: { topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" },
+    header: { topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" },
     title: "L’approche Rendez-Vous",
     artTitle: "Un art et une science",
     art: [
@@ -53,7 +53,7 @@ const text = {
     finalTitle: "Prenons rendez-vous.",
   },
   en: {
-    header: { topline: "Online or in person on request · groups of 4 to 10 or individual · 1-hour or 1-hour-15 sessions", courses: "Courses", approach: "Our approach", team: "The team" },
+    header: { topline: "Online or in person on request · groups of up to 8 or individual · 1-hour or 1-hour-15 sessions", courses: "Courses", approach: "Our approach", team: "The team" },
     title: "The Rendez-Vous approach",
     artTitle: "An art and a science",
     art: [

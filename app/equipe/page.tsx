@@ -7,7 +7,7 @@ import { useSiteLanguage } from "../site-language";
 
 const teamContent = {
   fr: {
-    header: { topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" },
+    header: { topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" },
     title: "L’équipe Rendez-Vous",
     shared: "En commun :\nL’Amour de la langue française,\nla vocation d’enseigner,\nminimum dix ans d’expérience.",
     members: [
@@ -38,7 +38,7 @@ const teamContent = {
     courses: "Voir les cours",
   },
   en: {
-    header: { topline: "Online or in person on request · groups of 4 to 10 or individual · 1-hour or 1-hour-15 sessions", courses: "Courses", approach: "Our approach", team: "The team" },
+    header: { topline: "Online or in person on request · groups of up to 8 or individual · 1-hour or 1-hour-15 sessions", courses: "Courses", approach: "Our approach", team: "The team" },
     title: "The Rendez-Vous team",
     shared: "What we share:\nA love of the French language,\na vocation for teaching,\nat least ten years of experience.",
     members: [

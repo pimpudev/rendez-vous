@@ -56,9 +56,9 @@ export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, str
   return (
     <div className="mt-8 space-y-4 bg-[#ECE9E1] p-6 sm:p-8">
       {localizedThoughts.map((thought, index) => (
-        <p key={index} className={`w-fit max-w-[90%] rounded-[1.5rem] bg-white px-5 py-4 font-[family-name:var(--font-patrick-hand)] text-lg leading-6 text-[#16203F] ${index % 2 ? "ml-auto" : "mr-auto"}`}>
-          {thought}
-        </p>
+        <div key={index} className={`w-fit max-w-[90%] rounded-[1.5rem] bg-white px-5 py-4 font-[family-name:var(--font-patrick-hand)] text-lg leading-6 text-[#16203F] ${index % 2 ? "ml-auto" : "mr-auto"}`}>
+          <MarkdownContent content={thought} />
+        </div>
       ))}
     </div>
   );
@@ -92,12 +92,13 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   );
 }
 
-export function OfferBottomDetails({ name, points, category, prices, isAuthenticated }: {
+export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion }: {
   name: string;
   points: Record<SiteLanguage, string[]>;
   category: CourseOffer["category"];
   prices: OfferPriceMatrix;
   isAuthenticated: boolean;
+  finalQuestion: Record<SiteLanguage, string>;
 }) {
   const language = useSiteLanguage();
   const currency = useSiteCurrency();
@@ -116,6 +117,7 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
     },
   } as const;
   const selectedPrice = courseType && difficulty ? prices[priceKeys[courseType][difficulty][currency]] : null;
+  const finalQuestionText = finalQuestion[language].trim() || (language === "fr" ? "Prêt à commencer ?" : language === "en" ? "Ready to get started?" : "¿Listo para empezar?");
   const formatPrice = (price: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES", {
     style: "currency",
     currency,
@@ -182,11 +184,11 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
               <button type="button" aria-pressed={currency === "EUR"} onClick={() => setSiteCurrency("EUR")} className={`min-h-9 px-3 text-xs font-semibold ${currency === "EUR" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>€ EUR</button>
             </div>
           </fieldset>
-          {selectedPrice !== null && <p className="text-lg font-semibold text-[#1C2C6B]">Tarif : {formatPrice(selectedPrice)} / heure</p>}
+          {selectedPrice !== null && <p className="text-lg font-semibold text-[#1C2C6B]">Tarif : {formatPrice(selectedPrice)} / séance</p>}
         </div>
       </div>
       <div className="flex flex-col items-center bg-[#1C2C6B] px-6 py-8 text-center text-white md:col-span-2 sm:px-10">
-        <h2 className="text-3xl font-light sm:text-4xl">Prêt à commencer ?</h2>
+        <h2 className="text-3xl font-light sm:text-4xl">{finalQuestionText}</h2>
         {choiceError && <p role="alert" className="mt-3 max-w-lg text-sm font-semibold text-white">{choiceError}</p>}
         <button type="button" onClick={reserveCourse} className="mt-5 inline-flex min-h-12 items-center justify-center bg-[#D9A93A] px-7 py-3 text-sm font-semibold text-[#16203F] transition hover:bg-[#E9BC55]">
           Réserver

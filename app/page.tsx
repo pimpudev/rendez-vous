@@ -39,19 +39,19 @@ const content = {
       {
         title: "INDIVIDUELLES",
         items: [
-          { slug: "individuel-professionnel", name: "Sur Mesure", price: "3000 roupies = 30 euros / heure" },
-          { slug: "individuel-delf-dalf", name: "Académique", price: "2500 roupies = 25 euros / heure" },
-          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2500 roupies = 25 euros / heure" },
-          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2000 roupies = 20 euros / heure" },
+          { slug: "individuel-professionnel", name: "Sur Mesure", price: "3000 roupies = 30 euros / séance" },
+          { slug: "individuel-delf-dalf", name: "Académique", price: "2500 roupies = 25 euros / séance" },
+          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2500 roupies = 25 euros / séance" },
+          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2000 roupies = 20 euros / séance" },
         ],
       },
       {
         title: "GROUPES",
         items: [
-          { slug: "groupe-delf-a1-a2-b1", name: "Académique", price: "1000 roupies = 10 euros / heure" },
-          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Académique Avancé", price: "1500 roupies = 15 euros / heure" },
-          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1000 roupies = 10 euros / heure" },
-          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 roupies = 5 euros / heure" },
+          { slug: "groupe-delf-a1-a2-b1", name: "Académique", price: "1000 roupies = 10 euros / séance" },
+          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Académique Avancé", price: "1500 roupies = 15 euros / séance" },
+          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1000 roupies = 10 euros / séance" },
+          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 roupies = 5 euros / séance" },
         ],
       },
     ],
@@ -104,19 +104,19 @@ const content = {
       {
         title: "INDIVIDUAL",
         items: [
-          { slug: "individuel-professionnel", name: "Tailor-made", price: "3,000 rupees = 30 euros / hour" },
-          { slug: "individuel-delf-dalf", name: "Academic", price: "2,500 rupees = 25 euros / hour" },
-          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2,500 rupees = 25 euros / hour" },
-          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2,000 rupees = 20 euros / hour" },
+          { slug: "individuel-professionnel", name: "Tailor-made", price: "3,000 rupees = 30 euros / session" },
+          { slug: "individuel-delf-dalf", name: "Academic", price: "2,500 rupees = 25 euros / session" },
+          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2,500 rupees = 25 euros / session" },
+          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2,000 rupees = 20 euros / session" },
         ],
       },
       {
         title: "GROUP",
         items: [
-          { slug: "groupe-delf-a1-a2-b1", name: "Academic", price: "1,000 rupees = 10 euros / hour" },
-          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Advanced Academic", price: "1,500 rupees = 15 euros / hour" },
-          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1,000 rupees = 10 euros / hour" },
-          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 rupees = 5 euros / hour" },
+          { slug: "groupe-delf-a1-a2-b1", name: "Academic", price: "1,000 rupees = 10 euros / session" },
+          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Advanced Academic", price: "1,500 rupees = 15 euros / session" },
+          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1,000 rupees = 10 euros / session" },
+          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 rupees = 5 euros / session" },
         ],
       },
     ],
@@ -168,19 +168,19 @@ const content = {
       {
         title: "INDIVIDUAL",
         items: [
-          { slug: "individuel-professionnel", name: "A medida", price: "3000 rupias = 30 euros / hora" },
-          { slug: "individuel-delf-dalf", name: "Académico", price: "2500 rupias = 25 euros / hora" },
-          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2500 rupias = 25 euros / hora" },
-          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2000 rupias = 20 euros / hora" },
+          { slug: "individuel-professionnel", name: "A medida", price: "3000 rupias = 30 euros / sesión" },
+          { slug: "individuel-delf-dalf", name: "Académico", price: "2500 rupias = 25 euros / sesión" },
+          { slug: "individuel-cours-libre", name: "C’est la vie", price: "2500 rupias = 25 euros / sesión" },
+          { slug: "individuel-conversation", name: "BlaBlaBla", price: "2000 rupias = 20 euros / sesión" },
         ],
       },
       {
         title: "GRUPO",
         items: [
-          { slug: "groupe-delf-a1-a2-b1", name: "Académico", price: "1000 rupias = 10 euros / hora" },
-          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Académico avanzado", price: "1500 rupias = 15 euros / hora" },
-          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1000 rupias = 10 euros / hora" },
-          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 rupias = 5 euros / hora" },
+          { slug: "groupe-delf-a1-a2-b1", name: "Académico", price: "1000 rupias = 10 euros / sesión" },
+          { slug: "groupe-delf-b2-dalf-c1-c2", name: "Académico avanzado", price: "1500 rupias = 15 euros / sesión" },
+          { slug: "groupe-cours-libre", name: "C’est la vie", price: "1000 rupias = 10 euros / sesión" },
+          { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 rupias = 5 euros / sesión" },
         ],
       },
     ],
@@ -207,7 +207,7 @@ const content = {
 const homepageDetails = {
   fr: {
     header: {
-      topline: "En ligne, ou en personne sur demande · groupes de 4 à 10 ou en individuel · séances de 1 h 15 ou 1 h",
+      topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
       courses: "Les cours", approach: "L’approche", team: "L’équipe",
     },
     heroTitle: "Un rendez-vous à la fois.",
@@ -246,7 +246,7 @@ const homepageDetails = {
   },
   en: {
     header: {
-      topline: "Online or in person on request · groups of 4 to 10 or individual · 1-hour or 1-hour-15 sessions",
+      topline: "Online or in person on request · groups of up to 8 or individual · 1-hour or 1-hour-15 sessions",
       courses: "Courses", approach: "Our approach", team: "The team",
     },
     heroTitle: "One rendez-vous at a time.",

@@ -47,7 +47,7 @@ export default async function ReservationPage({
           <span> / </span>
           {selectedOffer || (offerType === "group" ? "Cours groupe" : "Cours individuel")}
           <span> / </span>
-          {offerType === "both" ? "Choisir le type de cours" : offerCategory === "groupe" ? "500 € par heure" : "Cours individuel"}
+          {offerType === "both" ? "Choisir le type de cours" : offerCategory === "groupe" ? "500 € par séance" : "Cours individuel"}
         </nav>
 
         <section className="mt-6">

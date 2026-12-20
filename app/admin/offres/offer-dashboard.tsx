@@ -519,18 +519,18 @@ export default function OfferDashboard() {
               </label>
             </div>
             <fieldset className="space-y-4 border-t border-slate-200 pt-4">
-              <legend className="px-1 text-sm font-bold text-slate-800">Tarifs horaires par type et niveau</legend>
+              <legend className="px-1 text-sm font-bold text-slate-800">Tarifs par séance, par type et niveau</legend>
               {offerPriceRows
                 .filter((row) => form.category === "individual_group" || form.category === row.type)
                 .map((row) => (
                   <div key={`${row.type}-${row.difficulty}`} className="grid gap-4 border-b border-slate-200 pb-4 sm:grid-cols-[1fr_1fr_1fr] sm:items-end">
                     <h4 className="text-sm font-semibold text-slate-700">{row.label}</h4>
                     <label className="text-sm font-semibold text-slate-800">
-                      Prix en roupies indiennes par heure
+                      Prix en roupies indiennes par séance
                       <input required type="number" min="0" step="0.01" value={form[row.inr]} onChange={(event) => setForm((current) => ({ ...current, [row.inr]: event.target.value }))} className={fieldClassName} />
                     </label>
                     <label className="text-sm font-semibold text-slate-800">
-                      Prix en euros par heure
+                      Prix en euros par séance
                       <input required type="number" min="0" step="0.01" value={form[row.eur]} onChange={(event) => setForm((current) => ({ ...current, [row.eur]: event.target.value }))} className={fieldClassName} />
                     </label>
                   </div>
@@ -628,7 +628,7 @@ export default function OfferDashboard() {
             </fieldset>
             <div className="space-y-4 border-b border-slate-200 pb-5">
               <h3 className="border-l-4 border-slate-300 py-1 pl-3 text-base font-bold text-slate-800">Pensées</h3>
-              <p className="text-sm text-slate-600">Une bulle par ligne, une liste par langue.</p>
+              <p className="text-sm text-slate-600">Une bulle par ligne. Markdown accepté : **gras**, *italique* et listes avec -.</p>
               <label className="block text-sm font-semibold text-slate-800">
                 {editorLanguage === "fr" ? "Français" : "English"}
                 <textarea value={localizedValue("thoughts")} onChange={(event) => updateLocalizedValue("thoughts", event.target.value)} className={textareaClassName} />
@@ -694,7 +694,7 @@ export default function OfferDashboard() {
                 <p className="font-bold text-slate-900">{offer.name_fr}</p>
                 {editingOffer?.id === offer.id && <span role="status" className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800">Modification en cours</span>}
               </div>
-              <p className="mt-1 text-sm text-slate-600">{offer.category === "individual" ? "Individuel" : offer.category === "group" ? "Groupe" : "Individuel et groupe"} · Tarifs à partir de {offer.price_inr} ₹ / h · {offer.price_eur} € / h</p>
+              <p className="mt-1 text-sm text-slate-600">{offer.category === "individual" ? "Individuel" : offer.category === "group" ? "Groupe" : "Individuel et groupe"} · Tarifs à partir de {offer.price_inr} ₹ / séance · {offer.price_eur} € / séance</p>
               <p className="mt-1 text-xs text-slate-500">/offres/{offer.slug}</p>
             </div>
             <div className="flex items-center gap-2">
