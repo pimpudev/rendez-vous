@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { Image as ImageIcon, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Image as ImageIcon, Minus, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { offerSkillKeys, type CourseOffer, type OfferSkill } from "../../../lib/course-offers";
 import MarkdownContent from "../../markdown-content";
@@ -179,6 +179,8 @@ export default function OfferDashboard() {
   const [offers, setOffers] = useState<CourseOffer[]>([]);
   const [form, setForm] = useState<OfferForm>(emptyForm);
   const [editingOffer, setEditingOffer] = useState<CourseOffer | null>(null);
+  const [isEditorExpanded, setIsEditorExpanded] = useState(false);
+  const editorSectionRef = useRef<HTMLElement | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -271,6 +273,7 @@ export default function OfferDashboard() {
 
   function startEditing(offer: CourseOffer) {
     setEditingOffer(offer);
+    setIsEditorExpanded(true);
     setForm({ ...toOfferForm(offer), common_group_fr: form.common_group_fr, common_group_en: form.common_group_en, common_individual_fr: form.common_individual_fr, common_individual_en: form.common_individual_en });
     setGifFile(null);
     setGifPreview(null);
@@ -278,6 +281,7 @@ export default function OfferDashboard() {
     setPhotoPreview(null);
     setErrorMessage("");
     setSuccessMessage("");
+    requestAnimationFrame(() => editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   function cancelEditing() {
@@ -495,17 +499,29 @@ export default function OfferDashboard() {
         </button>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+      <section ref={editorSectionRef} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
             <h2 className="text-xl font-bold text-slate-900">{editingOffer ? "Modifier un cours" : "Créer un cours"}</h2>
             {editingOffer && <p className="mt-1 text-sm text-slate-500">Adresse : /offres/{editingOffer.slug}</p>}
           </div>
-          {editingOffer ? (
-            <button type="button" onClick={cancelEditing} aria-label="Annuler la modification" title="Annuler" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"><X size={18} /></button>
-          ) : <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><Plus size={18} /></span>}
+          <div className="flex items-center gap-2">
+            {editingOffer && <button type="button" onClick={cancelEditing} aria-label="Annuler la modification" title="Annuler la modification" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"><X size={18} /></button>}
+            <button
+              type="button"
+              onClick={() => setIsEditorExpanded((expanded) => !expanded)}
+              aria-expanded={isEditorExpanded}
+              aria-label={isEditorExpanded ? "Replier le formulaire de cours" : "Déplier le formulaire de cours"}
+              title={isEditorExpanded ? "Replier" : "Déplier"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"
+            >
+              {isEditorExpanded ? <Minus size={18} /> : <Plus size={18} />}
+            </button>
+          </div>
         </div>
 
+        {isEditorExpanded && (
+        <div>
         <div className="mt-4 flex justify-center">
           <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Langue d’édition">
             <button type="button" aria-pressed={editorLanguage === "fr"} onClick={() => setEditorLanguage("fr")} className={`min-h-9 rounded-full px-3 text-sm font-semibold transition ${editorLanguage === "fr" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>Français</button>
@@ -764,6 +780,8 @@ export default function OfferDashboard() {
             {editingOffer && <button type="button" onClick={cancelEditing} className="min-h-11 rounded-lg border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>}
           </div>
         </form>
+        </div>
+        )}
       </section>
 
       <section className="space-y-4">
