@@ -92,7 +92,7 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   );
 }
 
-export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion, offerLevel, offerLevelCustom, groupMinimums }: {
+export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion, offerLevel, offerLevelCustom, groupMinimums, commonContent }: {
   name: string;
   points: Record<SiteLanguage, string[]>;
   category: CourseOffer["category"];
@@ -102,11 +102,18 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
   offerLevel: CourseOffer["offer_level"];
   offerLevelCustom: string;
   groupMinimums: { beginner: number; advanced: number; other: number };
+  commonContent: { group: { fr: string[]; en: string[]; es: string[] }; individual: { fr: string[]; en: string[]; es: string[] } };
 }) {
   const language = useSiteLanguage();
   const currency = useSiteCurrency();
-  const [courseType, setCourseType] = useState<"individual" | "group" | null>(category === "individual_group" ? null : category);
-  const [difficulty, setDifficulty] = useState<"beginner" | "advanced" | null>(null);
+  const initialCourseType: "individual" | "group" = category === "group" ? "group" : "individual";
+  const [courseType, setCourseType] = useState<"individual" | "group" | null>(initialCourseType);
+  const initialDifficulty: "beginner" | "advanced" = offerLevel === "advanced"
+    ? "advanced"
+    : offerLevel === "other"
+      ? (offerLevelCustom.split("-")[0] && ["B2", "C1", "C2"].includes(offerLevelCustom.split("-")[0]) ? "advanced" : "beginner")
+      : "beginner";
+  const [difficulty, setDifficulty] = useState<"beginner" | "advanced" | null>(initialDifficulty);
   const [choiceError, setChoiceError] = useState("");
   const includedTitle = language === "fr" ? `Inclus dans ${name}` : `Included in ${name}`;
   const priceKeys = {
@@ -140,6 +147,9 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
     ];
   })();
   const finalQuestionText = finalQuestion[language].trim() || (language === "fr" ? "Prêt à commencer ?" : language === "en" ? "Ready to get started?" : "¿Listo para empezar?");
+  const commonPoints = courseType === "group"
+    ? commonContent.group[language]
+    : commonContent.individual[language];
   const formatPrice = (price: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES", {
     style: "currency",
     currency,
@@ -177,13 +187,53 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
       <div className="bg-[#FAF8F4] px-6 py-9 sm:px-10">
         <h2 className="text-2xl font-light text-[#16203F] sm:text-3xl">Choisissez votre cours</h2>
         <div className="mt-6 space-y-6">
+          <fieldset>
+            <legend className="text-sm font-semibold text-slate-800">Niveau du cours</legend>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2" role="group" aria-label="Niveau du cours">
+              {difficultyOptions.map((option) => (
+                <button key={option.difficulty} type="button" aria-pressed={difficulty === option.difficulty} onClick={() => { setDifficulty(option.difficulty); setChoiceError(""); }} className={`grid min-h-[88px] grid-cols-[52px_1fr] items-center gap-3 border px-4 text-left ${difficulty === option.difficulty ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] bg-white text-[#16203F] hover:bg-[#F5F7FB]"}`}>
+                  <span className="flex h-8 items-end gap-1" aria-hidden="true">
+                    {[
+                      ["A1", 14], ["A2", 18], ["B1", 22], ["B2", 26], ["C1", 30], ["C2", 34],
+                    ].map(([level, height], index) => {
+                      const beginnerBar = index < 3;
+                      const included = option.difficulty === "beginner" ? beginnerBar : !beginnerBar;
+                      const selected = difficulty === option.difficulty;
+                      return (
+                        <span
+                          key={String(level)}
+                          className={`w-2 ${included ? (selected ? "bg-white" : "bg-[#1C2C6B]") : "bg-[#E6E8ED]"}`}
+                          style={{ height: `${height}px` }}
+                        />
+                      );
+                    })}
+                  </span>
+                  <span>
+                    <span className="block text-base font-bold">{option.label}</span>
+                    <span className={`mt-1 block text-xs tracking-[0.08em] ${difficulty === option.difficulty ? "text-white/80" : "text-[#747C90]"}`}>{option.difficulty === "beginner" ? "A1  A2  B1" : "B2  C1  C2"}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {category === "individual_group" ? (
             <fieldset>
               <legend className="text-sm font-semibold text-slate-800">Type de cours</legend>
-              <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Type de cours">
+              <div className="mt-2 grid gap-3 sm:grid-cols-2" role="group" aria-label="Type de cours">
                 {(["individual", "group"] as const).map((type) => (
-                  <button key={type} type="button" aria-pressed={courseType === type} onClick={() => { setCourseType(type); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${courseType === type ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
-                    {type === "individual" ? "Cours individuel" : "Cours en groupe"}
+                  <button key={type} type="button" aria-pressed={courseType === type} onClick={() => { setCourseType(type); setChoiceError(""); }} className={`grid min-h-[88px] grid-cols-[52px_1fr_20px] items-center gap-3 border px-4 text-left ${courseType === type ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] bg-white text-[#16203F] hover:bg-[#F5F7FB]"}`}>
+                    <span className="flex items-end justify-center gap-1.5" aria-hidden="true">
+                      {type === "individual" ? (
+                        <><span className="h-3 w-3 rounded-full border border-current bg-white" /><span className="h-3 w-3 rounded-full border border-current bg-[#1C2C6B]" /><span className="h-3 w-3 rounded-full border border-current bg-[#E3AE00]" /></>
+                      ) : (
+                        <><span className="h-3 w-3 rounded-full border border-current bg-white" /><span className="h-3 w-3 rounded-full border border-current bg-[#1C2C6B]" /><span className="h-3 w-3 rounded-full border border-current bg-[#E3AE00]" /></>
+                      )}
+                    </span>
+                    <span>
+                      <span className="block text-base font-bold">{type === "individual" ? "Cours individuel" : "Cours en groupe"}</span>
+                      <span className={`mt-1 block text-xs ${courseType === type ? "text-white/80" : "text-[#747C90]"}`}>{type === "individual" ? "1 personne" : "Plusieurs personnes"}</span>
+                    </span>
+                    <span className={`mx-auto grid h-5 w-5 place-items-center rounded-full border ${courseType === type ? "border-white" : "border-[#1C2C6B]"}`}>{courseType === type && <span className="h-2.5 w-2.5 rounded-full bg-white" />}</span>
                   </button>
                 ))}
               </div>
@@ -192,21 +242,10 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
             <p className="text-sm font-semibold text-slate-700">Type de cours : {category === "individual" ? "Cours individuel" : "Cours en groupe"}</p>
           )}
           <fieldset>
-            <legend className="text-sm font-semibold text-slate-800">Niveau du cours</legend>
-            <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Niveau du cours">
-              {difficultyOptions.map((option) => (
-                <button key={option.difficulty} type="button" aria-pressed={difficulty === option.difficulty} onClick={() => { setDifficulty(option.difficulty); setChoiceError(""); }} className={`min-h-10 px-3 text-sm font-semibold ${difficulty === option.difficulty ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs leading-5 text-[#555A6B]">Débutant : débutant complet, A1, A2 et B1. Avancé : B2, C1 et C2.</p>
-          </fieldset>
-          <fieldset>
             <legend className="text-sm font-semibold text-slate-800">Devise</legend>
-            <div className="mt-2 inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label="Devise">
-              <button type="button" aria-pressed={currency === "INR"} onClick={() => setSiteCurrency("INR")} className={`min-h-9 px-3 text-xs font-semibold ${currency === "INR" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>₹ INR</button>
-              <button type="button" aria-pressed={currency === "EUR"} onClick={() => setSiteCurrency("EUR")} className={`min-h-9 px-3 text-xs font-semibold ${currency === "EUR" ? "bg-[#1C2C6B] text-white" : "text-[#16203F] hover:bg-[#F1EEE7]"}`}>€ EUR</button>
+            <div className="mt-2 inline-flex bg-white" role="group" aria-label="Devise">
+              <button type="button" aria-pressed={currency === "INR"} onClick={() => setSiteCurrency("INR")} className={`grid h-12 w-16 place-items-center border text-sm font-bold ${currency === "INR" ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] text-[#1C2C6B]"}`}><span>₹ INR</span></button>
+              <button type="button" aria-pressed={currency === "EUR"} onClick={() => setSiteCurrency("EUR")} className={`grid h-12 w-16 place-items-center border border-l-0 text-sm font-bold ${currency === "EUR" ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] text-[#1C2C6B]"}`}><span>€ EUR</span></button>
             </div>
           </fieldset>
           {selectedPrice !== null && <p className="text-lg font-semibold text-[#1C2C6B]">Tarif : {formatPrice(selectedPrice)} / séance</p>}
@@ -215,6 +254,17 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
           )}
         </div>
       </div>
+      {commonPoints.length > 0 && (
+        <div className="border-t border-[#D7D4CC] bg-[#FAF8F4] px-6 py-6 md:col-span-2 sm:px-10" role="list" aria-label={courseType === "group" ? "Points communs du cours en groupe" : "Points communs du cours individuel"}>
+          <ul className="space-y-2 text-sm leading-6 text-[#16203F]">
+            {commonPoints.map((point, index) => (
+              <li key={`${index}-${point}`} className="border-b border-[#D7D4CC] py-2 last:border-b-0">
+                {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-col items-center bg-[#1C2C6B] px-6 py-8 text-center text-white md:col-span-2 sm:px-10">
         <h2 className="text-3xl font-light sm:text-4xl">{finalQuestionText}</h2>
         {choiceError && <p role="alert" className="mt-3 max-w-lg text-sm font-semibold text-white">{choiceError}</p>}

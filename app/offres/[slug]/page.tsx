@@ -220,6 +220,10 @@ export default async function OfferPage({
           offerLevel={offerLevel}
           offerLevelCustom={offerLevelCustom}
           groupMinimums={groupMinimums}
+          commonContent={{
+            group: commonContent.group,
+            individual: commonContent.individual,
+          }}
         />
       </div>
     </main>
