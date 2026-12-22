@@ -64,6 +64,14 @@ export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, str
   );
 }
 
+export function OfferSubtitle({ subtitle }: { subtitle: Record<SiteLanguage, string> }) {
+  const language = useSiteLanguage();
+  const subtitleText = subtitle[language].trim();
+  if (!shouldShowOfferSubtitle(subtitleText)) return null;
+
+  return <p className="mt-3 text-lg leading-7 text-[#555A6B]">{subtitleText}</p>;
+}
+
 export function OfferDescription({ descriptions, subtitle, descriptionTitles, minimumPeople }: {
   descriptions: Record<SiteLanguage, string>;
   subtitle: Record<SiteLanguage, string>;
@@ -74,13 +82,11 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   const content = descriptions[language].trim();
   const subtitleText = subtitle[language].trim();
   const descriptionTitle = descriptionTitles[language].trim();
-  const showSubtitle = shouldShowOfferSubtitle(subtitleText);
   const showDescription = shouldShowOfferDescription(content, subtitle[language]);
-  if (!showSubtitle && !showDescription && !minimumPeople) return null;
+  if (!showDescription && !minimumPeople) return null;
 
   return (
     <section className="mt-5 max-w-3xl space-y-4 text-base leading-7 text-[#555A6B]">
-      {showSubtitle && <p className="text-lg leading-7 text-[#16203F]">{subtitleText}</p>}
       {showDescription && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-[#16203F]">{descriptionTitle || (language === "fr" ? "À propos de ce cours" : "About this course")}</h2>
@@ -150,6 +156,9 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
   const commonPoints = courseType === "group"
     ? commonContent.group[language]
     : commonContent.individual[language];
+  const commonPointsTitle = courseType === "group"
+    ? language === "fr" ? "Et comme toujours pour les cours en groupe" : language === "en" ? "And as always for group courses" : "Y como siempre en los cursos grupales"
+    : language === "fr" ? "Et comme toujours pour les cours individuels" : language === "en" ? "And as always for individual courses" : "Y como siempre en los cursos individuales";
   const formatPrice = (price: number) => new Intl.NumberFormat(language === "fr" ? "fr-FR" : language === "en" ? "en-IN" : "es-ES", {
     style: "currency",
     currency,
@@ -255,7 +264,8 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
         </div>
       </div>
       {commonPoints.length > 0 && (
-        <div className="border-t border-[#D7D4CC] bg-[#FAF8F4] px-6 py-6 md:col-span-2 sm:px-10" role="list" aria-label={courseType === "group" ? "Points communs du cours en groupe" : "Points communs du cours individuel"}>
+          <section className="border-t border-[#D7D4CC] bg-[#FAF8F4] px-6 py-6 md:col-span-2 sm:px-10" aria-label={courseType === "group" ? "Points communs du cours en groupe" : "Points communs du cours individuel"}>
+          <h2 className="mb-1 border-b border-[#D7D4CC] pb-3 text-2xl font-light text-[#16203F] sm:text-3xl">{commonPointsTitle}</h2>
           <ul className="space-y-2 text-sm leading-6 text-[#16203F]">
             {commonPoints.map((point, index) => (
               <li key={`${index}-${point}`} className="border-b border-[#D7D4CC] py-2 last:border-b-0">
@@ -263,7 +273,7 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
       <div className="flex flex-col items-center bg-[#1C2C6B] px-6 py-8 text-center text-white md:col-span-2 sm:px-10">
         <h2 className="text-3xl font-light sm:text-4xl">{finalQuestionText}</h2>

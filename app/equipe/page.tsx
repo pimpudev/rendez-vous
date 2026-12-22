@@ -13,17 +13,17 @@ const teamContent = {
     members: [
       {
         id: "vaishakee",
-        name: "Vaishakee",
+        name: "Vaishakhee Jariwala",
         image: "/teachers/vaishakee-portrait.jpg",
-        intro: ["Née à [ville].", "Habite aujourd’hui à [ville].", "Langue maternelle : [langue].", "Puis : Français ([niveau]), [langue] ([niveau]).", "Hors des cours : [un goût bien précis]."],
-        details: ["[Métier, en deux mots].", "[Habilitation, par exemple : examinatrice certifiée DELF].", "[Diplôme, université].", "[Diplôme, université].", "Depuis [année] : [poste, lieux].", "Depuis [année] : [projet ou fait marquant].", "Rejoint l’équipe en [mois et année]."],
+        intro: ["Née à Gandhinagar.", "Habite aujourd’hui à Mumbai.", "Langues maternelles : Gujarati, Marathi, Anglais.", "Puis : Français (C2), Hindi (C1).", "Hors des cours : méditation."],
+        details: ["Pédagogue et linguiste.", "Examinatrice certifiée DELF, DALF, TEF et TCF, ainsi que pour l’IB et Cambridge.", "Master 2 Didactique du FLE, Université de Nantes.", "Depuis 2014 : professeure de français dans des écoles internationales en Inde.", "2025-2026 : cheffe du département Langues, UWC Mahindra College."],
       },
       {
         id: "soma",
-        name: "Soma",
+        name: "Soma Sundaram",
         image: "/teachers/soma-portrait.jpg",
-        intro: ["Né à [ville].", "Habite aujourd’hui à [ville].", "Langue maternelle : [langue].", "Puis : Français ([niveau]), [langue] ([niveau]).", "Hors des cours : [un goût bien précis]."],
-        details: ["[Métier, en deux mots].", "[Habilitation, par exemple : examinateur certifié DELF].", "[Diplôme, université].", "[Diplôme, université].", "Depuis [année] : [poste, lieux].", "Depuis [année] : [projet ou fait marquant].", "Rejoint l’équipe en [mois et année]."],
+        intro: ["Né à Pondichéry.", "Habite aujourd’hui à Pondichéry.", "Langues maternelles : Tamoul, Français.", "Puis : Hindi (C2), Anglais (C2).", "Hors des cours : théâtre et moto."],
+        details: ["Pédagogue et artiste.", "Examinateur certifié DELF, DALF, TCF et TEF.", "Lycée et bac littéraire au Lycée français de Pondichéry.", "Depuis 1983 : professeur titulaire à l’Alliance française de Delhi.", "Depuis toujours : écrit, met en scène et joue des pièces en hindi, en anglais et en français."],
       },
       {
         id: "benjamin",
@@ -44,17 +44,17 @@ const teamContent = {
     members: [
       {
         id: "vaishakee",
-        name: "Vaishakee [Surname]",
+        name: "Vaishakhee Jariwala",
         image: "/teachers/vaishakee-portrait.jpg",
-        intro: ["Born in [city].", "Now lives in [city].", "Mother tongue: [language].", "Also speaks: French ([level]), [language] ([level]).", "Outside class: [a particular interest]."],
-        details: ["[Profession, in two words].", "[Qualification, e.g. certified DELF examiner].", "[Degree, university].", "[Degree, university].", "Since [year]: [position, locations].", "Since [year]: [project or milestone].", "Joined the team in [month and year]."],
+        intro: ["Born in Gandhinagar.", "Now lives in Mumbai.", "Mother tongues: Gujarati, Marathi, English.", "Also speaks: French (C2), Hindi (C1).", "Outside class: meditation."],
+        details: ["Educator and linguist.", "Certified DELF, DALF, TEF and TCF examiner, as well as an IB and Cambridge examiner.", "Master's in FFL Didactics, University of Nantes.", "Since 2014: French teacher at international schools in India.", "2025-2026: Head of Languages, UWC Mahindra College."],
       },
       {
         id: "soma",
-        name: "Soma [Surname]",
+        name: "Soma Sundaram",
         image: "/teachers/soma-portrait.jpg",
-        intro: ["Born in [city].", "Now lives in [city].", "Mother tongue: [language].", "Also speaks: French ([level]), [language] ([level]).", "Outside class: [a particular interest]."],
-        details: ["[Profession, in two words].", "[Qualification, e.g. certified DELF examiner].", "[Degree, university].", "[Degree, university].", "Since [year]: [position, locations].", "Since [year]: [project or milestone].", "Joined the team in [month and year]."],
+        intro: ["Born in Pondicherry.", "Now lives in Pondicherry.", "Mother tongues: Tamil, French.", "Also speaks: Hindi (C2), English (C2).", "Outside class: theatre and motorcycling."],
+        details: ["Educator and artist.", "Certified DELF, DALF, TCF and TEF examiner.", "High school and literary baccalaureate at the French Lycée of Pondicherry.", "Since 1983: tenured professor at Alliance Française de Delhi.", "For as long as he can remember: writes, directs and performs plays in Hindi, English and French."],
       },
       {
         id: "benjamin",

@@ -6,7 +6,7 @@ import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { auth } from "../../../lib/auth";
-import { OfferBottomDetails, OfferDescription, OfferSkills, OfferThoughts } from "./offer-detail-points";
+import { OfferBottomDetails, OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
 import { listCourseCommonContent } from "../../../lib/course-common-content-server";
 import OfferMedia from "../../offer-media";
 
@@ -201,6 +201,7 @@ export default async function OfferPage({
               {courseTypeLabel}
             </p>
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
+            <OfferSubtitle subtitle={subtitle} />
             <OfferThoughts thoughts={thoughts} />
           </div>
         </section>
