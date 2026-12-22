@@ -53,6 +53,13 @@ a {
   text-decoration: none;
 }
 
+.homepage-underlined-link {
+  text-decoration-line: underline;
+  text-decoration-color: #b8892a;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
 button {
   cursor: pointer;
 }
@@ -61,8 +68,198 @@ button {
   font-family: var(--font-bodoni-moda), Georgia, serif;
 }
 
+.brand-wordmark-hyphen {
+  display: inline-block;
+  color: #d9a93a;
+  -webkit-text-fill-color: #d9a93a;
+  text-shadow: 0 0 0.1em rgb(255 240 168 / 70%);
+  animation: brand-gold-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes brand-gold-shine {
+  0%,
+  55%,
+  100% {
+    filter: brightness(1);
+    text-shadow: 0 0 0.08em rgb(217 169 58 / 45%);
+  }
+
+  70% {
+    filter: brightness(1.45);
+    text-shadow: 0 0 0.38em rgb(255 240 168 / 95%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-wordmark-hyphen {
+    animation: none;
+    filter: none;
+  }
+}
+
 .home-bubble {
   font-family: var(--font-patrick-hand), cursive;
+}
+
+.approach-mini-game {
+  display: block;
+  position: relative;
+  max-width: 400px;
+  margin-top: 18px;
+  cursor: pointer;
+}
+
+.approach-mini-game input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.approach-mini-game:focus-within .approach-mini-game-button {
+  outline: 2px solid #D9B45A;
+  outline-offset: 3px;
+}
+
+.approach-mini-game-mix {
+  display: block;
+  position: relative;
+  height: 112px;
+  max-width: 400px;
+  margin-bottom: 10px;
+}
+
+.approach-mini-game-word {
+  position: absolute;
+  transition: left 0.9s cubic-bezier(0.5, 0, 0.2, 1), top 0.9s cubic-bezier(0.5, 0, 0.2, 1), transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.approach-mini-game-word--english {
+  top: 0;
+  left: 0;
+}
+
+.approach-mini-game-word--french {
+  top: 26px;
+  left: 37%;
+}
+
+.approach-mini-game-word--lithuanian {
+  top: -2px;
+  left: 74%;
+}
+
+.approach-mini-game-letters {
+  display: flex;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.approach-mini-game-letters b {
+  font-weight: 300;
+  transition: color 0.5s 0.7s;
+}
+
+.approach-mini-game-letters i {
+  display: block;
+  max-width: 2.4em;
+  overflow: hidden;
+  font-style: normal;
+  transition: max-width 0.6s 0.55s, opacity 0.45s 0.5s;
+}
+
+.approach-mini-game-word small {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  color: #555A6B;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+
+.approach-mini-game-result {
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  color: #16203F;
+  font-size: 18px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.approach-mini-game-gold {
+  background: linear-gradient(100deg, #8A6516 0%, #B8913F 28%, #D9B768 48%, #A67E2E 68%, #8A6516 100%);
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.approach-mini-game-question {
+  display: block;
+  font-size: 15px;
+  line-height: 2;
+}
+
+.approach-mini-game-button {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  border: 1px solid #1C2C6B;
+  border-radius: 999px;
+  padding: 6px 16px;
+  background: #1C2C6B;
+  color: #FFF;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  transition: background 0.2s;
+}
+
+.approach-mini-game:hover .approach-mini-game-button {
+  background: #2C3E86;
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-word {
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%) scale(1.9);
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-letters i {
+  max-width: 0;
+  opacity: 0;
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-letters b {
+  color: #A87A12;
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-word small {
+  opacity: 0;
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-result {
+  opacity: 1;
+  transition-delay: 1.2s;
+}
+
+.approach-mini-game:has(:checked) .approach-mini-game-button {
+  background: #ECE7DD;
+  color: #1C2C6B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .approach-mini-game *,
+  .approach-mini-game *::before,
+  .approach-mini-game *::after {
+    transition: none !important;
+  }
 }
 
 .home-photo-placeholder {

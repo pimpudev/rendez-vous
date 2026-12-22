@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
 import Link from "next/link";
+import BrandWordmark from "../brand-wordmark";
 import { LanguageSelector } from "../site-language";
 
 export default function AdminHeader({ showSignOut = true }: { showSignOut?: boolean }) {
@@ -21,8 +22,7 @@ export default function AdminHeader({ showSignOut = true }: { showSignOut?: bool
       <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-4 sm:px-8">
         <div />
         <Link href="/" aria-label="Rendez-Vous, accueil" className="text-center">
-          <span className="brand-wordmark block text-2xl text-[#1C2C6B] sm:text-3xl">Rendez-Vous</span>
-          <span className="block text-[10px] font-medium leading-3 text-[#16203F]">Cours de Français</span>
+          <BrandWordmark className="block text-2xl text-[#1C2C6B] sm:text-3xl" />
         </Link>
         <div className="flex flex-wrap items-center justify-end gap-3">
           <LanguageSelector appearance="inline" />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandWordmark from "../brand-wordmark";
 import { LanguageSelector } from "../site-language";
 import ReservationForm, { type OfferType } from "./reservation-flow";
 import { listCourseOffers } from "../../lib/course-offers-server";
@@ -38,8 +39,8 @@ export default async function ReservationPage({
     <main className="min-h-screen bg-[#F3F4F6] text-[#16203F]">
       <header className="border-b border-[#EEF0F3] bg-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-10">
-          <Link href="/" aria-label="Rendez-Vous, accueil" className="brand-wordmark text-2xl text-[#1C2C6B] sm:text-3xl">
-            Rendez-Vous
+          <Link href="/" aria-label="Rendez-Vous, accueil" className="text-center">
+            <BrandWordmark className="text-2xl text-[#1C2C6B] sm:text-3xl" />
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs text-[#747C90] sm:inline">Réservation sécurisée</span>

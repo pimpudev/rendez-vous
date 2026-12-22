@@ -12,7 +12,7 @@ const content = {
   fr: {
     subtitle: "Cours en ligne ou en personne, en groupe ou en individuel.",
     primaryCta: "Voir les cours",
-    heroTitle: "Un rendez-vous\nà la fois.",
+    heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Professeur natif",
     teacherBio: [
@@ -55,12 +55,6 @@ const content = {
         ],
       },
     ],
-    testimonialsTitle: "Avis",
-    testimonials: [
-      "J’ai retrouvé confiance pour parler au travail. Les cours sont clairs, motivants et très bien structurés.",
-      "La méthode m’a permis de progresser rapidement sans stress. Je pratique enfin le français naturellement.",
-      "Très professionnelle, à l’écoute et exigeante dans le bon sens. J’ai vu une vraie progression en quelques mois.",
-    ],
     faqTitle: "FAQ",
     levelFaqTitle: "Quel est mon niveau de français ?",
     faq: [
@@ -77,7 +71,7 @@ const content = {
     subtitle:
       "Online or in-person French courses, in groups or one-to-one.",
     primaryCta: "Browse courses",
-    heroTitle: "One rendez-vous\nat a time.",
+    heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Native French teacher",
     teacherBio: [
@@ -119,12 +113,6 @@ const content = {
           { slug: "groupe-conversation", name: "BlaBlaBla", price: "500 rupees = 5 euros / session" },
         ],
       },
-    ],
-    testimonialsTitle: "Reviews",
-    testimonials: [
-      "I regained confidence at work. The lessons are clear, motivating, and very well structured.",
-      "The method helped me improve quickly without stress. I finally speak French naturally.",
-      "Very professional, attentive, and demanding in the best way. I saw real progress in just a few months.",
     ],
     faqTitle: "FAQ",
     levelFaqTitle: "What is my French level?",
@@ -184,12 +172,6 @@ const content = {
         ],
       },
     ],
-    testimonialsTitle: "Opiniones",
-    testimonials: [
-      "He recuperado la confianza para hablar en el trabajo. Las clases son claras, motivadoras y muy bien estructuradas.",
-      "El método me permitió progresar rápidamente y sin estrés. Por fin practico francés de forma natural.",
-      "Muy profesional, atenta y exigente en el buen sentido. Vi un progreso real en pocos meses.",
-    ],
     faqTitle: "FAQ",
     levelFaqTitle: "¿Cuál es mi nivel de francés?",
     faq: [
@@ -210,36 +192,15 @@ const homepageDetails = {
       topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
       courses: "Les cours", approach: "L’approche", team: "L’équipe",
     },
-    heroTitle: "Un rendez-vous à la fois.",
-    heroQuestion: "Et si je fais une faute ?",
-    heroPhoto: "Photo pleine largeur · une étudiante en cours, lumière naturelle",
+    heroTitle: "Rendez-vous",
+    photoPlaceholder: "Photo",
     groupMeta: "En groupe · de 4 à 10 étudiants · 1 h 15",
     individualMeta: "En individuel · en tête-à-tête · 1 h",
     groupNote: "Un groupe = un niveau. Vous apprenez avec des étudiants de votre niveau, jamais dans un groupe mélangé. Vous ne payez rien avant l’ouverture de votre groupe.",
-    hesitationEyebrow: "VOUS HÉSITEZ ?",
-    hesitationTitle: "Vous vous reconnaissez ?",
-    recognitions: [
-      { quote: "Je comprends tout… mais je n’ose pas parler.", course: "BlaBlaBla", detail: "Pour prendre la parole, enfin.", slug: "individuel-conversation" },
-      { quote: "Le DELF, c’est dans trois mois !", course: "Académique", detail: "Pour préparer l’examen sereinement.", slug: "individuel-delf-dalf" },
-      { quote: "Je veux comprendre les infos, les films, les gens.", course: "C’est la vie", detail: "Pour le français de tous les jours.", slug: "individuel-cours-libre" },
-      { quote: "J’ai un projet bien précis : un poste, un pays, un dossier…", course: "Sur Mesure", detail: "Pour un parcours créé pour vous.", slug: "individuel-professionnel" },
-    ],
-    approachEyebrow: "L’APPROCHE RENDEZ-VOUS",
-    approachTitle: "Ce que tous nos cours partagent.",
-    approachFeatures: [
-      { title: "En direct, jamais enregistré", text: "En ligne sur Zoom ou en personne : un vrai professeur, face à vous." },
-      { title: "Le français de la vraie vie", text: "Conversation et documents authentiques : films, articles, audio." },
-      { title: "Dix étudiants au plus", text: "Assez pour échanger, assez peu pour que chacun parle." },
-      { title: "Des ressources offertes", text: "PDF, audio, vidéos et manuels vous attendent sur Drive." },
-    ],
-    steps: ["Choisissez votre cours", "Créez votre compte", "Réservez votre premier rendez-vous"],
-    teamEyebrow: "L’ÉQUIPE",
-    teamTitle: "Ceux qui vous attendent.",
-    pendingTeacher: "Présentation à venir",
-    pendingRole: "Professeur·e",
-    photoPlaceholder: "Photo",
-    testimonialsEyebrow: "AVANT, APRÈS",
-    testimonialsTitle: "Ils se sont reconnus.",
+    approachTitle: "Dans la nature, rien n’existe seul.",
+    approachDescription: "Bien sûr, Rendez-Vous est une école de français. Mais c'est aussi un lieu de rencontre de différentes langues, cultures, horizons.",
+    teamTitle: "L’équipe",
+    teamSummary: "En commun : l’Amour de la langue française, la vocation d’enseigner, minimum dix ans d’expérience.",
     faqEyebrow: "QUESTIONS",
     faqTitle: "Avant votre premier rendez-vous.",
     contactTitle: "Parlons ensemble.",
@@ -249,36 +210,15 @@ const homepageDetails = {
       topline: "Online or in person on request · groups of up to 8 or individual · 1-hour or 1-hour-15 sessions",
       courses: "Courses", approach: "Our approach", team: "The team",
     },
-    heroTitle: "One rendez-vous at a time.",
-    heroQuestion: "What if I make a mistake?",
-    heroPhoto: "Full-width photo · a student in class, natural light",
+    heroTitle: "Rendez-vous",
+    photoPlaceholder: "Photo",
     groupMeta: "Group · 4 to 10 students · 1 hour 15",
     individualMeta: "Individual · one-to-one · 1 hour",
     groupNote: "One group = one level. You learn with students at your level, never in a mixed-level group. You pay nothing until your group opens.",
-    hesitationEyebrow: "NOT SURE?",
-    hesitationTitle: "Does this sound like you?",
-    recognitions: [
-      { quote: "I understand everything… but I don’t dare speak.", course: "BlaBlaBla", detail: "Finally feel confident speaking.", slug: "individuel-conversation" },
-      { quote: "My DELF exam is in three months!", course: "Academic", detail: "Prepare for your exam with confidence.", slug: "individuel-delf-dalf" },
-      { quote: "I want to understand the news, films, people.", course: "C’est la vie", detail: "For everyday French.", slug: "individuel-cours-libre" },
-      { quote: "I have a specific goal: a job, a country, an application…", course: "Tailor-made", detail: "A course designed around your goal.", slug: "individuel-professionnel" },
-    ],
-    approachEyebrow: "THE RENDEZ-VOUS APPROACH",
-    approachTitle: "What all our courses share.",
-    approachFeatures: [
-      { title: "Live, never recorded", text: "Online on Zoom or in person: a real teacher, there with you." },
-      { title: "Real-life French", text: "Conversation and authentic materials: films, articles, audio." },
-      { title: "No more than ten students", text: "Enough people to exchange, small enough for everyone to speak." },
-      { title: "Free learning resources", text: "PDFs, audio, videos and textbooks are available on Drive." },
-    ],
-    steps: ["Choose your course", "Create your account", "Book your first session"],
-    teamEyebrow: "THE TEAM",
-    teamTitle: "Meet your teachers.",
-    pendingTeacher: "Profile coming soon",
-    pendingRole: "Teacher",
-    photoPlaceholder: "Photo",
-    testimonialsEyebrow: "BEFORE, AFTER",
-    testimonialsTitle: "They found their voice.",
+    approachTitle: "In nature, nothing exists alone.",
+    approachDescription: "Of course, Rendez-Vous is a French school. But it is also a meeting place for different languages, cultures and horizons.",
+    teamTitle: "The team",
+    teamSummary: "What we share: a love of the French language, a vocation for teaching, and at least ten years of experience.",
     faqEyebrow: "QUESTIONS",
     faqTitle: "Before your first session.",
     contactTitle: "Let’s talk.",
@@ -350,35 +290,6 @@ type HomeOffer = {
   updated_at: string;
 };
 
-function emphasizeProjectName(text: string) {
-  return text.split(/(rendez-vous)/gi).map((part, index) =>
-    /^rendez-vous$/i.test(part) ? <strong key={index}>{part}</strong> : part,
-  );
-}
-
-function renderTeacherBio(text: string, teacherName: string) {
-  const phrasesToItalicize = [
-    teacherName,
-    "Université Paris V",
-    "Université de Dijon",
-    "Paris V University",
-    "University of Dijon",
-    "Universidad Paris V",
-    "Universidad de Dijon",
-  ].filter((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
-
-  if (phrasesToItalicize.length === 0) return emphasizeProjectName(text);
-
-  const escapeRegExp = (phrase: string) => phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const phrasePattern = new RegExp(`(${phrasesToItalicize.map(escapeRegExp).join("|")})`, "gi");
-
-  return text.split(phrasePattern).map((part, index) =>
-    phrasesToItalicize.some((phrase) => phrase.toLowerCase() === part.toLowerCase())
-      ? <em key={index}>{part}</em>
-      : emphasizeProjectName(part),
-  );
-}
-
 export default function Home() {
   const lang: SiteLanguage = useSiteLanguage();
   const home = homepageDetails[lang];
@@ -415,9 +326,9 @@ export default function Home() {
     }));
   const orderedOffers = homeOffers;
   const teamCards = [
-    { name: t.teacherName, role: t.teacherRole, description: t.teacherBio[0] },
-    { name: home.pendingTeacher, role: home.pendingRole, description: "" },
-    { name: home.pendingTeacher, role: home.pendingRole, description: "" },
+    { id: "vaishakee", name: "Vaishakhee Jariwala", image: "/teachers/vaishakee-portrait.jpg" },
+    { id: "soma", name: "Soma Sundaram", image: "/teachers/soma-portrait.jpg" },
+    { id: "benjamin", name: "Benjamin Bruneau", image: "/teachers/benjamin-portrait.jpg" },
   ];
 
   useEffect(() => {
@@ -468,11 +379,7 @@ export default function Home() {
 
       <main inert={introVisible} aria-hidden={introVisible}>
         <section className="relative isolate min-h-[22rem] overflow-hidden bg-[#1C2C6B] text-white">
-          <div role="img" aria-label={home.heroPhoto} className="home-hero-photo absolute inset-0" />
-          <p className="absolute inset-x-4 top-3 z-10 text-center text-xs text-white/65">{home.heroPhoto}</p>
-          <p className="home-bubble absolute right-4 top-12 z-10 max-w-[12rem] rounded-full bg-white px-4 py-2 text-center text-lg leading-6 text-[#16203F] shadow-sm sm:right-8 sm:top-14 sm:max-w-[13rem] sm:px-5 sm:py-3 sm:text-xl">
-            {home.heroQuestion}
-          </p>
+          <div aria-hidden="true" className="home-hero-photo absolute inset-0" />
           <div className="relative mx-auto flex min-h-[22rem] max-w-[1440px] items-center px-4 pb-10 pt-24 sm:px-8 sm:pt-28">
               <div className="max-w-3xl pr-0 sm:pr-36">
                 <h1 className="mt-4 max-w-xl whitespace-pre-line text-4xl font-light leading-[0.98] text-white sm:text-6xl">{t.heroTitle}</h1>
@@ -518,81 +425,54 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-[#ECE7DD] px-4 py-14 sm:px-8 lg:py-20">
-          <div className="mx-auto max-w-[1440px]">
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#555A6B]">{home.hesitationEyebrow}</p>
-            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.hesitationTitle}</h2>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              {home.recognitions.map((item) => (
-                <Link key={item.slug} href={`/offres/${item.slug}`} className="group min-w-0">
-                  <p className="home-bubble relative min-h-20 rounded-full bg-white px-5 py-4 text-center text-lg leading-6 text-[#16203F]">{item.quote}</p>
-                  <div className="mt-5 border-t border-[#D6CFC2] pt-3">
-                    <p className="text-sm font-semibold text-[#16203F]">{item.course} <span aria-hidden="true">→</span></p>
-                    <p className="mt-1 text-xs leading-5 text-[#6A6F80]">{item.detail}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        <section aria-label={lang === "fr" ? "L’approche et l’équipe" : "The approach and team"} className="bg-[#ECE7DD] px-4 py-14 sm:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-2 lg:gap-0">
+            <section id="method" className="lg:pr-10">
+              <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{lang === "fr" ? "L’approche" : "The approach"}</h2>
+              <blockquote className="mt-2 text-base leading-6 text-[#555A6B]">« {home.approachTitle} »</blockquote>
+              <cite className="mt-1 block text-xs not-italic text-[#6A6F80]">Rachel Carson</cite>
+              <label className="approach-mini-game tri">
+                <input type="checkbox" aria-label={lang === "fr" ? "Fusionner les trois mots" : "Combine the three words"} />
+                <span className="approach-mini-game-mix">
+                  <span className="approach-mini-game-word approach-mini-game-word--english">
+                    <span className="approach-mini-game-letters" lang="en"><b>t</b><i>h</i><b>r</b><i>ee</i></span>
+                    <small>anglais</small>
+                  </span>
+                  <span className="approach-mini-game-word approach-mini-game-word--french">
+                    <span className="approach-mini-game-letters" lang="fr"><b>tr</b><i>ois</i></span>
+                    <small>français</small>
+                  </span>
+                  <span className="approach-mini-game-word approach-mini-game-word--lithuanian">
+                    <span className="approach-mini-game-letters" lang="lt"><b>tr</b><i>ys</i></span>
+                    <small>lituanien</small>
+                  </span>
+                  <span className="approach-mini-game-result"><span className="approach-mini-game-gold">1</span> même racine</span>
+                </span>
+                <span className="approach-mini-game-question">
+                  {lang === "fr" ? "Pourquoi ces " : "Why do these "}
+                  <span className="approach-mini-game-gold">3</span>
+                  <span className="approach-mini-game-button">{lang === "fr" ? "se ressemblent" : "look alike"}</span>?
+                </span>
+              </label>
+              <p className="mt-4 text-sm leading-6 text-[#555A6B]">{home.approachDescription}</p>
+              <Link href="/approche" className="homepage-underlined-link mx-auto mt-3 block w-fit text-center text-sm font-bold text-[#16203F] hover:text-[#2C3E86]">{lang === "fr" ? "Découvrir l’approche" : "Discover the approach"}</Link>
+            </section>
 
-        <section id="method" className="px-4 py-16 sm:px-8 lg:py-20">
-          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.approachEyebrow}</p>
-              <h2 className="mt-2 max-w-md text-3xl font-light leading-tight text-[#16203F] sm:text-4xl">{home.approachTitle}</h2>
-              <Link href="#how-it-works" className="mt-4 inline-block text-sm font-medium text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">{lang === "fr" ? "En savoir plus" : "Learn more"}</Link>
-            </div>
-            <div className="grid divide-y divide-[#E4E0D8] border-y border-[#E4E0D8] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              {home.approachFeatures.map((feature) => (
-                <article key={feature.title} className="p-5 sm:border-b sm:border-[#E4E0D8]">
-                  <h3 className="text-base font-semibold text-[#16203F]">{feature.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#6A6F80]">{feature.text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="bg-[#1C2C6B] px-4 py-7 text-white sm:px-8">
-          <ol className="mx-auto grid max-w-[1440px] gap-2 sm:grid-cols-3">
-            {home.steps.map((step, index) => (
-              <li key={step} className="min-h-20 bg-[#2C3E86] px-5 py-4">
-                <span className="text-xs text-white/70">{index + 1}</span>
-                <p className="mt-1 text-base font-medium">{step}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="team" className="px-4 py-16 sm:px-8 lg:py-20">
-          <div className="mx-auto max-w-[1440px]">
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.teamEyebrow}</p>
-            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.teamTitle}</h2>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {teamCards.map((person, index) => (
-                <article key={`${person.name}-${index}`}>
-                  <div role="img" aria-label={`${home.photoPlaceholder} · ${person.name}`} className={`home-photo-placeholder flex aspect-[4/3] items-center justify-center text-sm text-[#6A6F80] ${index % 2 ? "home-photo-placeholder--blue" : "home-photo-placeholder--sand"}`}>
-                    {home.photoPlaceholder}
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold text-[#16203F]">{person.name}</h3>
-                  <p className="text-xs text-[#6A6F80]">{person.role}</p>
-                  {person.description && <p className="mt-3 text-sm leading-6 text-[#555A6B]">{renderTeacherBio(person.description, t.teacherName)}</p>}
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="reviews" className="px-4 py-14 sm:px-8 lg:py-16">
-          <div className="mx-auto max-w-[1440px]">
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.testimonialsEyebrow}</p>
-            <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.testimonialsTitle}</h2>
-            <div className="mt-7 grid gap-6 md:grid-cols-3">
-              {t.testimonials.map((quote) => (
-                <blockquote key={quote} className="border-t border-[#B8892A] pt-4 text-base leading-7 text-[#555A6B]">{quote}</blockquote>
-              ))}
-            </div>
+            <section id="team" className="border-t border-[#D6CFC2] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{home.teamTitle}</h2>
+              <p className="mt-2 text-base leading-6 text-[#555A6B]">{home.teamSummary}</p>
+              <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5">
+                {teamCards.map((person) => (
+                  <Link key={person.id} href={`/equipe#${person.id}`} className="group min-w-0 text-center">
+                    <span className="relative mx-auto block aspect-square w-full max-w-36 overflow-hidden rounded-full bg-[#DCDFE8]">
+                      <Image src={person.image} alt={person.name} fill sizes="(max-width: 640px) 28vw, 144px" className="object-cover transition-transform duration-300 group-hover:scale-105" />
+                    </span>
+                    <span className="mt-3 block text-xs font-semibold text-[#16203F] sm:text-sm">{person.name}</span>
+                  </Link>
+                ))}
+              </div>
+              <Link href="/equipe" className="homepage-underlined-link mx-auto mt-6 block w-fit text-center text-sm font-bold text-[#16203F] hover:text-[#2C3E86]">{lang === "fr" ? "Découvrir l’équipe" : "Meet the team"}</Link>
+            </section>
           </div>
         </section>
 
