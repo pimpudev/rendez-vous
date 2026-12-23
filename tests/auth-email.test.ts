@@ -12,14 +12,16 @@ test("reservation confirmation explains the request status in French and English
     firstName: "Sam <script>",
     offer: "BlaBlaBla",
     frenchLevel: "B1",
+    format: "Groupe",
+    minimumPeople: 4,
     offerDetails: "Disponibilités : lundi 10:00–11:00",
     registrationType: 3,
   });
 
   assert.match(confirmation.subject, /Confirmation/);
-  assert.match(confirmation.text, /bien été prise en compte/);
-  assert.match(confirmation.text, /minimum d’inscriptions/);
-  assert.match(confirmation.text, /has been received/);
+  assert.match(confirmation.text, /Nous avons bien reçu votre demande/);
+  assert.match(confirmation.text, /Votre groupe ouvre dès 4 inscrits/);
+  assert.match(confirmation.text, /We've received your request/);
   assert.match(confirmation.html, /&lt;script&gt;/);
   assert.doesNotMatch(confirmation.html, /<script>/);
 });

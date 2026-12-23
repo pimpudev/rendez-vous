@@ -7,7 +7,7 @@ import { buildCourseLifecycleEmail, type CourseLifecycleEvent } from "../../../.
 import { sendTransactionalEmail } from "../../../../lib/transactional-email";
 
 async function notifyLifecycle(
-  recipients: Array<{ email: string; first_name: string; offer: string; group_name?: string | null; schedule?: string | null; starts_on?: string | null; ends_on?: string | null }>,
+  recipients: Array<{ email: string; first_name: string; offer: string; french_level?: string | null; course_type?: string | null; level_min?: string | null; level_max?: string | null; group_name?: string | null; schedule?: string | null; starts_on?: string | null; ends_on?: string | null }>,
   event: CourseLifecycleEvent,
 ) {
   const results = await Promise.allSettled(recipients.map((recipient) => sendTransactionalEmail({
@@ -15,6 +15,8 @@ async function notifyLifecycle(
     ...buildCourseLifecycleEmail(event, {
       firstName: recipient.first_name,
       offer: recipient.offer,
+      frenchLevel: recipient.french_level ?? (recipient.level_min && recipient.level_max ? `${recipient.level_min} – ${recipient.level_max}` : recipient.level_min ?? recipient.level_max ?? undefined),
+      format: recipient.course_type === "individual" ? "Individuel" : "Groupe",
       groupName: recipient.group_name ?? undefined,
       schedule: recipient.schedule ?? undefined,
       startsOn: recipient.starts_on ?? undefined,
@@ -125,7 +127,7 @@ export async function POST(request: Request) {
           );
           recipients = (await client.query(
             `SELECT m.student_email AS email, m.first_name, g.offer, g.group_name,
-                    g.schedule_description AS schedule, g.starts_on, g.ends_on
+                    g.level_min, g.level_max, g.schedule_description AS schedule, g.starts_on, g.ends_on
              FROM course_group_members m JOIN course_groups g ON g.id = m.group_id
              WHERE m.group_id = $1`,
             [body.groupId],
@@ -137,7 +139,7 @@ export async function POST(request: Request) {
           );
           recipients = (await client.query(
             `SELECT m.student_email AS email, m.first_name, g.offer, g.group_name,
-                    g.schedule_description AS schedule, g.starts_on, g.ends_on
+                    g.level_min, g.level_max, g.schedule_description AS schedule, g.starts_on, g.ends_on
              FROM course_group_members m JOIN course_groups g ON g.id = m.group_id
              WHERE m.group_id = $1`,
             [body.groupId],
@@ -228,7 +230,7 @@ export async function POST(request: Request) {
       try {
         await client.query("BEGIN");
         const requestResult = await client.query(
-          `SELECT id, email, first_name, last_name, offer, registration_type, selected_group_id
+          `SELECT id, email, first_name, last_name, offer, french_level, offer_difficulty, registration_type, selected_group_id
            FROM reservations WHERE id = $1 AND is_demo = false
              AND registration_type IN (1, 2) AND student_status = 'waiting_list'
            FOR UPDATE`,
@@ -276,6 +278,8 @@ export async function POST(request: Request) {
           email: reservation.email,
           first_name: reservation.first_name,
           offer: reservation.offer,
+          french_level: reservation.french_level,
+          course_type: reservation.registration_type === 1 ? "individual" : "group",
           group_name: group?.group_name as string | null | undefined,
           schedule: group?.schedule_description as string | null | undefined,
           starts_on: group?.starts_on as string | null | undefined,
@@ -408,8 +412,8 @@ export async function POST(request: Request) {
       try {
         await client.query("BEGIN");
         const reservationResult = await client.query(
-          `SELECT r.id, r.first_name, r.last_name, r.email, r.offer, r.registration_type,
-                  g.group_name, g.schedule_description AS schedule, g.starts_on, g.ends_on
+          `SELECT r.id, r.first_name, r.last_name, r.email, r.offer, r.registration_type, r.french_level,
+                  g.group_name, g.level_min, g.level_max, g.schedule_description AS schedule, g.starts_on, g.ends_on
            FROM reservations r JOIN course_groups g ON g.id = r.selected_group_id
            WHERE lower(btrim(r.email)) = $1 AND r.selected_group_id = $2 AND r.registration_type IN (2, 3)
              AND r.is_demo = false AND r.student_status = 'waiting_paiement'

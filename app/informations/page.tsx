@@ -9,17 +9,16 @@ const documents: { id: string; title: string; updated?: string; sections: { titl
         title: "1. Éditeur du site",
         paragraphs: ["Le site internet rendez-vous-francais.com est édité par Tchicha Linguistics LLP, société enregistrée en Inde en vertu du Limited Liability Partnership Act, 2008."],
         items: [
-          "Numéro d'immatriculation (LLPIN) : [Votre numéro LLPIN]",
+          "Numéro d'immatriculation (LLPIN) : ADE-8390",
           "Siège social : 19, Goubert Street, Orleanpet, Rajivgandhi Nagar, Pondicherry - 605011, India",
-          "Représentant légal (Designated Partner) : [Prénom et Nom]",
+          "Représentant légal (Designated Partner) : Sarfaraz Hamid",
           "E-mail officiel : info@rendez-vous-francais.com",
-          "Téléphone : [Votre numéro +91...]",
         ],
       },
       {
         title: "2. Hébergement",
         paragraphs: ["Le site est hébergé par :"],
-        items: ["Nom de l'hébergeur : [Nom de votre hébergeur, ex: Hostinger, OVH...]", "Adresse : [Adresse postale de l'hébergeur]"],
+        items: ["Nom de l'hébergeur : OVH SAS", "Adresse : 2 rue Kellermann, 59100 Roubaix, France"],
       },
       {
         title: "3. Propriété intellectuelle",
@@ -29,7 +28,7 @@ const documents: { id: string; title: string; updated?: string; sections: { titl
         title: "4. Responsable des réclamations (Grievance Officer)",
         paragraphs: ["Conformément aux dispositions de l'Information Technology Act, 2000 (Inde), pour toute réclamation ou signalement concernant le site :"],
         items: [
-          "Nom : [Prénom et Nom du Designated Partner]",
+          "Nom : Sarfaraz Hamid",
           "Fonction : Designated Partner & Grievance Officer",
           "E-mail : customer-service@rendez-vous-francais.com",
           "Délai de traitement : Accusé de réception sous 48 heures et réponse sous 30 jours maximum.",
@@ -100,7 +99,16 @@ export default function InformationPage() {
   return (
     <main className="site-shell min-h-screen px-6 py-8 text-slate-800 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <SiteHeader />
+        <SiteHeader
+          homepage
+          homepageText={{
+            topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
+            courses: "Les cours",
+            approach: "L’approche",
+            team: "L’équipe",
+          }}
+          homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }}
+        />
         <article className="mx-auto max-w-3xl break-words pb-20 pt-10 sm:pt-14">
           <h1 className="text-3xl font-black text-slate-900 sm:text-4xl">Informations légales</h1>
           <div className="mt-10 space-y-14">

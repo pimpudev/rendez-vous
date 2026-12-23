@@ -4,6 +4,7 @@ import { ReservationInputError, ReservationRateLimitError, submitReservation } f
 import { ApiRequestError, assertTrustedOrigin, readJsonBody } from "../../../../lib/http-security";
 import { buildReservationConfirmationEmail } from "../../../../lib/reservation-confirmation-email";
 import { sendTransactionalEmail } from "../../../../lib/transactional-email";
+import { db } from "../../../../lib/db";
 
 export async function POST(request: Request) {
   try {
@@ -24,12 +25,30 @@ export async function POST(request: Request) {
       email: session.user.email,
     };
     const reservationId = await submitReservation(reservation);
+    const offer = String(payload.offer ?? "");
+    const registrationType = Number(payload.registration_type);
+    const offerDifficulty = String(payload.offer_difficulty ?? "beginner");
+    let minimumPeople: number | undefined;
+    if (registrationType === 3) {
+      const offerResult = await db.query(
+        "SELECT min_people, min_people_beginner, min_people_advanced, min_people_other FROM course_offers WHERE name_fr = $1 OR name_en = $1 LIMIT 1",
+        [offer],
+      );
+      const offerRow = offerResult.rows[0];
+      minimumPeople = offerRow
+        ? offerDifficulty === "advanced"
+          ? Number(offerRow.min_people_advanced ?? offerRow.min_people ?? 3)
+          : Number(offerRow.min_people_beginner ?? offerRow.min_people_other ?? offerRow.min_people ?? 4)
+        : 4;
+    }
     const confirmation = buildReservationConfirmationEmail({
       firstName,
-      offer: String(payload.offer ?? ""),
+      offer,
       frenchLevel: String(payload.french_level ?? ""),
+      format: registrationType === 1 ? "Individuel" : "Groupe",
       offerDetails: String(payload.offer_details ?? ""),
-      registrationType: Number(payload.registration_type),
+      registrationType,
+      minimumPeople,
     });
     try {
       await sendTransactionalEmail({ to: session.user.email, ...confirmation });

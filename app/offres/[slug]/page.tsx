@@ -79,10 +79,16 @@ const legacyOffers = {
 
 export default async function OfferPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ type?: string | string[]; difficulty?: string | string[]; level?: string | string[] }>;
 }) {
   const { slug } = await params;
+  const search = await searchParams;
+  const typeValue = Array.isArray(search.type) ? search.type[0] : search.type;
+  const difficultyValue = Array.isArray(search.difficulty) ? search.difficulty[0] : search.difficulty;
+  const levelValue = Array.isArray(search.level) ? search.level[0] : search.level;
   const publishedOffers = await listCourseOffers();
   const commonContent = await listCourseCommonContent();
   const publishedOffer = publishedOffers?.find((item) => item.slug === slug);
@@ -135,6 +141,16 @@ export default async function OfferPage({
   if (!offer) {
     notFound();
   }
+  const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  const initialLevel = levelValue && levels.includes(levelValue) ? levelValue : undefined;
+  const initialDifficulty = difficultyValue === "beginner" || difficultyValue === "advanced"
+    ? difficultyValue
+    : initialLevel ? levels.indexOf(initialLevel) < 3 ? "beginner" : "advanced" : undefined;
+  const initialCourseType = offer.category === "group"
+    ? "group"
+    : offer.category === "individual_group" && (typeValue === "group" || typeValue === "individual")
+      ? typeValue
+      : "individual";
   const offerPrices = publishedOffer ?? {
     price_individual_beginner_inr: offer.category === "group" ? null : offer.priceInr,
     price_individual_beginner_eur: offer.category === "group" ? null : offer.priceEur,
@@ -220,6 +236,9 @@ export default async function OfferPage({
           finalQuestion={finalQuestions}
           offerLevel={offerLevel}
           offerLevelCustom={offerLevelCustom}
+          initialCourseType={initialCourseType}
+          initialDifficulty={initialDifficulty}
+          initialLevel={initialLevel}
           groupMinimums={groupMinimums}
           commonContent={{
             group: commonContent.group,

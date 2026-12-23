@@ -197,7 +197,7 @@ export default function OffersPage() {
           <div className="mt-12 space-y-3 border-t border-[#D6CFC2] pt-6 text-sm leading-6 text-[#555A6B] sm:mt-16">
             <p>
               {t.levelFaqText}{" "}
-              <Link href="/#faq-niveau-francais" className="font-semibold text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">
+              <Link href="/#faq" className="font-semibold text-[#16203F] underline underline-offset-4 hover:text-[#2C3E86]">
                 {t.levelFaqLink}
               </Link>
             </p>

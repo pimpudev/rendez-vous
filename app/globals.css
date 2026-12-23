@@ -53,11 +53,26 @@ a {
   text-decoration: none;
 }
 
+.approach-inline-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
 .homepage-underlined-link {
   text-decoration-line: underline;
   text-decoration-color: #b8892a;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+}
+
+#faq details[open] .faq-toggle-icon {
+  font-size: 0;
+}
+
+#faq details[open] .faq-toggle-icon::after {
+  content: "−";
+  font-size: 15px;
 }
 
 button {
@@ -99,6 +114,113 @@ button {
 
 .home-bubble {
   font-family: var(--font-patrick-hand), cursive;
+}
+
+.approach-session-lgs {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.approach-session-lg {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 136px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 16px 16px 18px;
+  cursor: pointer;
+  transition: flex-grow 450ms ease;
+}
+
+.approach-session-lg input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.approach-session-lg b {
+  display: block;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.approach-session-lg i {
+  display: block;
+  visibility: hidden;
+  width: 370px;
+  max-width: 100%;
+  height: 0;
+  margin-top: 8px;
+  font-size: 17px;
+  font-style: normal;
+  line-height: 1.5;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.approach-session-lg:has(:checked),
+.approach-session-lgs:not(:has(:checked)) .approach-session-lg:first-child {
+  flex-grow: 2.7;
+  cursor: default;
+}
+
+.approach-session-lg:has(:checked) i,
+.approach-session-lgs:not(:has(:checked)) .approach-session-lg:first-child i {
+  visibility: visible;
+  height: auto;
+  opacity: 1;
+  transition: opacity 350ms 250ms;
+}
+
+.approach-session-lg:has(:focus-visible) {
+  outline: 2px solid #D9B45A;
+  outline-offset: 3px;
+}
+
+.approach-session-lg::after {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
+  content: "+";
+}
+
+.approach-session-lg:has(:checked)::after,
+.approach-session-lgs:not(:has(:checked)) .approach-session-lg:first-child::after {
+  content: none;
+}
+
+@media (max-width: 860px) {
+  .approach-session-lgs {
+    flex-direction: column;
+  }
+
+  .approach-session-lg {
+    width: 100%;
+    min-height: 0;
+    flex: none;
+    padding: 16px 20px;
+  }
+
+  .approach-session-lg i {
+    display: none;
+    width: auto;
+  }
+
+  .approach-session-lg:has(:checked) i,
+  .approach-session-lgs:not(:has(:checked)) .approach-session-lg:first-child i {
+    display: block;
+  }
 }
 
 .approach-mini-game {
@@ -258,6 +380,149 @@ button {
   .approach-mini-game *,
   .approach-mini-game *::before,
   .approach-mini-game *::after {
+    transition: none !important;
+  }
+}
+
+.approach-tri-game {
+  display: block;
+  position: relative;
+  max-width: 640px;
+  cursor: pointer;
+}
+
+.approach-tri-game input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.approach-tri-mix {
+  position: relative;
+  display: block;
+  height: 112px;
+  max-width: 400px;
+  margin-bottom: 10px;
+}
+
+.approach-tri-word {
+  position: absolute;
+  transition: left 900ms cubic-bezier(.5, 0, .2, 1), top 900ms cubic-bezier(.5, 0, .2, 1), transform 900ms cubic-bezier(.5, 0, .2, 1);
+}
+
+.approach-tri-word-en { left: 0; top: 0; }
+.approach-tri-word-fr { left: 37%; top: 26px; }
+.approach-tri-word-lt { left: 74%; top: -2px; }
+
+.approach-tri-letters {
+  display: flex;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.approach-tri-letters b { font-weight: 300; transition: color 500ms 700ms; }
+.approach-tri-letters i { display: block; max-width: 2.4em; overflow: hidden; font-style: normal; transition: max-width 600ms 550ms, opacity 450ms 500ms; }
+.approach-tri-word small { position: absolute; top: 100%; left: 0; color: #555A6B; font-size: 15px; line-height: 1.5; white-space: nowrap; }
+
+.approach-tri-result {
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  text-align: center;
+  color: #16203F;
+  font-size: 18px;
+  opacity: 0;
+  transition: opacity 400ms;
+}
+
+.approach-tri-gold {
+  background: linear-gradient(100deg, #8A6516 0%, #B8913F 28%, #D9B768 48%, #A67E2E 68%, #8A6516 100%);
+  background-clip: text;
+  color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.approach-tri-question { display: block; font-size: 15px; line-height: 2; }
+.approach-tri-button { display: inline-flex; align-items: center; margin-left: 8px; border: 1px solid #1C2C6B; border-radius: 999px; padding: 6px 16px; background: #1C2C6B; color: #FFF; font-size: 15px; font-weight: 500; }
+
+.approach-tri-game:has(:checked) .approach-tri-word {
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%) scale(1.9);
+}
+
+.approach-tri-game:has(:checked) .approach-tri-letters i { max-width: 0; opacity: 0; }
+.approach-tri-game:has(:checked) .approach-tri-letters b { color: #A87A12; }
+.approach-tri-game:has(:checked) .approach-tri-word small { opacity: 0; }
+.approach-tri-game:has(:checked) .approach-tri-result { opacity: 1; transition-delay: 1200ms; }
+
+.approach-tamoul {
+  display: flex;
+  max-width: 640px;
+  align-items: center;
+  gap: 20px;
+}
+
+.approach-tamoul-circle { flex: 0 0 168px; width: 168px; }
+.approach-tamoul-copy { flex: 1 1 280px; }
+.approach-tamoul-copy p { margin: 0 0 16px; font-size: 18px; line-height: 1.5; }
+.approach-tamoul-options { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.approach-tamoul-options button {
+  display: inline-block;
+  border: 1px solid #1C2C6B;
+  border-radius: 14px;
+  padding: 8px 18px 10px;
+  background: transparent;
+  color: #1C2C6B;
+  cursor: pointer;
+  transition: background 250ms, color 250ms;
+}
+
+.approach-tamoul-options button[aria-pressed="true"] { background: #1C2C6B; color: #FFF; }
+.approach-tamoul-word { display: block; font-size: 24px; line-height: 1.4; }
+.approach-tamoul-point { transition: transform 800ms cubic-bezier(.4, 0, .2, 1); }
+.approach-tamoul-point-out { transform: translate(-128px, -24px); }
+
+.approach-rooster-wrap { max-width: 370px; }
+.approach-rooster-wrap > p { margin: 0 0 16px; text-align: center; font-size: 18px; line-height: 1.5; }
+.approach-rooster { position: relative; width: 100%; max-width: 370px; aspect-ratio: 520 / 430; margin: 0 auto; }
+.approach-rooster-dotted { position: absolute; inset: 0; width: 100%; height: 100%; }
+.approach-rooster-cri { position: absolute; transform: translate(-50%, -50%); text-align: center; background: #FAF8F4; padding: 4px 10px; white-space: nowrap; }
+.approach-rooster-cri > span { display: block; font-size: 24px; font-weight: 300; line-height: 1.35; }
+.approach-rooster-cri small { display: block; font-size: 12px; color: #555A6B; }
+.approach-rooster-button { position: absolute; left: 50%; top: 49%; width: 38%; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; }
+.approach-rooster-button svg { width: 100%; display: block; }
+.approach-rooster-button:focus-visible { outline: 2px solid #D9B45A; outline-offset: 6px; border-radius: 12px; }
+
+.approach-rooster.chante .approach-rooster-cri { animation: approach-rooster-cri 600ms ease var(--d) 1; }
+
+@keyframes approach-rooster-cri {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  35% { transform: translate(-50%, -50%) scale(1.28); color: #A87A12; }
+}
+
+@media (max-width: 860px) {
+  .approach-tri-word-en, .approach-tri-word-fr, .approach-tri-word-lt { left: 50%; }
+  .approach-tri-word-en { top: 0; transform: translateX(-50%); }
+  .approach-tri-word-fr { top: 32px; transform: translateX(-50%); }
+  .approach-tri-word-lt { top: 64px; transform: translateX(-50%); }
+  .approach-tamoul { align-items: flex-start; }
+  .approach-tamoul-circle { flex-basis: 140px; width: 140px; }
+  .approach-rooster-cri > span { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .approach-tri-game *,
+  .approach-tri-game *::before,
+  .approach-tri-game *::after,
+  .approach-tamoul *,
+  .approach-rooster * {
+    animation: none !important;
     transition: none !important;
   }
 }

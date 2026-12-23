@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
 import OfferMedia from "./offer-media";
+import HomeCourseFinder from "./home-course-finder";
+import { setSiteCurrency, useSiteCurrency } from "./site-currency";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
 import type { CourseOffer } from "../lib/course-offers";
 
@@ -56,12 +58,11 @@ const content = {
       },
     ],
     faqTitle: "FAQ",
-    levelFaqTitle: "Quel est mon niveau de français ?",
     faq: [
-      { question: "À qui s’adressent les cours ?", answer: "Les cours s’adressent aux adultes, étudiants et professionnels, quel que soit votre niveau." },
-      { question: "Les cours sont-ils individuels ?", answer: "Oui, les cours sont personnalisés pour respecter votre rythme et vos objectifs." },
-      { question: "Comment réserver un cours ?", answer: "Écrivez-moi pour échanger sur votre besoin et choisir le format qui vous convient." },
-      { question: "Quel est mon niveau de français ?", answer: "Choisissez le niveau qui correspond le mieux à vos acquis. Si vous hésitez, sélectionnez « Je ne connais pas mon niveau » dans le formulaire et nous vous aiderons à le déterminer." },
+      { question: "Je suis perdu : quel cours choisir ?", kind: "courseFinder", answer: "" },
+      { question: "Vous voulez comparer les prix de toutes les offres ?", kind: "prices", answer: "" },
+      { question: "Comment se forment les groupes ?", kind: "text", answer: "Un groupe réunit toujours des étudiants du même niveau : débutant complet, A1, A2, B1, B2, C1 ou C2. Jamais de groupe mélangé.\n\nQuand vous réservez, vous choisissez le niveau que vous voulez travailler. Si un groupe de ce niveau existe, vous le rejoignez. Sinon, vous indiquez vos disponibilités et nous le créons dès 3 ou 4 inscrits, selon le cours.\n\nVous ne payez rien à l’inscription : vous recevez la confirmation et la facture par mail." },
+      { question: "Puis-je choisir mon professeur ?", kind: "text", answer: "Vous pouvez indiquer votre préférence dans la partie commentaires du formulaire de réservation. Nous essaierons autant que possible de vous satisfaire." },
     ],
     ctaTitle: "Prêt(e) à faire passer votre français au niveau supérieur ?",
     ctaText: "Rendez votre objectif accessible avec un accompagnement humain et personnalisé.",
@@ -115,12 +116,11 @@ const content = {
       },
     ],
     faqTitle: "FAQ",
-    levelFaqTitle: "What is my French level?",
     faq: [
-      { question: "Who are the courses for?", answer: "The courses are for adults, students, and professionals at every level." },
-      { question: "Are the courses individual?", answer: "Yes, each course is personalized to your pace and goals." },
-      { question: "How do I book a lesson?", answer: "Send me a message to discuss your needs and choose the right format." },
-      { question: "What is my French level?", answer: "Choose the level that best matches your current French. If you are unsure, select “I don’t know my level” in the form and we will help you determine it." },
+      { question: "I'm lost: which course should I choose?", kind: "courseFinder", answer: "" },
+      { question: "Would you like to compare the prices of all offers?", kind: "prices", answer: "" },
+      { question: "How are groups formed?", kind: "text", answer: "Groups always bring together students at the same level: complete beginner, A1, A2, B1, B2, C1 or C2. Levels are never mixed.\n\nWhen you book, you choose the level you want to work on. If a group at that level already exists, you join it. Otherwise, share your availability and we will form the group once 3 or 4 students have signed up, depending on the course.\n\nYou pay nothing when you sign up: you receive confirmation and the invoice by email." },
+      { question: "Can I choose my teacher?", kind: "text", answer: "You can mention your preference in the comments section of the reservation form. We will do our best to accommodate it." },
     ],
     ctaTitle: "Ready to move your French to the next level?",
     ctaText: "Turn your goal into a clear plan with human, personalized support.",
@@ -173,12 +173,11 @@ const content = {
       },
     ],
     faqTitle: "FAQ",
-    levelFaqTitle: "¿Cuál es mi nivel de francés?",
     faq: [
-      { question: "¿A quién van dirigidos los cursos?", answer: "Los cursos están dirigidos a adultos, estudiantes y profesionales de cualquier nivel." },
-      { question: "¿Son clases individuales?", answer: "Sí, cada clase se personaliza según tu ritmo y tus objetivos." },
-      { question: "¿Cómo reservar una clase?", answer: "Escríbeme para hablar de tus necesidades y elegir el formato adecuado." },
-      { question: "¿Cuál es mi nivel de francés?", answer: "Elige el nivel que mejor corresponda a tus conocimientos. Si tienes dudas, selecciona « No conozco mi nivel » en el formulario y te ayudaremos a determinarlo." },
+      { question: "Estoy perdido/a: ¿qué curso debería elegir?", kind: "text", answer: "" },
+      { question: "¿Quieres comparar los precios de todas las ofertas?", kind: "prices", answer: "" },
+      { question: "¿Cómo se forman los grupos?", kind: "text", answer: "Los grupos siempre reúnen a estudiantes del mismo nivel: principiante absoluto, A1, A2, B1, B2, C1 o C2. Nunca se mezclan niveles.\n\nAl reservar, eliges el nivel que quieres trabajar. Si ya existe un grupo de ese nivel, te unes a él. Si no, indicas tu disponibilidad y lo formaremos cuando se inscriban 3 o 4 personas, según el curso.\n\nNo pagas nada al inscribirte: recibirás la confirmación y la factura por correo electrónico." },
+      { question: "¿Puedo elegir a mi profesor/a?", kind: "text", answer: "Puedes indicar tu preferencia en los comentarios del formulario de reserva. Haremos todo lo posible para tenerla en cuenta." },
     ],
     ctaTitle: "¿Listo para llevar tu francés al siguiente nivel?",
     ctaText: "Haz que tu objetivo sea alcanzable con un acompañamiento humano y personalizado.",
@@ -201,8 +200,7 @@ const homepageDetails = {
     approachDescription: "Bien sûr, Rendez-Vous est une école de français. Mais c'est aussi un lieu de rencontre de différentes langues, cultures, horizons.",
     teamTitle: "L’équipe",
     teamSummary: "En commun : l’Amour de la langue française, la vocation d’enseigner, minimum dix ans d’expérience.",
-    faqEyebrow: "QUESTIONS",
-    faqTitle: "Avant votre premier rendez-vous.",
+    faqTitle: "Avant votre premier rendez-vous",
     contactTitle: "Parlons ensemble.",
   },
   en: {
@@ -219,7 +217,6 @@ const homepageDetails = {
     approachDescription: "Of course, Rendez-Vous is a French school. But it is also a meeting place for different languages, cultures and horizons.",
     teamTitle: "The team",
     teamSummary: "What we share: a love of the French language, a vocation for teaching, and at least ten years of experience.",
-    faqEyebrow: "QUESTIONS",
     faqTitle: "Before your first session.",
     contactTitle: "Let’s talk.",
   },
@@ -279,6 +276,53 @@ const offerCopy = {
   },
 } as const;
 
+type FaqPriceRow = {
+  nameFr: string;
+  nameEn: string;
+  levelFr: string;
+  levelEn: string;
+  group: number | null;
+  individual: number;
+};
+
+const faqPriceRows: FaqPriceRow[] = [
+  {
+    nameFr: "BlaBlaBla", nameEn: "BlaBlaBla", levelFr: "B1 à C2", levelEn: "B1 to C2",
+    group: 500,
+    individual: 2000,
+  },
+  {
+    nameFr: "Chapitre", nameEn: "Chapter", levelFr: "Débutant / Intermédiaire · A1 · A2 · B1", levelEn: "Beginner / Intermediate · A1 · A2 · B1",
+    group: 550,
+    individual: 2100,
+  },
+  {
+    nameFr: "Chapitre", nameEn: "Chapter", levelFr: "Avancé · B2 · C1 · C2", levelEn: "Advanced · B2 · C1 · C2",
+    group: 800,
+    individual: 2300,
+  },
+  {
+    nameFr: "Académique", nameEn: "Academic", levelFr: "Débutant / Intermédiaire · A1 · A2 · B1", levelEn: "Beginner / Intermediate · A1 · A2 · B1",
+    group: 600,
+    individual: 2100,
+  },
+  {
+    nameFr: "Académique", nameEn: "Academic", levelFr: "Avancé · B2 · C1 · C2", levelEn: "Advanced · B2 · C1 · C2",
+    group: 1000,
+    individual: 2500,
+  },
+  {
+    nameFr: "Sur Mesure", nameEn: "Tailor-made", levelFr: "Selon votre objectif", levelEn: "Based on your goals",
+    group: null,
+    individual: 3000,
+  },
+];
+
+const faqPriceCopy: Record<SiteLanguage, { course: string; group: string; individual: string; note: string; currency: string; inr: string; eur: string }> = {
+  fr: { course: "Cours", group: "En groupe", individual: "En individuel", note: "Prix par étudiant et par séance. En groupe : 1 h 15, 8 personnes maximum, 4 séances minimum. En individuel : 1 h, dès une séance.", currency: "Devise", inr: "₹ INR", eur: "€ EUR" },
+  en: { course: "Course", group: "Group", individual: "Individual", note: "Price per student per session. Groups: 1 hr 15 min, up to 8 people, 4 sessions minimum. Individual: 1 hour, from one session.", currency: "Currency", inr: "₹ INR", eur: "€ EUR" },
+};
+
 type HomeOffer = {
   slug: string;
   category: CourseOffer["category"];
@@ -292,6 +336,7 @@ type HomeOffer = {
 
 export default function Home() {
   const lang: SiteLanguage = useSiteLanguage();
+  const currency = useSiteCurrency();
   const home = homepageDetails[lang];
   const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
@@ -325,6 +370,18 @@ export default function Home() {
       updated_at: offer.updated_at,
     }));
   const orderedOffers = homeOffers;
+  const faqPriceLocale = lang === "fr" ? "fr-FR" : "en-IN";
+  const faqPriceFormatter = new Intl.NumberFormat(faqPriceLocale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: currency === "INR" ? 0 : 2,
+  });
+  const faqDisplayRows = faqPriceRows.map((row) => ({
+    name: lang === "fr" ? row.nameFr : row.nameEn,
+    level: lang === "fr" ? row.levelFr : row.levelEn,
+    group: row.group === null ? null : currency === "INR" ? row.group : row.group / 100,
+    individual: currency === "INR" ? row.individual : row.individual / 100,
+  }));
   const teamCards = [
     { id: "vaishakee", name: "Vaishakhee Jariwala", image: "/teachers/vaishakee-portrait.jpg" },
     { id: "soma", name: "Soma Sundaram", image: "/teachers/soma-portrait.jpg" },
@@ -479,14 +536,50 @@ export default function Home() {
         <section id="faq" className="px-4 py-16 sm:px-8 lg:py-20">
           <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.7fr_1.3fr]">
             <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-[#6A6F80]">{home.faqEyebrow}</p>
               <h2 className="mt-2 text-3xl font-light leading-tight text-[#16203F] sm:text-4xl">{home.faqTitle}</h2>
             </div>
             <div className="border-t border-[#6A6F80]">
               {t.faq.map((item) => (
-                <details id={item.question === t.levelFaqTitle ? "faq-niveau-francais" : undefined} key={item.question} className="border-b border-[#E4E0D8] py-4">
-                  <summary className="cursor-pointer list-none text-sm font-medium text-[#16203F] marker:hidden">{item.question}<span aria-hidden="true" className="float-right">+</span></summary>
-                  <p className="mt-3 max-w-3xl text-sm leading-6 text-[#6A6F80]">{item.answer}</p>
+                <details key={item.question} className="border-b border-[#E4E0D8] py-4">
+                  <summary className="cursor-pointer list-none text-sm font-medium text-[#16203F] marker:hidden">{item.question}<span aria-hidden="true" className="faq-toggle-icon float-right">+</span></summary>
+                  {item.kind === "courseFinder" && <HomeCourseFinder offers={publishedOffers} />}
+                  {item.kind === "prices" && (
+                    <div className="mt-3 overflow-x-auto text-[#16203F]">
+                      <div className="mb-3 flex justify-end">
+                        <div className="inline-flex border border-[#D6CFC2] bg-white p-1" role="group" aria-label={faqPriceCopy[lang].currency}>
+                          <button type="button" aria-pressed={currency === "INR"} aria-label={faqPriceCopy[lang].inr} onClick={() => setSiteCurrency("INR")} className={`min-h-6 px-2 text-[10px] font-semibold transition ${currency === "INR" ? "bg-[#F1EEE7] text-[#1C2C6B]" : "text-[#747C90] hover:bg-[#F7F5F0]"}`}>{faqPriceCopy[lang].inr}</button>
+                          <button type="button" aria-pressed={currency === "EUR"} aria-label={faqPriceCopy[lang].eur} onClick={() => setSiteCurrency("EUR")} className={`min-h-6 px-2 text-[10px] font-semibold transition ${currency === "EUR" ? "bg-[#F1EEE7] text-[#1C2C6B]" : "text-[#747C90] hover:bg-[#F7F5F0]"}`}>{faqPriceCopy[lang].eur}</button>
+                        </div>
+                      </div>
+                      <table className="w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm" aria-label={faqPriceCopy[lang].course}>
+                        <thead>
+                          <tr className="border-b border-[#D6CFC2]">
+                            <th scope="col" className="w-[56%] py-2 pr-2 font-semibold">{faqPriceCopy[lang].course}</th>
+                            <th scope="col" className="w-[22%] px-1 py-2 text-right font-semibold">{faqPriceCopy[lang].group}</th>
+                            <th scope="col" className="w-[22%] py-2 pl-1 text-right font-semibold">{faqPriceCopy[lang].individual}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {faqDisplayRows.map((row) => (
+                            <tr key={`${row.name}-${row.level}`} className="border-b border-[#D6CFC2] last:border-b-0">
+                              <td className="py-2.5 pr-2 align-top">
+                                <span className="block font-medium">{row.name}</span>
+                                <span className="block text-[#555A6B]">{row.level}</span>
+                              </td>
+                              <td className="whitespace-nowrap px-1 py-2.5 text-right align-top">{row.group === null ? "–" : faqPriceFormatter.format(row.group)}</td>
+                              <td className="whitespace-nowrap py-2.5 pl-1 text-right align-top">{faqPriceFormatter.format(row.individual)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="mt-3 text-xs leading-5 text-[#6A6F80]">{faqPriceCopy[lang].note}</p>
+                    </div>
+                  )}
+                  {item.answer && (
+                    <div className="mt-3 max-w-3xl space-y-3 text-sm leading-6 text-[#6A6F80]">
+                      {item.answer.split("\n\n").map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    </div>
+                  )}
                 </details>
               ))}
             </div>

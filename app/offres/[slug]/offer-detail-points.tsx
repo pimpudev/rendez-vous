@@ -98,7 +98,7 @@ export function OfferDescription({ descriptions, subtitle, descriptionTitles, mi
   );
 }
 
-export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion, offerLevel, offerLevelCustom, groupMinimums, commonContent }: {
+export function OfferBottomDetails({ name, points, category, prices, isAuthenticated, finalQuestion, offerLevel, offerLevelCustom, initialCourseType, initialDifficulty, initialLevel, groupMinimums, commonContent }: {
   name: string;
   points: Record<SiteLanguage, string[]>;
   category: CourseOffer["category"];
@@ -107,19 +107,23 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
   finalQuestion: Record<SiteLanguage, string>;
   offerLevel: CourseOffer["offer_level"];
   offerLevelCustom: string;
+  initialCourseType?: "individual" | "group";
+  initialDifficulty?: "beginner" | "advanced";
+  initialLevel?: string;
   groupMinimums: { beginner: number; advanced: number; other: number };
   commonContent: { group: { fr: string[]; en: string[]; es: string[] }; individual: { fr: string[]; en: string[]; es: string[] } };
 }) {
   const language = useSiteLanguage();
   const currency = useSiteCurrency();
-  const initialCourseType: "individual" | "group" = category === "group" ? "group" : "individual";
-  const [courseType, setCourseType] = useState<"individual" | "group" | null>(initialCourseType);
-  const initialDifficulty: "beginner" | "advanced" = offerLevel === "advanced"
+  const defaultCourseType: "individual" | "group" = category === "group" ? "group" : "individual";
+  const [courseType, setCourseType] = useState<"individual" | "group" | null>(initialCourseType ?? defaultCourseType);
+  const defaultDifficulty: "beginner" | "advanced" = offerLevel === "advanced"
     ? "advanced"
     : offerLevel === "other"
       ? (offerLevelCustom.split("-")[0] && ["B2", "C1", "C2"].includes(offerLevelCustom.split("-")[0]) ? "advanced" : "beginner")
       : "beginner";
-  const [difficulty, setDifficulty] = useState<"beginner" | "advanced" | null>(initialDifficulty);
+  const [difficulty, setDifficulty] = useState<"beginner" | "advanced" | null>(initialDifficulty ?? defaultDifficulty);
+  const [selectedLevel, setSelectedLevel] = useState(initialLevel ?? "");
   const [choiceError, setChoiceError] = useState("");
   const includedTitle = language === "fr" ? `Inclus dans ${name}` : `Included in ${name}`;
   const priceKeys = {
@@ -200,7 +204,7 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
             <legend className="text-sm font-semibold text-slate-800">Niveau du cours</legend>
             <div className="mt-2 grid gap-3 sm:grid-cols-2" role="group" aria-label="Niveau du cours">
               {difficultyOptions.map((option) => (
-                <button key={option.difficulty} type="button" aria-pressed={difficulty === option.difficulty} onClick={() => { setDifficulty(option.difficulty); setChoiceError(""); }} className={`grid min-h-[88px] grid-cols-[52px_1fr] items-center gap-3 border px-4 text-left ${difficulty === option.difficulty ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] bg-white text-[#16203F] hover:bg-[#F5F7FB]"}`}>
+                <button key={option.difficulty} type="button" aria-pressed={difficulty === option.difficulty} onClick={() => { setDifficulty(option.difficulty); setSelectedLevel(""); setChoiceError(""); }} className={`grid min-h-[88px] grid-cols-[52px_1fr] items-center gap-3 border px-4 text-left ${difficulty === option.difficulty ? "border-[#1C2C6B] bg-[#1C2C6B] text-white" : "border-[#1C2C6B] bg-white text-[#16203F] hover:bg-[#F5F7FB]"}`}>
                   <span className="flex h-8 items-end gap-1" aria-hidden="true">
                     {[
                       ["A1", 14], ["A2", 18], ["B1", 22], ["B2", 26], ["C1", 30], ["C2", 34],
@@ -224,6 +228,7 @@ export function OfferBottomDetails({ name, points, category, prices, isAuthentic
                 </button>
               ))}
             </div>
+            {selectedLevel && <p className="mt-2 text-xs text-[#747C90]">{language === "fr" ? "Niveau choisi :" : "Selected level:"} {selectedLevel}</p>}
           </fieldset>
           {category === "individual_group" ? (
             <fieldset>
