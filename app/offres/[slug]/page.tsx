@@ -190,7 +190,7 @@ export default async function OfferPage({
 
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8">
         <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
-          <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#DCDFE8]">
+          <div className="relative h-[240px] w-full overflow-hidden bg-[#DCDFE8] sm:h-[300px] md:h-[375px]">
             {publishedOffer?.photo_mime_type ? (
               <Image
                 src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?kind=photo&version=${encodeURIComponent(publishedOffer.updated_at)}`}
