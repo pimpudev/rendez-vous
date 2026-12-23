@@ -6,7 +6,7 @@ import { Image as ImagePlaceholder } from "lucide-react";
 import SiteHeader from "../../site-header";
 import { listCourseOffers } from "../../../lib/course-offers-server";
 import { auth } from "../../../lib/auth";
-import { OfferBottomDetails, OfferDescription, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
+import { OfferBottomDetails, OfferDescription, OfferHeroGrid, OfferSkills, OfferSubtitle, OfferThoughts } from "./offer-detail-points";
 import { listCourseCommonContent } from "../../../lib/course-common-content-server";
 import OfferMedia from "../../offer-media";
 
@@ -189,8 +189,9 @@ export default async function OfferPage({
       />
 
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-8">
-        <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
-          <div className="relative h-[240px] w-full overflow-hidden bg-[#DCDFE8] sm:h-[300px] md:mt-[68px] md:h-[375px]">
+        <OfferHeroGrid
+          photo={
+            <div className="absolute inset-0">
             {publishedOffer?.photo_mime_type ? (
               <Image
                 src={`/api/public/offers/${encodeURIComponent(publishedOffer.slug)}/image?kind=photo&version=${encodeURIComponent(publishedOffer.updated_at)}`}
@@ -206,9 +207,10 @@ export default async function OfferPage({
                 <span className="text-sm font-semibold">Image du cours</span>
               </div>
             )}
-          </div>
-
-          <div className="min-w-0 md:pt-2">
+            </div>
+          }
+          content={
+            <>
             <nav aria-label="Fil d’Ariane" className="text-sm text-[#747C90]">
               <Link href="/offres" className="hover:text-[#1C2C6B]">Les cours</Link>
               {" / "}{courseTypeLabel}{" / "}{offer.name}
@@ -219,8 +221,9 @@ export default async function OfferPage({
             <h1 className="mt-3 text-5xl font-light text-[#16203F] sm:text-6xl lg:text-7xl">{offer.name}</h1>
             <OfferSubtitle subtitle={subtitle} />
             <OfferThoughts thoughts={thoughts} />
-          </div>
-        </section>
+            </>
+          }
+        />
 
         <section className="grid items-start gap-8 pb-10 md:grid-cols-2 md:gap-12">
             <OfferDescription descriptions={descriptions} subtitle={subtitle} descriptionTitles={descriptionTitles} />

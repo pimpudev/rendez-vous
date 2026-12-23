@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSiteCurrency, setSiteCurrency } from "../../site-currency";
 import { useSiteLanguage, type SiteLanguage } from "../../site-language";
 import { BookOpen, Check, Headphones, MessageCircle, Minus, Pencil } from "lucide-react";
@@ -54,13 +54,57 @@ export function OfferThoughts({ thoughts }: { thoughts: Record<SiteLanguage, str
   if (localizedThoughts.length === 0) return null;
 
   return (
-    <div className="mt-8 space-y-4 bg-[#ECE9E1] p-6 sm:p-8">
+    <div data-offer-thoughts className="mt-8 space-y-4 bg-[#ECE9E1] p-6 sm:p-8">
       {localizedThoughts.map((thought, index) => (
         <div key={index} className={`w-fit max-w-[90%] rounded-[1.5rem] bg-white px-5 py-4 font-[family-name:var(--font-patrick-hand)] text-lg leading-6 text-[#16203F] ${index % 2 ? "ml-auto" : "mr-auto"}`}>
           <MarkdownContent content={thought} />
         </div>
       ))}
     </div>
+  );
+}
+
+export function OfferHeroGrid({ photo, content }: { photo: ReactNode; content: ReactNode }) {
+  const photoRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const updateHeight = () => {
+      const photoElement = photoRef.current;
+      const contentElement = contentRef.current;
+      if (!photoElement || !contentElement) return;
+
+      if (window.matchMedia("(min-width: 768px)").matches) {
+        const photoTop = photoElement.getBoundingClientRect().top;
+        const thoughtsElement = contentElement.querySelector<HTMLElement>("[data-offer-thoughts]");
+        const thoughtsBottom = thoughtsElement?.getBoundingClientRect().bottom;
+        const contentBottom = thoughtsBottom ?? contentElement.getBoundingClientRect().bottom;
+        photoElement.style.height = `${Math.max(240, contentBottom - photoTop)}px`;
+      } else {
+        photoElement.style.height = "";
+      }
+    };
+
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    if (contentRef.current) observer.observe(contentRef.current);
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, [photo, content]);
+
+  return (
+    <section className="grid items-start gap-8 py-8 md:grid-cols-2 md:gap-12">
+      <div ref={photoRef} className="relative h-[240px] w-full overflow-hidden bg-[#DCDFE8] sm:h-[300px] md:mt-[68px]">
+        {photo}
+      </div>
+      <div ref={contentRef} className="min-w-0 md:pt-2">
+        {content}
+      </div>
+    </section>
   );
 }
 
