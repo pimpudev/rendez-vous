@@ -12,7 +12,7 @@ import type { CourseOffer } from "../lib/course-offers";
 
 const content = {
   fr: {
-    subtitle: "Cours en ligne ou en personne, en groupe ou en individuel.",
+    subtitle: "Cours de français, individuel ou petit groupe",
     primaryCta: "Voir les cours",
     heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
@@ -69,8 +69,7 @@ const content = {
     ctaButton: "Prendre rendez-vous",
   },
   en: {
-    subtitle:
-      "Online or in-person French courses, in groups or one-to-one.",
+    subtitle: "French courses, one-to-one or in small groups",
     primaryCta: "Browse courses",
     heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
@@ -127,8 +126,7 @@ const content = {
     ctaButton: "Schedule a session",
   },
   es: {
-    subtitle:
-      "Cursos de francés en línea individuales o grupales para adultos, estudiantes y profesionales.\nPara descubrir o perfeccionar el francés, elige Rendez-Vous, la plataforma en línea que se adapta a tus necesidades.",
+    subtitle: "Cursos de francés, individuales o en grupos pequeños",
     primaryCta: "Ver ofertas",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Profesor nativo de francés",
@@ -438,7 +436,7 @@ export default function Home() {
           <div className="relative mx-auto flex min-h-[22rem] max-w-[1440px] items-center px-4 pb-10 pt-24 sm:px-8 sm:pt-28">
               <div className="max-w-3xl pr-0 sm:pr-36">
                 <h1 className="mt-4 max-w-xl whitespace-pre-line text-4xl font-light leading-[0.98] text-white sm:text-6xl">{t.heroTitle}</h1>
-                <p className="mt-5 max-w-lg text-base leading-7 text-white/85">{t.subtitle}</p>
+                <p className="mt-5 max-w-lg text-lg leading-7 text-white/85">{t.subtitle}</p>
                 <Link href="#programs" className="mt-7 inline-flex min-h-11 items-center justify-center bg-[#D9A93A] px-6 py-3 text-sm font-semibold text-[#16204A] transition-colors hover:bg-[#B8892A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]">
                   {t.primaryCta}
                 </Link>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import BrandWordmark from "./brand-wordmark";
-import { AccountLink, LanguageSelector, SignupLink, SiteTagline } from "./site-language";
+import { AccountLink, LanguageSelector, SignupLink } from "./site-language";
 
 type HomepageHeaderText = { courses: string; approach: string; team: string };
 type HomepageHeaderLinks = { courses: string; approach: string; team: string };
@@ -21,7 +21,6 @@ export default function SiteHeader({ homepage = false, homepageText, homepageLin
             <Link href="/" aria-label="Rendez-Vous, accueil">
               <BrandWordmark className="block text-3xl text-[#1C2C6B]" />
             </Link>
-            <SiteTagline />
           </div>
           <div className="order-3 col-span-2 flex items-center justify-center gap-3 lg:order-3 lg:col-span-1 lg:justify-self-end">
             <AccountLink tone="light" />
@@ -40,7 +39,6 @@ export default function SiteHeader({ homepage = false, homepageText, homepageLin
           <Link href="/" aria-label="Rendez-Vous, accueil">
             <BrandWordmark className="block text-2xl text-[#1C2C6B] sm:text-3xl" />
           </Link>
-          <SiteTagline />
         </div>
         <div className="col-start-1 row-start-2 flex items-center justify-end gap-2 justify-self-center sm:col-start-3 sm:row-start-1 sm:justify-self-end">
           <AccountLink tone="light" />

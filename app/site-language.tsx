@@ -62,16 +62,6 @@ function setSiteLanguage(language: SiteLanguage) {
   listeners.forEach((listener) => listener());
 }
 
-export function SiteTagline() {
-  const language = useSiteLanguage();
-
-  return (
-    <span className="mt-1 block text-sm leading-tight text-[#555A6B]">
-      {language === "fr" ? "Cours de français en ligne" : "Online French courses"}
-    </span>
-  );
-}
-
 export function AccountLink({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const language = useSiteLanguage();
   const { data: session } = authClient.useSession();
