@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AdminHeader from "./admin-header";
+import HomeHeroImageEditor from "./home-hero-image-editor";
 
 const adminSections = [
   { name: "Étudiants", href: "/admin/etudiants", detail: "Inscriptions, cours et statuts" },
@@ -23,6 +24,7 @@ export default function AdminPage() {
               </Link>
             ))}
           </nav>
+          <HomeHeroImageEditor />
         </section>
       </div>
     </main>

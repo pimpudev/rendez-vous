@@ -134,6 +134,8 @@ docker compose --env-file .env.production -f docker-compose.production.yml up -d
 docker compose --env-file .env.production -f docker-compose.production.yml exec app npm run db:migrate
 ```
 
+La migration est nécessaire pour stocker l’image ou la vidéo du bandeau d’accueil dans PostgreSQL. Les vidéos MP4 (H.264) et WebM (VP8/VP9) sont limitées à 50 Mo ; elles sont incluses dans les sauvegardes de la base. Sans média enregistré, le fond bleu reste affiché.
+
 ## 7. Vérifications
 
 ```bash

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import SiteHeader from "./site-header";
@@ -9,12 +9,11 @@ import HomeCourseFinder from "./home-course-finder";
 import { setSiteCurrency, useSiteCurrency } from "./site-currency";
 import { useSiteLanguage, type SiteLanguage } from "./site-language";
 import type { CourseOffer } from "../lib/course-offers";
+import type { HomeHeroMetadata } from "../lib/home-hero-media";
 
 const content = {
   fr: {
-    subtitle: "Cours de français, individuel ou petit groupe",
     primaryCta: "Voir les cours",
-    heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Professeur natif",
     teacherBio: [
@@ -69,9 +68,7 @@ const content = {
     ctaButton: "Prendre rendez-vous",
   },
   en: {
-    subtitle: "French courses, one-to-one or in small groups",
     primaryCta: "Browse courses",
-    heroTitle: "Rendez-vous",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Native French teacher",
     teacherBio: [
@@ -126,7 +123,6 @@ const content = {
     ctaButton: "Schedule a session",
   },
   es: {
-    subtitle: "Cursos de francés, individuales o en grupos pequeños",
     primaryCta: "Ver ofertas",
     teacherName: "Benjamin Bruneau",
     teacherRole: "Profesor nativo de francés",
@@ -337,6 +333,10 @@ export default function Home() {
   const [introVisible, setIntroVisible] = useState(true);
   const [introLeaving, setIntroLeaving] = useState(false);
   const [publishedOffers, setPublishedOffers] = useState<CourseOffer[] | null>(null);
+  const [heroMedia, setHeroMedia] = useState<HomeHeroMetadata | null>(null);
+  const [heroVideoPlaying, setHeroVideoPlaying] = useState(false);
+  const [heroVideoError, setHeroVideoError] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
   const t = content[lang];
   const homeOffers: HomeOffer[] = publishedOffers === null
     ? t.offerBlocks.flatMap((block) => block.items.map((offer) => {
@@ -385,6 +385,35 @@ export default function Home() {
   ];
 
   useEffect(() => {
+    const controller = new AbortController();
+    async function loadHeroMedia() {
+      try {
+        const response = await fetch("/api/public/home-hero-image?metadata=1", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result: HomeHeroMetadata = await response.json();
+        if (!controller.signal.aborted) setHeroMedia(result);
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("Impossible de charger le média d’accueil :", error);
+      }
+    }
+    void loadHeroMedia();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let active = true;
+    void video.play().catch((error: unknown) => {
+      if (active) {
+        console.error("Impossible de lire la vidéo d’accueil :", error);
+        setHeroVideoError(true);
+      }
+    });
+    return () => { active = false; video.pause(); };
+  }, [heroMedia]);
+
+  useEffect(() => {
     let isActive = true;
     void fetch("/api/public/offers")
       .then((response) => response.ok ? response.json() as Promise<{ offers: CourseOffer[] | null }> : null)
@@ -431,17 +460,51 @@ export default function Home() {
       </div>
 
       <main inert={introVisible} aria-hidden={introVisible}>
-        <section className="relative isolate min-h-[22rem] overflow-hidden bg-[#1C2C6B] text-white">
-          <div aria-hidden="true" className="home-hero-photo absolute inset-0" />
-          <div className="relative mx-auto flex min-h-[22rem] max-w-[1440px] items-center px-4 pb-10 pt-24 sm:px-8 sm:pt-28">
-              <div className="max-w-3xl pr-0 sm:pr-36">
-                <h1 className="mt-4 max-w-xl whitespace-pre-line text-4xl font-light leading-[0.98] text-white sm:text-6xl">{t.heroTitle}</h1>
-                <p className="mt-5 max-w-lg text-lg leading-7 text-white/85">{t.subtitle}</p>
-                <Link href="#programs" className="mt-7 inline-flex min-h-11 items-center justify-center bg-[#D9A93A] px-6 py-3 text-sm font-semibold text-[#16204A] transition-colors hover:bg-[#B8892A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]">
-                  {t.primaryCta}
-                </Link>
-              </div>
-          </div>
+        <h1 className="sr-only">{home.heroTitle}</h1>
+        <section className="relative min-h-[22rem] overflow-hidden bg-[#1C2C6B]">
+          {heroMedia?.version && heroMedia.mediaType?.startsWith("video/") ? (
+            <>
+              <video
+                ref={heroVideoRef}
+                src={`/api/public/home-hero-image?version=${encodeURIComponent(heroMedia.version)}`}
+                aria-hidden="true"
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 h-full w-full object-fill"
+                onPlay={() => { setHeroVideoPlaying(true); setHeroVideoError(false); }}
+                onPause={() => setHeroVideoPlaying(false)}
+                onError={() => setHeroVideoError(true)}
+              />
+              <button
+                type="button"
+                className="absolute bottom-4 right-4 min-h-11 bg-[#16203F] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B45A]"
+                aria-label={heroVideoPlaying ? (lang === "fr" ? "Mettre la vidéo en pause" : "Pause video") : (lang === "fr" ? "Lire la vidéo" : "Play video")}
+                onClick={() => {
+                  const video = heroVideoRef.current;
+                  if (!video) return;
+                  if (!video.paused) video.pause();
+                  else void video.play().catch((error: unknown) => {
+                    console.error("Impossible de lire la vidéo d’accueil :", error);
+                    setHeroVideoError(true);
+                  });
+                }}
+              >
+                {heroVideoPlaying ? "Pause" : lang === "fr" ? "Lire" : "Play"}
+              </button>
+              {heroVideoError && <p role="alert" className="absolute bottom-4 left-4 bg-[#16203F] px-3 py-2 text-sm text-white">{lang === "fr" ? "Impossible de lire la vidéo." : "Unable to play the video."}</p>}
+            </>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="home-hero-photo absolute inset-0"
+              style={heroMedia?.version ? {
+                backgroundImage: `url("/api/public/home-hero-image?version=${encodeURIComponent(heroMedia.version)}")`,
+                backgroundPosition: "center",
+                backgroundSize: "100% 100%",
+              } : undefined}
+            />
+          )}
         </section>
 
         <section id="programs" className="mx-auto max-w-[1440px] px-6 py-20 lg:px-8">

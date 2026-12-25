@@ -71,6 +71,14 @@ CREATE TABLE IF NOT EXISTS public_request_limits (
   PRIMARY KEY (scope, key_hash)
 );
 
+CREATE TABLE IF NOT EXISTS home_hero_image (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  image_data bytea NOT NULL,
+  media_type text NOT NULL DEFAULT 'image/webp' CHECK (media_type IN ('image/webp', 'video/mp4', 'video/webm')),
+  revision bigint NOT NULL DEFAULT 1
+);
+ALTER TABLE home_hero_image ADD COLUMN IF NOT EXISTS media_type text NOT NULL DEFAULT 'image/webp' CHECK (media_type IN ('image/webp', 'video/mp4', 'video/webm'));
+
 CREATE TABLE IF NOT EXISTS course_offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,

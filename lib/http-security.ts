@@ -27,18 +27,13 @@ export function assertTrustedOrigin(request: Request) {
   }
 }
 
-export async function readJsonBody(request: Request, maxBytes = 16_384): Promise<Record<string, unknown>> {
-  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  if (contentType !== "application/json") {
-    throw new ApiRequestError("Content-Type must be application/json.", 415);
-  }
-
+export async function readLimitedBody(request: Request, maxBytes: number, missingBodyMessage = "A request body is required."): Promise<Uint8Array> {
   const contentLength = request.headers.get("content-length");
   if (contentLength && Number(contentLength) > maxBytes) {
     throw new ApiRequestError("Request body is too large.", 413);
   }
 
-  if (!request.body) throw new ApiRequestError("A JSON request body is required.", 400);
+  if (!request.body) throw new ApiRequestError(missingBodyMessage, 400);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
@@ -64,6 +59,16 @@ export async function readJsonBody(request: Request, maxBytes = 16_384): Promise
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+
+  return bytes;
+}
+
+export async function readJsonBody(request: Request, maxBytes = 16_384): Promise<Record<string, unknown>> {
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    throw new ApiRequestError("Content-Type must be application/json.", 415);
+  }
+  const bytes = await readLimitedBody(request, maxBytes, "A JSON request body is required.");
 
   try {
     const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));

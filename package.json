@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "tsx scripts/migrate.ts",
+    "db:migrate": "node scripts/migrate.mjs",
     "db:create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
@@ -17,6 +17,7 @@
     "date-fns": "^4.4.0",
     "gifuct-js": "^2.1.2",
     "lucide-react": "^1.55.0",
+    "mediabunny": "^1.66.8",
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "react": "19.2.8",
