@@ -517,7 +517,7 @@ export default function Home() {
               <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5">
                 {teamCards.map((person) => (
                   <Link key={person.id} href={`/equipe#${person.id}`} className="group min-w-0 text-center">
-                    <span className="relative mx-auto block aspect-square w-full max-w-36 overflow-hidden rounded-full bg-[#DCDFE8]">
+                    <span className="relative mx-auto block aspect-square w-full max-w-36 overflow-hidden rounded-full bg-[#DCDFE8] ring-2 ring-[#B8892A]">
                       <Image src={person.image} alt={person.name} fill sizes="(max-width: 640px) 28vw, 144px" className="object-cover transition-transform duration-300 group-hover:scale-105" />
                     </span>
                     <span className="mt-3 block text-xs font-semibold text-[#16203F] sm:text-sm">{person.name}</span>
