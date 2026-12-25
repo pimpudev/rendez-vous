@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/informations#confidentialite" className="underline underline-offset-4 hover:text-red-600">Politique de confidentialité</Link><span aria-hidden="true"> • </span>
               <Link href="/informations#cgu" className="underline underline-offset-4 hover:text-red-600">CGU</Link><span aria-hidden="true"> • </span>
               <Link href="/informations#cookies" className="underline underline-offset-4 hover:text-red-600">Gestion des cookies</Link><span aria-hidden="true"> • </span>
-              <Link href="/#contact" className="underline underline-offset-4 hover:text-red-600">Contact</Link>
+              <a href="mailto:info@rendez-vous-francais.com" className="underline underline-offset-4 hover:text-red-600">Contact</a>
             </nav>
           </div>
         </footer>

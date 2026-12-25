@@ -102,7 +102,6 @@ export default function InformationPage() {
         <SiteHeader
           homepage
           homepageText={{
-            topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
             courses: "Les cours",
             approach: "L’approche",
             team: "L’équipe",

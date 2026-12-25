@@ -12,7 +12,6 @@ const content = {
     pageTitle: "Nos cours",
     contactTitle: "Parlons ensemble.",
     contactCta: "Voir les cours",
-    headerTopline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
     offerLinkLabel: "Plus de détails",
     levelFaqLink: "Cliquez ici",
     levelFaqText: "Vous n'êtes pas sûr de votre niveau (A1…B2 ?) ou vous hésitez entre plusieurs cours ?",
@@ -43,7 +42,6 @@ const content = {
     pageTitle: "Our courses",
     contactTitle: "Let’s talk.",
     contactCta: "View courses",
-    headerTopline: "Online, or in person on request · groups of up to 8 or individual · 1 h 15 or 1 h sessions",
     offerLinkLabel: "More details",
     levelFaqLink: "Click here",
     levelFaqText: "Not sure about your level (A1…B2?) or hesitating between several offers?",
@@ -74,7 +72,6 @@ const content = {
     pageTitle: "Nuestros cursos",
     contactTitle: "Hablemos.",
     contactCta: "Ver cursos",
-    headerTopline: "En línea o presencial bajo petición · grupos de hasta 8 personas o clases individuales · sesiones de 1 h 15 o 1 h",
     offerLinkLabel: "Más detalles",
     levelFaqLink: "Haz clic aquí",
     levelFaqText: "¿No estás seguro de tu nivel (A1…B2?) o dudas entre varias ofertas?",
@@ -144,7 +141,6 @@ export default function OffersPage() {
       updated_at: offer.updated_at,
     }));
   const headerText = {
-    topline: t.headerTopline,
     courses: lang === "fr" ? "Les cours" : lang === "en" ? "Courses" : "Cursos",
     approach: lang === "fr" ? "L’approche" : lang === "en" ? "Our approach" : "El método",
     team: lang === "fr" ? "L’équipe" : lang === "en" ? "Our team" : "El equipo",

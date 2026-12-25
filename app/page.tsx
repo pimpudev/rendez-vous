@@ -60,7 +60,7 @@ const content = {
     faqTitle: "FAQ",
     faq: [
       { question: "Je suis perdu : quel cours choisir ?", kind: "courseFinder", answer: "" },
-      { question: "Vous voulez comparer les prix de toutes les offres ?", kind: "prices", answer: "" },
+      { question: "Combien coûte une séance ?", kind: "prices", answer: "" },
       { question: "Comment se forment les groupes ?", kind: "text", answer: "Un groupe réunit toujours des étudiants du même niveau : débutant complet, A1, A2, B1, B2, C1 ou C2. Jamais de groupe mélangé.\n\nQuand vous réservez, vous choisissez le niveau que vous voulez travailler. Si un groupe de ce niveau existe, vous le rejoignez. Sinon, vous indiquez vos disponibilités et nous le créons dès 3 ou 4 inscrits, selon le cours.\n\nVous ne payez rien à l’inscription : vous recevez la confirmation et la facture par mail." },
       { question: "Puis-je choisir mon professeur ?", kind: "text", answer: "Vous pouvez indiquer votre préférence dans la partie commentaires du formulaire de réservation. Nous essaierons autant que possible de vous satisfaire." },
     ],
@@ -188,7 +188,6 @@ const content = {
 const homepageDetails = {
   fr: {
     header: {
-      topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h",
       courses: "Les cours", approach: "L’approche", team: "L’équipe",
     },
     heroTitle: "Rendez-vous",
@@ -205,7 +204,6 @@ const homepageDetails = {
   },
   en: {
     header: {
-      topline: "Online or in person on request · groups of up to 8 or individual · 1-hour or 1-hour-15 sessions",
       courses: "Courses", approach: "Our approach", team: "The team",
     },
     heroTitle: "Rendez-vous",
@@ -482,7 +480,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-label={lang === "fr" ? "L’approche et l’équipe" : "The approach and team"} className="bg-[#ECE7DD] px-4 py-14 sm:px-8 lg:py-20">
+        <section aria-label={lang === "fr" ? "L’approche et l’équipe" : "The approach and team"} className="bg-white px-4 py-14 sm:px-8 lg:py-20">
           <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-2 lg:gap-0">
             <section id="method" className="lg:pr-10">
               <h2 className="mt-2 text-3xl font-light text-[#16203F] sm:text-4xl">{lang === "fr" ? "L’approche" : "The approach"}</h2>
@@ -528,7 +526,7 @@ export default function Home() {
                   </Link>
                 ))}
               </div>
-              <Link href="/equipe" className="homepage-underlined-link mx-auto mt-6 block w-fit text-center text-sm font-bold text-[#16203F] hover:text-[#2C3E86]">{lang === "fr" ? "Découvrir l’équipe" : "Meet the team"}</Link>
+              <Link href="/equipe" className="homepage-underlined-link mx-auto mt-6 block w-fit text-center text-sm font-bold text-[#16203F] hover:text-[#2C3E86]">{lang === "fr" ? "Rencontrer l’équipe" : "Meet the team"}</Link>
             </section>
           </div>
         </section>

@@ -184,7 +184,7 @@ export default async function OfferPage({
     <main className="min-h-screen bg-[#FAF8F4] text-[#16203F]">
       <SiteHeader
         homepage
-        homepageText={{ topline: "En ligne, ou en personne sur demande · groupes de 8 personnes maximum ou en individuel · séances de 1 h 15 ou 1 h", courses: "Les cours", approach: "L’approche", team: "L’équipe" }}
+        homepageText={{ courses: "Les cours", approach: "L’approche", team: "L’équipe" }}
         homepageLinks={{ courses: "/offres", approach: "/approche", team: "/equipe" }}
       />
 
